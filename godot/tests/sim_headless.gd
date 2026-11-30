@@ -268,7 +268,7 @@ func _init() -> void:
 
 	var river_issues := _river_boss_checks()
 	if river_issues.is_empty():
-		print("RIVER_OK 5v5_only/spawn90/tide_shield/flame_dmg/respawn120/no_stack/targetable/leash")
+		print("RIVER_OK 5v5_only/spawn90/tide_shield/flame_dmg/respawn120/no_stack/targetable/leash/lane_clear/camp_clear")
 	else:
 		failures += 1
 		for issue in river_issues:
@@ -2397,6 +2397,19 @@ func _river_boss_checks() -> Array:
 			issues.append("%s 没有生成在规定位置" % rb.display_name)
 		if absf(rb.hp - float(cfg.get("hp", 0.0))) > 0.5:
 			issues.append("%s HP 与 rules 不一致" % rb.display_name)
+	# 4.42.1 几何守卫：灵兽不能贴兵线（仇恨 360 + 技能 230 会吃到路过的兵），也不能压野区营地。
+	for rb in [tide, flame]:
+		var lane_min := 1.0e20
+		for lid in range(sim.lane_paths.size()):
+			lane_min = minf(lane_min, sim.lane_distance(lid, rb.pos))
+		if lane_min < 450.0:
+			issues.append("%s 离兵线太近：%.0f" % [rb.display_name, lane_min])
+		var camp_min := 1.0e20
+		for u in sim.units:
+			if u.kind == BattleSimScript.JUNGLE:
+				camp_min = minf(camp_min, rb.pos.distance_to(u.pos))
+		if camp_min < 300.0:
+			issues.append("%s 压到野区营地：%.0f" % [rb.display_name, camp_min])
 
 	# 2) 击杀玄龟：全队 20% 护盾 + 每秒 2% 回血，持续期内复活重新补护盾。
 	var blue_heroes: Array = []

@@ -1058,7 +1058,7 @@ func spawn_river_bosses() -> void:
 		var cfg: Dictionary = kinds.get(key, {})
 		if cfg.is_empty():
 			continue
-		var raw: Array = cfg.get("pos", [675, 675])
+		var raw: Array = cfg.get("pos", [1050, 1050])
 		var pos := Vector2(float(raw[0]), float(raw[1]))
 		var u = new_unit(RIVER_BOSS, NEUTRAL, str(cfg.get("name", key)), pos)
 		u.jungle_kind = key

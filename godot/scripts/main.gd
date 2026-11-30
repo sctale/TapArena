@@ -300,9 +300,10 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 			rb0.cds[0] = minf(float(rb0.cds[0]), 0.4)
 			sim.player.pos = rb0.pos + Vector2(150, 0)
 			sim.player.prev_pos = sim.player.pos
-			camera_follow = false
-			cam.set_target(Vector3(rb0.pos.x, 0, rb0.pos.y))
-			cam.snap()
+			if "--top" not in OS.get_cmdline_user_args():
+				camera_follow = false
+				cam.set_target(Vector3(rb0.pos.x, 0, rb0.pos.y))
+				cam.snap()
 	# 调试：击杀玄龟看全队护盾与播报（--river-kill，隐含 --river）。
 	if "--river-kill" in OS.get_cmdline_user_args():
 		if "--river" not in OS.get_cmdline_user_args():
