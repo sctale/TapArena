@@ -687,9 +687,88 @@ func _add_hero(u) -> void:
 		aura.add_child(sp)
 		aura_sparks.append(sp)
 	root.add_child(aura)
+	# 河道灵兽增益的随身特效（4.42.2）：
+	# 沧海守护 = 青碧水环 + 淡青水泡护罩 + 螺旋上升气泡；炎龙之力 = 橙红火环 + 上窜火舌。
+	# 与巨兽金色光环（金环 + 光柱 + 环绕金点）在颜色 / 形状 / 运动上都不同。
+	var tide_fx := Node3D.new()
+	tide_fx.visible = false
+	var tide_ring := MeshInstance3D.new()
+	var ttorus := TorusMesh.new()
+	ttorus.inner_radius = 24.0
+	ttorus.outer_radius = 35.0
+	ttorus.rings = 22
+	ttorus.ring_segments = 4
+	tide_ring.mesh = ttorus
+	tide_ring.material_override = _fx_tint(Color("19c8b4"), 0.92)
+	tide_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tide_ring.position.y = 3.0
+	tide_fx.add_child(tide_ring)
+	var tide_rings: Array = [tide_ring]
+	for k in range(2):
+		var tr2 := MeshInstance3D.new()
+		tr2.mesh = ttorus
+		tr2.material_override = _fx_tint(Color("35ddc8"), 0.62 - float(k) * 0.16)
+		tr2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tr2.position.y = 34.0 + float(k) * 32.0
+		tr2.scale = Vector3.ONE * (0.82 - float(k) * 0.12)
+		tide_fx.add_child(tr2)
+		tide_rings.append(tr2)
+	var tide_shell := MeshInstance3D.new()
+	var tsph := SphereMesh.new()
+	tsph.radius = 27.0
+	tsph.height = 62.0
+	tsph.radial_segments = 10
+	tsph.rings = 6
+	tide_shell.mesh = tsph
+	tide_shell.material_override = _fx_tint(Color("2fd8c4"), 0.10)
+	tide_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tide_shell.position.y = 34.0
+	tide_fx.add_child(tide_shell)
+	var tide_bubbles: Array = []
+	for k in range(6):
+		var bb := MeshInstance3D.new()
+		var bsph := SphereMesh.new()
+		bsph.radius = 7.0
+		bsph.height = 14.0
+		bsph.radial_segments = 6
+		bsph.rings = 3
+		bb.mesh = bsph
+		bb.material_override = _fx_tint(Color("d8fff6"), 1.0)
+		bb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tide_fx.add_child(bb)
+		tide_bubbles.append(bb)
+	root.add_child(tide_fx)
+	var flame_fx := Node3D.new()
+	flame_fx.visible = false
+	var flame_ring := MeshInstance3D.new()
+	var ftorus := TorusMesh.new()
+	ftorus.inner_radius = 24.0
+	ftorus.outer_radius = 36.0
+	ftorus.rings = 24
+	ftorus.ring_segments = 4
+	flame_ring.mesh = ftorus
+	flame_ring.material_override = _fx_tint(Color("ff5a1f"), 0.92)
+	flame_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flame_ring.position.y = 3.0
+	flame_fx.add_child(flame_ring)
+	var flame_tongues: Array = []
+	var flame_cols: Array = [Color("ff7a2e"), Color("ffb040"), Color("ff3d1f"), Color("ff9a4a")]
+	for k in range(4):
+		var ft := MeshInstance3D.new()
+		var fbox := BoxMesh.new()
+		fbox.size = Vector3(11, 38, 11)
+		ft.mesh = fbox
+		ft.material_override = _fx_tint(flame_cols[k], 0.95)
+		ft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flame_fx.add_child(ft)
+		flame_tongues.append(ft)
+	root.add_child(flame_fx)
 	var item := {"root": root, "body": body, "limbs": limbs, "scale": s, "atk_active": false,
 		"entrance_t": 0.0, "hero_id": u.hero_id,
-		"aura": aura, "aura_ring": aura_ring, "aura_sparks": aura_sparks}
+		"aura": aura, "aura_ring": aura_ring, "aura_sparks": aura_sparks,
+		"tide_fx": tide_fx, "tide_ring": tide_ring, "tide_shell": tide_shell,
+		"tide_rings": tide_rings, "tide_bubbles": tide_bubbles,
+		"flame_fx": flame_fx, "flame_ring": flame_ring, "flame_tongues": flame_tongues}
 	if u.hero_id in ["turtle", "hedgehog", "redpanda", "wolf", "crane"]:
 		# 5v5 五位英雄的开局招牌姿势：1.1 秒，仅首次创建时播放。
 		item["entrance_t"] = 1.1
@@ -1058,6 +1137,49 @@ func _sync_hero(u, delta: float) -> void:
 				var ang := at * 3.0 + TAU * float(k) / float(maxi(1, asp.size()))
 				(asp[k] as Node3D).position = Vector3(cos(ang) * 28.0,
 					30.0 + float(k) * 14.0 + sin(at * 4.0 + float(k)) * 4.0, sin(ang) * 28.0)
+	# 沧海守护：水面双环缓慢呼吸，水泡沿身体螺旋上升，轻盈偏冷色。
+	var tide_fx = item.get("tide_fx")
+	if tide_fx != null:
+		var tide_on := float(sim.tide_buff_t[int(u.team)]) > 0.0
+		tide_fx.visible = tide_on
+		if tide_on:
+			var wt2 := Time.get_ticks_msec() * 0.001
+			var trs: Array = item.get("tide_rings", [])
+			for k in range(trs.size()):
+				var trk: Node3D = trs[k]
+				var base_s := 1.0 - float(k) * 0.12
+				if k == 0:
+					base_s = 1.0
+				trk.scale = Vector3.ONE * base_s * (1.0 + sin(wt2 * 2.2 + float(k) * 0.8) * 0.05)
+			var tshell = item.get("tide_shell")
+			if tshell != null:
+				tshell.scale = Vector3.ONE * (1.0 + sin(wt2 * 3.1 + 0.7) * 0.04)
+			var tbs: Array = item.get("tide_bubbles", [])
+			for k in range(tbs.size()):
+				var rise := fmod(wt2 * 30.0 + float(k) * 22.0, 96.0)
+				var ang2 := wt2 * 1.6 + TAU * float(k) / float(maxi(1, tbs.size()))
+				(tbs[k] as Node3D).position = Vector3(cos(ang2) * 26.0, 6.0 + rise,
+					sin(ang2) * 26.0)
+				(tbs[k] as Node3D).scale = Vector3.ONE * (0.7 + 0.3 * sin(wt2 * 5.0 + float(k)))
+	# 炎龙之力：地面火环高频闪烁，三道火舌围绕身体上下窜动，暖色偏亮。
+	var flame_fx = item.get("flame_fx")
+	if flame_fx != null:
+		var flame_on := float(sim.flame_buff_t[int(u.team)]) > 0.0
+		flame_fx.visible = flame_on
+		if flame_on:
+			var ft2 := Time.get_ticks_msec() * 0.001
+			var fring = item.get("flame_ring")
+			if fring != null:
+				fring.scale = Vector3.ONE * (1.0 + sin(ft2 * 9.0) * 0.06)
+			var tgs: Array = item.get("flame_tongues", [])
+			for k in range(tgs.size()):
+				var ang3 := ft2 * 2.6 + TAU * float(k) / float(maxi(1, tgs.size()))
+				var tn: Node3D = tgs[k]
+				tn.position = Vector3(cos(ang3) * 22.0,
+					18.0 + sin(ft2 * 7.0 + float(k) * 1.7) * 12.0 + float(k) * 3.0,
+					sin(ang3) * 22.0)
+				tn.scale = Vector3(1.0, 0.75 + 0.35 * absf(sin(ft2 * 11.0 + float(k) * 2.1)), 1.0)
+				tn.rotation.z = sin(ft2 * 6.0 + float(k)) * 0.18
 	# 攻击起始帧：按英雄的主武器放一次挥砍/弓弦/法杖闪光。
 	var atk_now: bool = u.atk_anim > 0.0
 	if atk_now and not bool(item.get("atk_active", false)):
@@ -2310,6 +2432,20 @@ func _fx_glow(c: Color, a := 0.9) -> StandardMaterial3D:
 	m.albedo_color = Color(c.r, c.g, c.b, a)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	alpha_mats[key] = m
+	return m
+
+
+func _fx_tint(c: Color, a := 0.8) -> StandardMaterial3D:
+	# 河道增益随身特效用的纯色透明材质：不像加法混合那样在亮背景上洗白，颜色保持可辨。
+	var key := "tint_" + c.to_html() + "_" + str(a)
+	if alpha_mats.has(key):
+		return alpha_mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(c.r, c.g, c.b, a)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	alpha_mats[key] = m

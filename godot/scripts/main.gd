@@ -201,6 +201,11 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 	# 调试：--buff 给自己加满巨兽增益，检查英雄随身光环。
 	if "--buff" in OS.get_cmdline_user_args():
 		sim.team_buff_t[sim.player.team] = 99.0
+	# 调试：--tide-buff / --flame-buff 直接挂河道灵兽增益，检查随身特效。
+	if "--tide-buff" in OS.get_cmdline_user_args():
+		sim.tide_buff_t[int(sim.player.team)] = 99.0
+	if "--flame-buff" in OS.get_cmdline_user_args():
+		sim.flame_buff_t[int(sim.player.team)] = 99.0
 	if "--ult" in OS.get_cmdline_user_args():
 		sim.player.level = 2
 		sim.player.xp = sim.xp_to_level2

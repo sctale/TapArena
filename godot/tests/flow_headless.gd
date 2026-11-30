@@ -118,6 +118,7 @@ func _process(_delta: float) -> bool:
 		_check_base_clear("3v3")
 		_check_tree_height("3v3")
 		_check_audio_assets()
+		_check_river_buff_fx()
 		if main.hud == null:
 			failures.append("战斗 HUD 缺失")
 		else:
@@ -185,6 +186,47 @@ func _process(_delta: float) -> bool:
 				print("FLOW_FAIL " + f)
 		quit(0 if failures.is_empty() else 1)
 	return false
+
+
+func _check_river_buff_fx() -> void:
+	# 4.42.2：河道灵兽增益的随身特效——沧海守护/炎龙之力各自独立显示，
+	# 不会串成对方的特效，也不会连带点亮巨兽金环；计时清零后立即隐藏。
+	if main.sim == null or main.view == null:
+		failures.append("河道增益特效检查时没有战斗")
+		return
+	var h = main.sim.player
+	var item = main.view.hero_nodes.get(h.uid)
+	if item == null:
+		main.view._sync_units(0.016)
+		item = main.view.hero_nodes.get(h.uid)
+	if item == null:
+		failures.append("河道增益特效：玩家英雄节点缺失")
+		return
+	var tide = item.get("tide_fx")
+	var flame = item.get("flame_fx")
+	var aura = item.get("aura")
+	if tide == null or flame == null or aura == null:
+		failures.append("河道增益特效节点缺失")
+		return
+	var team := int(h.team)
+	main.sim.team_buff_t[team] = 0.0
+	main.sim.tide_buff_t[team] = 60.0
+	main.sim.flame_buff_t[team] = 0.0
+	main.view._sync_hero(h, 0.016)
+	if not (tide as Node3D).visible or (flame as Node3D).visible or (aura as Node3D).visible:
+		failures.append("沧海守护特效显示状态不对")
+	main.sim.tide_buff_t[team] = 0.0
+	main.sim.flame_buff_t[team] = 60.0
+	main.view._sync_hero(h, 0.016)
+	if (tide as Node3D).visible or not (flame as Node3D).visible:
+		failures.append("炎龙之力特效显示状态不对")
+	if (aura as Node3D).visible:
+		failures.append("巨兽光环与河道增益混在一起显示")
+	main.sim.flame_buff_t[team] = 0.0
+	main.view._sync_hero(h, 0.016)
+	if (tide as Node3D).visible or (flame as Node3D).visible:
+		failures.append("河道增益结束后特效没有消失")
+	print("BUFF_FX_OK tide/flame/giant_distinct")
 
 
 func _check_audio_assets() -> void:
