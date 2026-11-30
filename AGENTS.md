@@ -8,7 +8,7 @@
 - **唯一主线：Godot 4.7.2 版**，工程在 `godot/`，出 Android APK。
 - **Web 版 1.3 已冻结**：`www/`、`android/`、`build.ps1`、`开始游戏.cmd` 属于历史存档，不接收功能更新。
 - **Unity 3.2.0 存档已移除**（2026-11-15），不要再引入 Unity 相关文件、脚本或文档。
-- 玩法：3v3 单路 / 5v5 三路森林推塔，25 位自制像素动物英雄（3v3/5v5 都可选），6 个野区营地；无联网、无内购、无广告。
+- 玩法：3v3 单路 / 5v5 三路森林推塔，30 位自制像素动物与神兽英雄（3v3/5v5 都可选），6 个野区营地与 5v5 上下河道灵兽；无联网、无内购、无广告。
 
 ## 2. 目录与职责
 
@@ -23,7 +23,7 @@ godot/                        唯一主线工程
   scripts/ui/input_hub.gd     触屏摇杆 + 技能 + 键盘
   scripts/ui/hero_preview_stage.gd 首页详情 3D 英雄展示台（SubViewport + 灯光 + 圆台）
   scripts/art/                像素图集、图标、体素模型
-  data/heroes.json            25 位英雄与 75 个技能
+  data/heroes.json            30 位英雄与 90 个技能
   data/rules.json             数值、节奏、巨兽与结算规则
   tests/sim_headless.gd       10 局回归 + 规则单测（SIM_OK / RULE_OK）
   tests/flow_headless.gd      首页→战斗→首页状态机（FLOW_OK）
@@ -48,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\godot-build.ps1 -VersionCode <�
 
 - **只用本地脚本，不加 GitHub Actions。**
 - APK 命名固定 `TapArena-v<版本>.apk`，放在项目根目录。
-- `versionCode` 单调递增（当前 81），版本名与 `project.godot` 完全一致。
+- `versionCode` 单调递增（当前 93），版本名与 `project.godot` 完全一致。
 - 必须实际核验：包名 `com.sctale.taparena`、versionCode、versionName、`arm64-v8a`、签名证书 `CN=TapArena`；不能只看脚本退出码。
 - 发布后必须 `git push` 并创建 GitHub Release，APK 作为资产上传：
   ```powershell
@@ -83,7 +83,7 @@ godot --path godot -- --skip-home --auto-run
 
 验收判据：
 
-- 无头输出必须包含 `SIM_OK`、`RULE_OK`、`FLOW_OK`，且无 `SCRIPT ERROR` / `Parse Error`。
+- 无头输出必须包含 `SIM_OK`、`RULE_OK`、`FLOW_OK`、`RIVER_OK`，且无 `SCRIPT ERROR` / `Parse Error`。
 - 涉及 UI/相机/播报的改动，要用 `--write-movie` 逐帧录屏核对，不能只凭代码判断。
 - 英雄身高守卫：`flow_headless.gd` 会计算「装配后包围盒高度 × heroes.json height ÷ HERO_DESIGN_H」，并按定位卡范围（法师 55–90、辅助 55–108、坦克 72–110、战士 65–96、刺客/射手 50–82 等）；超出即 `FLOW_FAIL`，新模型必须过这一关。
 - 相机相关改动的判据：机位高度、俯角、朝向恒定；行走录像背景位移稳定，无停顿/回跳帧。
@@ -135,6 +135,7 @@ adb devices   # 必须是 emulator-5554  device
   60 经验。数值在 `rules.json → minion.support_*`，改完必须同步 `SUPPORT_OK` 断言。
 - 远程英雄普攻射程（4.40 起）：地图 3600 不变的前提下，远程英雄普攻最长 **500**
   （小鹿 560→500 等梯度收紧，近战 ≤170），技能射程不受此限；别再调回 520–560。
+- 河道灵兽（4.42 起，仅 5v5）：90 秒上下河道各苏醒一只中立 `RIVER_BOSS`（潮汐玄龟 `[675,675]` / 烈焰锦鲤 `[2925,2925]`），守家 300、每 8 秒 0.8 秒前摇范围技能；被击败 120 秒原位重生。击杀方全队 60 秒增益（玄龟 20% 护盾 + 每秒 2% 回血、持续期内复活补盾；锦鲤全队英雄伤害 +12%），奖励只刷新不叠加、可与巨兽增益叠加；数值在 `rules.json → river_boss_5v5`，改完必须同步 `RIVER_OK` 断言。
 - 巨兽阵营与节奏（4.36 起）：出场时 **50/50 随机选边**（同 seed 可复现，测试用 `boss_side_override`），本局锁定，被击杀后 **60 秒**回到同一方；击杀方获得 **45 秒** +15% 伤害。落后方击杀领先方英雄仍有 +50% 终结赏金经验；敌方巨兽压到己方前塔/水晶 520 内时 AI 回防。别再改回「固定帮落后方」「25 秒复活」或「15 秒增益」。
 - 3v3 为 3600×1600 单路（4.31 起由 3000 加宽）：双方外塔相距 1100（蓝 1250 / 红 2350），塔与药剂坐标在 `rules.json`；3v3 树缩放 0.50–0.72，5v5 保持 0.85–1.35。
 - 血瓶位置（4.41 起）：5v5 放在塔后半个路段（`path[1]`/`path[5]` 与塔位中点，
@@ -155,8 +156,9 @@ adb devices   # 必须是 emulator-5554  device
 ## 7. 调试参数（写在 `--` 之后）
 
 - `--skip-home` 跳过首页；`--hero=frog` 指定英雄；`--mode=5v5` 进入三路 5v5；`--auto-run` 自动向右推进
-- `--dash` 移动中反复放 1 技能；`--support` 直接在玩家身边生成一只叶灵（检查模型/回血光环）；`--boss` 直接触发峡谷巨兽（3v3 3:00 / 5v5 4:00，含播报/震屏）；`--boss-fly` 直接看飞行第二形态
+- `--dash` 移动中反复放 1 技能；`--support` 直接在玩家身边生成一只叶灵（检查模型/回血光环）；`--river` / `--river-kill` 直接苏醒 5v5 河道灵兽 / 击杀玄龟看护盾与播报；`--boss` 直接触发峡谷巨兽（3v3 3:00 / 5v5 4:00，含播报/震屏）；`--boss-fly` 直接看飞行第二形态
 - `--walk=up|down|left|right|up-right|down-left…` 按固定方向走，用于核对角色朝向
+- `--sel=N` 首页直接选中第 N 张英雄卡（配合 `--detail` 检查新英雄详情页）
 - `--ult` 检查大招冷却；`--dead` 直接击杀玩家并拉到 9 秒复活，用于核对复活倒计时面板；`--lv=3` 直接把玩家升到指定等级（2–5，经验条停在该级中段）；`--fx=waterfall_ult` 居中播放指定大招；`--no-hud` 隐藏 HUD
 - `--top` 全图俯瞰；`--look-base` / `--look-red` / `--look-lane` / `--look-tower` 定点镜头
 - `--behind` 检查建筑遮挡挖空；`--ruins` 检查废墟；`--pause` / `--result` / `--result-red` / `--victory` 检查界面（`--result-red` 看红方胜利的结算页）；`--result-demo` 配合 `--result` 填入 4–5 位输出，压测十行结算数字不被批上限截断

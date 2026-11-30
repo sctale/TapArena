@@ -212,7 +212,7 @@ func _init() -> void:
 
 	var roster_issues := _roster_checks()
 	if roster_issues.is_empty():
-		print("HEROES_OK roster=25 skills=3 range<=500")
+		print("HEROES_OK roster=30 skills=3 range<=500")
 	else:
 		failures += 1
 		for issue in roster_issues:
@@ -265,6 +265,14 @@ func _init() -> void:
 		failures += 1
 		for issue in support_issues:
 			print("SUPPORT_FAIL " + issue)
+
+	var river_issues := _river_boss_checks()
+	if river_issues.is_empty():
+		print("RIVER_OK 5v5_only/spawn90/tide_shield/flame_dmg/respawn120/no_stack/targetable/leash")
+	else:
+		failures += 1
+		for issue in river_issues:
+			print("RIVER_FAIL " + issue)
 
 	var new_issues := _new_hero_matches()
 	if new_issues.is_empty():
@@ -1788,12 +1796,13 @@ func _boss_air_checks() -> Array:
 
 
 func _roster_checks() -> Array:
-	# 4.30：25 位英雄都能建局，三条技能都能释放且不产生 NaN。
+	# 4.30/4.42：30 位英雄都能建局，三条技能都能释放且不产生 NaN。
 	var issues: Array = []
 	var ids := ["tiger", "fox", "rabbit", "bear", "frog", "cat", "panda", "owl", "axolotl",
 		"deer", "turtle", "hedgehog", "redpanda", "wolf", "crane",
 		"monkey", "elephant", "penguin", "sheep", "bat",
-		"croc", "giraffe", "raccoon", "koala", "peacock"]
+		"croc", "giraffe", "raccoon", "koala", "peacock",
+		"qilin", "azure_dragon", "white_tiger", "vermilion_bird", "black_tortoise"]
 	for id in ids:
 		var sim = BattleSimScript.new()
 		sim.setup(id, 0, 660)
@@ -2346,4 +2355,198 @@ func _support_checks() -> Array:
 			issues.append("叶灵（队%d）模型自然高度 %.1f 不符合小体型" % [team, sab.end.y])
 	if palettes.size() == 2 and palettes[0] == palettes[1]:
 		issues.append("红蓝叶灵模型配色相同")
+	return issues
+
+
+func _river_boss_checks() -> Array:
+	# 4.42：5v5 上下河道灵兽 BOSS（潮汐玄龟 / 烈焰锦鲤）。
+	var issues: Array = []
+
+	# 0) 3v3 永不生成。
+	var s3 = BattleSimScript.new()
+	s3.setup("tiger", 0, 8801)
+	s3.clock = 120.0
+	s3.step(DT)
+	if s3.river_boss_spawned or not s3.river_bosses.is_empty():
+		issues.append("3v3 生成了河道灵兽")
+
+	# 1) 5v5 90 秒同时苏醒两只，位置 / HP / 中立阵营正确。
+	var sim = BattleSimScript.new()
+	sim.setup("tiger", 0, 8802, true)
+	sim.clock = float(sim.river_boss_cfg.get("spawn_at", 90.0)) - 0.1
+	sim.step(0.2)
+	if sim.river_bosses.size() != 2:
+		issues.append("5v5 90 秒没有生成两只河道灵兽（%d）" % sim.river_bosses.size())
+		return issues
+	var tide = null
+	var flame = null
+	for rb in sim.river_bosses:
+		if str(rb.jungle_kind) == "tide":
+			tide = rb
+		elif str(rb.jungle_kind) == "flame":
+			flame = rb
+	if tide == null or flame == null:
+		issues.append("缺少潮汐玄龟或烈焰锦鲤")
+		return issues
+	for rb in [tide, flame]:
+		var cfg: Dictionary = sim.river_boss_cfg.get("kinds", {}).get(rb.jungle_kind, {})
+		if rb.team != BattleSimScript.NEUTRAL:
+			issues.append("%s 不是中立阵营" % rb.display_name)
+		var raw: Array = cfg.get("pos", [0, 0])
+		if rb.pos.distance_to(Vector2(float(raw[0]), float(raw[1]))) > 1.0:
+			issues.append("%s 没有生成在规定位置" % rb.display_name)
+		if absf(rb.hp - float(cfg.get("hp", 0.0))) > 0.5:
+			issues.append("%s HP 与 rules 不一致" % rb.display_name)
+
+	# 2) 击杀玄龟：全队 20% 护盾 + 每秒 2% 回血，持续期内复活重新补护盾。
+	var blue_heroes: Array = []
+	for h in sim.heroes:
+		if h.team == BattleSimScript.BLUE:
+			h.shield = 0.0
+			h.shield_t = 0.0
+			h.hp = h.max_hp
+			blue_heroes.append(h)
+	var killer = sim.player
+	killer.level = 2
+	killer.xp = 0.0
+	var mate = null
+	for h in blue_heroes:
+		if h != killer:
+			mate = h
+			break
+	if mate != null:
+		mate.level = 2
+		mate.xp = 0.0
+		mate.pos = tide.pos + Vector2(220, 0)
+		mate.prev_pos = mate.pos
+	tide.invuln_t = 0.0
+	tide.hp = 1.0
+	sim.deal_damage(tide, 99999.0, killer)
+	if tide.is_alive():
+		issues.append("玄龟没有被击杀")
+	if absf(float(sim.tide_buff_t[BattleSimScript.BLUE]) - 60.0) > 0.05:
+		issues.append("沧海守护计时不是 60 秒：%.2f" % sim.tide_buff_t[BattleSimScript.BLUE])
+	if float(sim.tide_buff_t[BattleSimScript.RED]) > 0.01:
+		issues.append("红方不应获得沧海守护")
+	for h in blue_heroes:
+		if absf(h.shield - h.max_hp * 0.20) > 0.01:
+			issues.append("%s 没有获得 20%% 最大生命护盾" % h.display_name)
+	if absf(killer.xp - 120.0) > 0.5:
+		issues.append("击杀玄龟经验不是 120：%.0f" % killer.xp)
+	if mate != null and absf(mate.xp - 60.0) > 0.5:
+		issues.append("700 内队友经验不是 60：%.0f" % mate.xp)
+	# 每秒回血 2%（放到地图外，排除基地回血与战斗干扰）。
+	var h0 = blue_heroes[0]
+	h0.pos = Vector2(-5000, -5000)
+	h0.prev_pos = h0.pos
+	h0.hp = h0.max_hp * 0.5
+	var regen_before: float = h0.hp
+	sim.step_unit(h0, 1.0)
+	var regen_got: float = h0.hp - regen_before
+	if absf(regen_got - h0.max_hp * 0.02) > h0.max_hp * 0.004:
+		issues.append("沧海守护每秒回血不是 2%%：%.1f" % regen_got)
+	h0.shield = 0.0
+	h0.hp = 0.0
+	sim.respawn(h0)
+	if absf(h0.shield - h0.max_hp * 0.20) > 0.01:
+		issues.append("沧海守护持续期间复活没有补护盾")
+
+	# 3) 120 秒在原位满血重生。
+	sim.step_unit(tide, 121.0)
+	if not tide.is_alive() or tide.pos.distance_to(tide.respawn_home) > 1.0 \
+			or absf(tide.hp - tide.max_hp) > 0.5:
+		issues.append("玄龟 120 秒没有在原位满血重生")
+
+	# 4) 击杀锦鲤：全队伤害 +12%，持续 60 秒。
+	flame.invuln_t = 0.0
+	flame.hp = 1.0
+	sim.deal_damage(flame, 99999.0, killer)
+	if absf(float(sim.flame_buff_t[BattleSimScript.BLUE]) - 60.0) > 0.05:
+		issues.append("炎龙之力计时不是 60 秒：%.2f" % sim.flame_buff_t[BattleSimScript.BLUE])
+	if float(sim.flame_buff_t[BattleSimScript.RED]) > 0.01:
+		issues.append("红方不应获得炎龙之力")
+	var red = null
+	for h in sim.heroes:
+		if h.team == BattleSimScript.RED:
+			red = h
+			break
+	if red != null:
+		red.hp = red.max_hp
+		red.invuln_t = 0.0
+		red.shield = 0.0
+		var red_before: float = red.hp
+		sim.deal_damage(red, 100.0, killer)
+		var got: float = red_before - red.hp
+		if absf(got - 112.0) > 1.0:
+			issues.append("炎龙之力伤害不是 112：%.1f" % got)
+
+	# 5) 重复击杀只刷新到 60 秒，不叠加。
+	sim.step_unit(flame, 121.0)
+	if not flame.is_alive():
+		issues.append("锦鲤 120 秒没有重生")
+	sim.flame_buff_t[BattleSimScript.BLUE] = 25.0
+	flame.invuln_t = 0.0
+	flame.hp = 1.0
+	sim.deal_damage(flame, 99999.0, killer)
+	if absf(float(sim.flame_buff_t[BattleSimScript.BLUE]) - 60.0) > 0.05:
+		issues.append("重复击杀后炎龙之力没有回到 60 秒：%.2f" % sim.flame_buff_t[BattleSimScript.BLUE])
+
+	# 6) 玩家普攻 / AI 都能选中；技能 0.8 秒前摇命中并减速；守护范围不可拖远。
+	var simK = BattleSimScript.new()
+	simK.setup("tiger", 0, 8803, true)
+	simK.clock = 89.9
+	simK.step(0.2)
+	var tideK = null
+	for rb in simK.river_bosses:
+		if str(rb.jungle_kind) == "tide":
+			tideK = rb
+	if tideK == null:
+		issues.append("选中测试里没有生成玄龟")
+		return issues
+	for h in simK.heroes:
+		if h.team == BattleSimScript.RED:
+			h.hp = 0.0
+	for m in simK.minions:
+		m.hp = 0.0
+	var ph = simK.player
+	ph.pos = tideK.pos + Vector2(-100, 0)
+	ph.prev_pos = ph.pos
+	ph.atk_target = null
+	if simK.pick_attack_target(ph) != tideK:
+		issues.append("玩家普攻选不中河道灵兽")
+	var ai_hero = null
+	for h in simK.heroes:
+		if h.team == BattleSimScript.BLUE and not h.is_player:
+			ai_hero = h
+			break
+	if ai_hero != null:
+		ai_hero.pos = tideK.pos + Vector2(0, -110)
+		ai_hero.prev_pos = ai_hero.pos
+		ai_hero.ai_target = null
+		if simK.ai_target(ai_hero) != tideK:
+			issues.append("AI 在灵兽附近不选中它")
+	var hp_before: float = ph.hp
+	ph.pos = tideK.pos + Vector2(-150, 0)
+	ph.prev_pos = ph.pos
+	tideK.cds[0] = 0.0
+	tideK.atk_timer = 5.0
+	for i in range(70):
+		simK.step_river_boss(tideK, DT)
+	if ph.hp >= hp_before:
+		issues.append("河道灵兽范围技能没有命中玩家")
+	if ph.slow_t <= 0.0:
+		issues.append("河道灵兽技能没有减速")
+	var home: Vector2 = tideK.respawn_home
+	ph.pos = home + Vector2(520, 0)
+	ph.prev_pos = ph.pos
+	for i in range(150):
+		simK.step_river_boss(tideK, DT)
+	if tideK.pos.distance_to(home) > 360.0:
+		issues.append("河道灵兽被拖出守护范围：%.0f" % tideK.pos.distance_to(home))
+	if ai_hero != null:
+		ai_hero.pos = simK.base_blue.pos
+		ai_hero.prev_pos = ai_hero.pos
+		ai_hero.ai_target = null
+		if simK.ai_target(ai_hero) == tideK:
+			issues.append("AI 在远处仍跨图追河道灵兽")
 	return issues

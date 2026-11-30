@@ -751,6 +751,35 @@ func ult_icon(hero_id: String) -> ImageTexture:
 				_add(ops, _line_mask(Vector2(8, 13),
 					Vector2(8.0 + cos(a) * 6.0, 13.0 + sin(a) * 7.0), 1.5), pc)
 			_add(ops, _disc_mask(8.0, 13.0, 1.4), Color("F2E8A8"))
+		"qilin":
+			# 瑞兽赐福：玉珠 + 祥云。
+			_add(ops, _disc_mask(8.0, 7.0, 3.6), Color("63C6B0"))
+			_add(ops, _disc_mask(8.0, 7.0, 1.5), Color("EAFFC0"))
+			_add(ops, _line_mask(Vector2(2, 12), Vector2(14, 12), 1.8), Color("F2C14E"))
+			_add(ops, _line_mask(Vector2(4, 14), Vector2(12, 14), 1.2), CREAM)
+		"azure_dragon":
+			# 苍龙出海：龙首 + 浪涛。
+			_add(ops, _poly_mask([Vector2(3, 5), Vector2(10, 3), Vector2(13, 7),
+				Vector2(10, 11), Vector2(4, 10)]), Color("3FB8B0"))
+			_add(ops, _rect_mask(11, 5, 3, 2), Color("F2C14E"))
+			_add(ops, _line_mask(Vector2(2, 13), Vector2(14, 13), 1.8), Color("7CF2E0"))
+		"white_tiger":
+			# 百虎啸：虎纹旋涡。
+			for k in range(3):
+				_add(ops, _line_mask(Vector2(3 + k * 2, 4), Vector2(10 - k, 12), 1.6), INK)
+			_add(ops, _disc_mask(8.0, 8.0, 2.0), Color("F2C14E"))
+		"vermilion_bird":
+			# 凤凰火羽：三团上升火焰。
+			for k in range(3):
+				var x := 4.0 + float(k) * 4.0
+				_add(ops, _poly_mask([Vector2(x, 13), Vector2(x + 1.5, 5 - k),
+					Vector2(x + 3, 13)]), [RED, ORANGE, YELLOW][k])
+		"black_tortoise":
+			# 山河镇压：龟甲六边形 + 重击线。
+			_add(ops, _poly_mask([Vector2(8, 2), Vector2(14, 5), Vector2(14, 11),
+				Vector2(8, 15), Vector2(2, 11), Vector2(2, 5)]), Color("46556B"))
+			_add(ops, _poly_mask([Vector2(8, 5), Vector2(11, 6.5), Vector2(11, 9.5),
+				Vector2(8, 11), Vector2(5, 9.5), Vector2(5, 6.5)]), YELLOW)
 		_:
 			_add(ops, _diamond_mask(8, 8, 4), YELLOW)
 	var t := _compose(ops)

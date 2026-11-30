@@ -15,6 +15,8 @@ const HERO_DESIGN_H := {
 	"turtle": 88.0, "hedgehog": 88.0, "redpanda": 88.0, "wolf": 88.0, "crane": 88.0,
 	"croc": 88.0, "giraffe": 118.0, "raccoon": 88.0, "koala": 88.0, "peacock": 88.0,
 	"monkey": 88.0, "elephant": 88.0, "penguin": 88.0, "sheep": 88.0, "bat": 88.0,
+	"qilin": 89.0, "azure_dragon": 89.0, "white_tiger": 88.0,
+	"vermilion_bird": 90.0, "black_tortoise": 88.0,
 }
 
 var sim = null
@@ -25,6 +27,7 @@ var hero_nodes: Dictionary = {}
 var minion_nodes: Dictionary = {}
 var jungle_nodes: Dictionary = {}
 var boss_nodes: Dictionary = {}
+var river_boss_nodes: Dictionary = {}
 var structure_nodes: Dictionary = {}
 var shot_nodes: Dictionary = {}
 var zone_mesh: CylinderMesh = null
@@ -54,7 +57,7 @@ var shadow_quality := "high"
 # 待机武器微光：每 0.55 秒轮转一位英雄，交错闪烁。
 var glint_t := 0.0
 var glint_idx := 0
-# 音频资产（4.21）：25 条大招台词 + 25 条普攻音效，3D 声源。
+# 音频资产（4.42）：30 条大招台词 + 30 条普攻音效，3D 声源。
 var audio_atk: Dictionary = {}
 var audio_ult: Dictionary = {}
 var audio_pool: Array = []
@@ -551,6 +554,8 @@ func _build_units() -> void:
 			_add_boss(u)
 		elif u.kind == sim.JUNGLE:
 			_add_jungle(u)
+		elif u.kind == sim.RIVER_BOSS:
+			_add_river_boss(u)
 		elif u.kind == sim.TOWER or u.kind == sim.BASE:
 			_add_structure(u)
 
@@ -590,6 +595,14 @@ func cast_action_for(hero_id: String, index: int, kind: String) -> String:
 				return "spin"
 			"peacock":
 				return "twirl"
+			"azure_dragon":
+				return "dive"
+			"qilin":
+				return "pray"
+			"vermilion_bird":
+				return "twirl"
+			"black_tortoise":
+				return "slam"
 	match kind:
 		"aoe":
 			return "spin"
@@ -724,6 +737,38 @@ func _sync_jungle(u, delta: float) -> void:
 	root.position = Vector3(rp.x, 0, rp.y)
 	_face_yaw(item, u, delta)
 	item["body"].rotation.y = sin(Time.get_ticks_msec() * 0.001 + float(u.uid)) * 0.08
+
+
+func _add_river_boss(u) -> void:
+	var root := Node3D.new()
+	root.name = "RiverBoss_%d" % u.uid
+	add_child(root)
+	var mesh = _model("river_boss_" + u.jungle_kind, func(): return BlockModels.river_boss(
+		atlas, u.jungle_kind))
+	var body := _make_instance(mesh)
+	root.add_child(body)
+	river_boss_nodes[u.uid] = {"root": root, "body": body, "kind": u.jungle_kind}
+
+
+func _sync_river_boss(u, delta: float) -> void:
+	var item = river_boss_nodes.get(u.uid)
+	if item == null:
+		_add_river_boss(u)
+		item = river_boss_nodes[u.uid]
+	var root: Node3D = item["root"]
+	root.visible = u.is_alive()
+	if not u.is_alive():
+		return
+	var rp: Vector2 = sim.render_pos(u)
+	var bob := sin(Time.get_ticks_msec() * 0.0022 + float(u.uid)) * 3.0
+	root.position = Vector3(rp.x, bob, rp.y)
+	_face_yaw(item, u, delta)
+	var s := 1.0
+	if u.cast_anim > 0.0:
+		var k: float = clampf(1.0 - u.cast_anim / maxf(u.cast_total, 0.01), 0.0, 1.0)
+		s += sin(k * PI) * 0.12
+	root.scale = Vector3(s, 1.0, s)
+	item["body"].rotation.z = sin(Time.get_ticks_msec() * 0.0018 + float(u.uid)) * 0.025
 
 
 func _add_boss(u) -> void:
@@ -862,6 +907,8 @@ func _sync_units(delta: float) -> void:
 			_sync_boss(u, delta)
 		elif u.kind == sim.JUNGLE:
 			_sync_jungle(u, delta)
+		elif u.kind == sim.RIVER_BOSS:
+			_sync_river_boss(u, delta)
 		elif u.kind == sim.TOWER or u.kind == sim.BASE:
 			var item = structure_nodes.get(u.uid)
 			if item != null:

@@ -79,7 +79,7 @@ dedicated_server=false
 custom_features=""
 export_filter="all_resources"
 include_filter=""
-exclude_filter="build/*,.godot/*,tests/*,keystore/*"
+exclude_filter="build/*,.godot/*,tests/*,keystore/*,shots/*"
 export_path="build/windows/TapArena.exe"
 patches=PackedStringArray()
 encryption_include_filters=""
@@ -125,7 +125,7 @@ dedicated_server=false
 custom_features=""
 export_filter="all_resources"
 include_filter=""
-exclude_filter="build/*,.godot/*,tests/*,keystore/*"
+exclude_filter="build/*,.godot/*,tests/*,keystore/*,shots/*"
 export_path="build/android/TapArena.apk"
 patches=PackedStringArray()
 encryption_include_filters=""
@@ -191,8 +191,8 @@ Invoke-Godot @("--headless", "--path", $Proj, "--import") | Out-Null
 if (-not $SkipSim) {
     Write-Host "==> 无头对局回归（10 局 + 水晶保护规则）" -ForegroundColor Cyan
     $simOut = Invoke-Godot @("--headless", "--path", $Proj, "--script", "res://tests/sim_headless.gd")
-    if ($simOut -notmatch "SIM_OK" -or $simOut -notmatch "RULE_OK") {
-        throw "无头回归未通过：缺少 SIM_OK / RULE_OK"
+    if ($simOut -notmatch "SIM_OK" -or $simOut -notmatch "RULE_OK" -or $simOut -notmatch "RIVER_OK") {
+        throw "无头回归未通过：缺少 SIM_OK / RULE_OK / RIVER_OK"
     }
     Write-Host "==> 首页/战斗流程回归" -ForegroundColor Cyan
     $flowOut = Invoke-Godot @("--headless", "--path", $Proj, "--script", "res://tests/flow_headless.gd")

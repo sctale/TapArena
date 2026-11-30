@@ -6,7 +6,7 @@ extends Node
 
 const RATE := 16000
 
-# 25 位英雄的施法/命中/大招音色参数：波形、起止频率、噪声量、普攻音高。
+# 30 位英雄的施法/命中/大招音色参数：波形、起止频率、噪声量、普攻音高。
 const HERO_AUDIO := {
 	"tiger": {"cast0": 320.0, "cast1": 820.0, "wave": "square", "hit0": 240.0, "hit1": 90.0, "noise": 0.55, "shoot": 0.0},
 	"fox": {"cast0": 520.0, "cast1": 1280.0, "wave": "triangle", "hit0": 460.0, "hit1": 300.0, "noise": 0.18, "shoot": 920.0},
@@ -33,6 +33,11 @@ const HERO_AUDIO := {
 	"raccoon": {"cast0": 700.0, "cast1": 1500.0, "wave": "triangle", "hit0": 560.0, "hit1": 300.0, "noise": 0.22, "shoot": 1100.0},
 	"koala": {"cast0": 400.0, "cast1": 860.0, "wave": "sine", "hit0": 340.0, "hit1": 210.0, "noise": 0.12, "shoot": 0.0},
 	"peacock": {"cast0": 660.0, "cast1": 1750.0, "wave": "sine", "hit0": 720.0, "hit1": 1080.0, "noise": 0.07, "shoot": 1250.0},
+	"qilin": {"cast0": 540.0, "cast1": 1180.0, "wave": "sine", "hit0": 430.0, "hit1": 680.0, "noise": 0.08, "shoot": 0.0},
+	"azure_dragon": {"cast0": 260.0, "cast1": 880.0, "wave": "triangle", "hit0": 210.0, "hit1": 95.0, "noise": 0.42, "shoot": 0.0},
+	"white_tiger": {"cast0": 330.0, "cast1": 1020.0, "wave": "square", "hit0": 250.0, "hit1": 110.0, "noise": 0.48, "shoot": 0.0},
+	"vermilion_bird": {"cast0": 720.0, "cast1": 1880.0, "wave": "triangle", "hit0": 640.0, "hit1": 980.0, "noise": 0.14, "shoot": 1320.0},
+	"black_tortoise": {"cast0": 170.0, "cast1": 430.0, "wave": "square", "hit0": 120.0, "hit1": 55.0, "noise": 0.62, "shoot": 0.0},
 }
 
 var enabled := true

@@ -505,6 +505,75 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(0, 58, 12.7), Vector3(16, 7, 2), "flat", cream)
 			_b(boxes, Vector3(0, 44, 10.2), Vector3(8, 10, 1), "flat", cream)
 			_b(boxes, Vector3(0, 30, -13), Vector3(8, 10, 8), "fur", cream)
+		"qilin":
+			# 麒麟：金角 + 青玉鳞纹 + 云尾，瑞兽感来自头顶枝角与胸腹金鳞。
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(8.0 * sx, 80, 0), Vector3(4, 12, 4), "gold", Color.WHITE)
+				_b(boxes, Vector3(11.0 * sx, 85, 0), Vector3(7, 3, 3), "gold", Color.WHITE)
+				_b(boxes, Vector3(8.0 * sx, 87, 0), Vector3(3, 3, 3), "flat", accent)
+				_b(boxes, Vector3(15.0 * sx, 72, 0), Vector3(5, 9, 5), "fur", fur)
+				_b(boxes, Vector3(8.0 * sx, 8, 1), Vector3(14, 5, 15), "gold", Color.WHITE)
+				_b(boxes, Vector3(6.0 * sx, 42, 10.7), Vector3(5, 5, 1.2), "gold", Color.WHITE)
+				_b(boxes, Vector3(7.0 * sx, 34, 10.7), Vector3(4, 4, 1.2), "gold", Color.WHITE)
+			_b(boxes, Vector3(0, 47, 10.7), Vector3(6, 6, 1.2), "gold", Color.WHITE)
+			_b(boxes, Vector3(0, 30, -16), Vector3(12, 9, 12), "cream", cream)
+			_b(boxes, Vector3(0, 35, -25), Vector3(9, 8, 10), "cream", cream)
+			_b(boxes, Vector3(5, 40, -32), Vector3(7, 6, 7), "flat", accent)
+		"azure_dragon":
+			# 青龙：龙角、龙须、背鳍与尾环，青绿主色配金色角爪。
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(9.0 * sx, 81, -1), Vector3(5, 13, 5), "gold", Color.WHITE)
+				_b(boxes, Vector3(12.0 * sx, 87, -2), Vector3(7, 3, 4), "gold", Color.WHITE)
+				_b(boxes, Vector3(15.0 * sx, 63, 11), Vector3(9, 2, 2), "cream", cream)
+				_b(boxes, Vector3(18.0 * sx, 59, 10), Vector3(6, 2, 2), "flat", accent)
+				_b(boxes, Vector3(8.0 * sx, 6, 2), Vector3(12, 5, 12), "gold", Color.WHITE)
+			for k in range(3):
+				_b(boxes, Vector3(0, 40.0 + float(k) * 8.0, -13.0),
+					Vector3(7, 10, 6), "flat", accent)
+			_b(boxes, Vector3(0, 34, -22), Vector3(10, 10, 14), "fur", fur)
+			_b(boxes, Vector3(0, 38, -32), Vector3(8, 8, 10), "flat", accent)
+			_b(boxes, Vector3(0, 41, -40), Vector3(5, 5, 7), "gold", Color.WHITE)
+		"white_tiger":
+			# 白虎：白毛黑纹、金瞳与长尾，刺客轮廓更轻。
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(10.0 * sx, 79, 0), Vector3(7, 8, 7), "fur", fur)
+				_b(boxes, Vector3(10.0 * sx, 80, 3.2), Vector3(4, 4, 1.2), "flat", accent)
+				_b(boxes, Vector3(11.0 * sx, 62, 12.8), Vector3(3, 11, 1.2), "flat", dark)
+				_b(boxes, Vector3(20.0 * sx, 42, 0), Vector3(10.6, 3, 10.6), "flat", dark)
+				_b(boxes, Vector3(20.0 * sx, 50, 0), Vector3(10.6, 3, 10.6), "flat", dark)
+				_b(boxes, Vector3(7.0 * sx, 40, 10.7), Vector3(4, 9, 1.2), "flat", dark)
+				_b(boxes, Vector3(5.5 * sx, 69, 14.0), Vector3(5, 4, 0.8), "flat", accent)
+			_b(boxes, Vector3(0, 73, 12.8), Vector3(12, 3, 1.2), "flat", dark)
+			_b(boxes, Vector3(0, 34, -17), Vector3(9, 9, 16), "fur", fur)
+			_b(boxes, Vector3(0, 39, -28), Vector3(7, 7, 12), "fur", fur)
+			_b(boxes, Vector3(0, 43, -36), Vector3(5, 5, 7), "flat", dark)
+		"vermilion_bird":
+			# 朱雀：金冠羽、鸟喙、层叠火羽与火焰尾。
+			_b(boxes, Vector3(0, 62, 15.0), Vector3(8, 5, 6), "gold", Color.WHITE)
+			_b(boxes, Vector3(0, 59, 18.0), Vector3(5, 3, 3), "flat", Color("ffcf6a"))
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(7.0 * sx, 79, 0), Vector3(5, 16, 5), "flat", fur)
+				_b(boxes, Vector3(10.0 * sx, 85, -1), Vector3(6, 6, 5), "flat", accent)
+				_b(boxes, Vector3(13.0 * sx, 88, -2), Vector3(4, 3, 4), "gold", Color.WHITE)
+				_b(boxes, Vector3(18.0 * sx, 42, -10), Vector3(6, 22, 8), "flat", fur)
+				_b(boxes, Vector3(21.0 * sx, 33, -12), Vector3(5, 16, 7), "flat", Color("ff9a5a"))
+				_b(boxes, Vector3(18.0 * sx, 24, -14), Vector3(4, 10, 6), "flat", accent)
+			_b(boxes, Vector3(0, 34, -20), Vector3(12, 10, 14), "flat", fur)
+			_b(boxes, Vector3(0, 39, -31), Vector3(9, 12, 10), "flat", Color("ff9a5a"))
+			_b(boxes, Vector3(0, 47, -38), Vector3(6, 9, 7), "glow", Color("ffd27a"))
+		"black_tortoise":
+			# 玄武：玄黑巨壳、金色甲纹、厚重肩甲与蛇尾。
+			_b(boxes, Vector3(0, 39, -14), Vector3(34, 30, 12), "stone", dark)
+			_b(boxes, Vector3(0, 39, -20.5), Vector3(24, 20, 2), "flat", accent)
+			_b(boxes, Vector3(0, 39, -21.8), Vector3(12, 10, 1), "flat", cream)
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(8.0 * sx, 39, -21.8), Vector3(4, 4, 1), "flat", accent)
+				_b(boxes, Vector3(21.0 * sx, 52, 0), Vector3(11, 6, 12), "stone", dark)
+				_b(boxes, Vector3(9.0 * sx, 82, 0), Vector3(5, 8, 5), "gold", Color.WHITE)
+				_b(boxes, Vector3(8.0 * sx, 7, 1), Vector3(14, 6, 15), "stone", dark)
+			_b(boxes, Vector3(0, 30, -22), Vector3(9, 9, 16), "fur", fur)
+			_b(boxes, Vector3(5, 26, -33), Vector3(7, 7, 12), "flat", cream)
+			_b(boxes, Vector3(9, 24, -41), Vector3(5, 5, 7), "flat", accent)
 		_:
 			pass
 	_gear_boxes(boxes, id, cream, dark)
@@ -876,6 +945,58 @@ static func _gear_boxes(boxes: Array, id: String, cream: Color, dark: Color) -> 
 			_b(boxes, Vector3(-10, 40, -12), Vector3(14, 4, 3), "ice", Color(0.75, 0.93, 1.0), {}, "body")
 			_b(boxes, Vector3(-16, 34, -13), Vector3(10, 4, 3), "ice", Color(0.80, 0.95, 1.0), {}, "body")
 			_b(boxes, Vector3(-20, 28, -14), Vector3(8, 4, 3), "ice", Color(0.85, 0.96, 1.0), {}, "body")
+		"qilin":
+			# 青玉杖：金环托玉，温和的辅助光源。
+			_wrap(boxes, Vector3(20, 31, 5), dark, "arm_r")
+			var rot := Vector3(deg_to_rad(7.0), 0, deg_to_rad(-8.0))
+			var o := Vector3(20, 30, 5)
+			_w(boxes, Vector3(20, 27, 5), Vector3(3.4, 42, 3.4), "wood", Color.WHITE, "arm_r", rot, o)
+			_w(boxes, Vector3(20, 52, 5), Vector3(9, 3, 9), "gold", Color.WHITE, "arm_r", rot, o)
+			_w(boxes, Vector3(20, 60, 5), Vector3(10, 10, 10), "flat", Color("63C6B0"), "arm_r", rot, o)
+			_w(boxes, Vector3(20, 61, 10.2), Vector3(4, 4, 1.2), "glow", Color("eaffc0"), "arm_r", rot, o)
+		"azure_dragon":
+			# 青龙三叉戟：长杆 + 三枚水色刃。
+			_wrap(boxes, Vector3(20, 31, 5), dark, "arm_r")
+			var rot := Vector3(deg_to_rad(5.0), 0, deg_to_rad(-7.0))
+			var o := Vector3(20, 30, 5)
+			_w(boxes, Vector3(20, 30, 5), Vector3(3.6, 62, 3.6), "wood", Color.WHITE, "arm_r", rot, o)
+			_w(boxes, Vector3(20, 62, 5), Vector3(16, 3, 4), "gold", Color.WHITE, "arm_r", rot, o)
+			_w(boxes, Vector3(20, 72, 5), Vector3(4, 22, 3), "flat", Color("7CF2E0"), "arm_r", rot, o)
+			_w(boxes, Vector3(14, 66, 5), Vector3(4, 16, 3), "flat", Color("7CF2E0"), "arm_r", rot, o)
+			_w(boxes, Vector3(26, 66, 5), Vector3(4, 16, 3), "flat", Color("7CF2E0"), "arm_r", rot, o)
+		"white_tiger":
+			# 白虎双爪刃：短而锋利，贴合刺客轮廓。
+			for sx in [-1, 1]:
+				var part := "arm_l" if sx < 0 else "arm_r"
+				_wrap(boxes, Vector3(20.0 * sx, 31, 5), dark, part)
+				var rot2 := Vector3(deg_to_rad(10.0), 0, deg_to_rad(-12.0 * sx))
+				var o2 := Vector3(20.0 * sx, 30, 5)
+				_w(boxes, Vector3(20.0 * sx, 36, 5), Vector3(3, 18, 2.4), "flat", Color("dfe8f0"), part, rot2, o2)
+				_w(boxes, Vector3(20.0 * sx, 37, 6.3), Vector3(1.2, 16, 0.8), "flat", Color("ffffff"), part, rot2, o2)
+				_w(boxes, Vector3(20.0 * sx, 47, 5), Vector3(4, 4, 3), "gold", Color.WHITE, part, rot2, o2)
+		"vermilion_bird":
+			# 朱雀火扇：五根渐变火羽。
+			_wrap(boxes, Vector3(20, 31, 5), dark, "arm_r")
+			var o3 := Vector3(20, 30, 5)
+			var cols2: Array = [Color("E85C4A"), Color("FF7A4F"), Color("FFB15A"),
+				Color("FF7A4F"), Color("E85C4A")]
+			for k in range(5):
+				var ang := deg_to_rad(-30.0 + 15.0 * float(k))
+				_w(boxes, Vector3(20, 43, 5), Vector3(3, 32, 5), "flat", cols2[k],
+					"arm_r", Vector3(0, 0, ang), o3)
+				_w(boxes, Vector3(20, 60, 5), Vector3(4, 6, 6), "glow", Color("ffd27a"),
+					"arm_r", Vector3(0, 0, ang), o3)
+			_w(boxes, Vector3(20, 28, 5), Vector3(4, 10, 4), "wood", Color.WHITE, "arm_r")
+		"black_tortoise":
+			# 玄武巨盾：玄石盾面 + 金色甲纹。
+			_wrap(boxes, Vector3(-20, 31, 4), dark, "arm_l")
+			var srot := Vector3(0, deg_to_rad(16.0), deg_to_rad(2.0))
+			var so := Vector3(-21, 32, 3)
+			_w(boxes, Vector3(-24, 35, 3), Vector3(5, 30, 26), "stone", Color("46556B"), "arm_l", srot, so)
+			_w(boxes, Vector3(-26.8, 35, 3), Vector3(1.4, 20, 16), "flat", Color("F2C14E"), "arm_l", srot, so)
+			_w(boxes, Vector3(-27.6, 35, 3), Vector3(0.8, 10, 8), "flat", Color("D8D3B8"), "arm_l", srot, so)
+			_w(boxes, Vector3(20, 32, 4), Vector3(5, 16, 5), "stone", Color("46556B"), "arm_r")
+			_w(boxes, Vector3(20, 42, 4), Vector3(9, 5, 9), "gold", Color.WHITE, "arm_r")
 
 
 # 人形骨架：腿 / 鞋 / 躯干 / 腰带 / 手臂 / 手套 / 头 / 眼高光 / 腮红 / 嘴
@@ -941,6 +1062,55 @@ static func jungle_monster(atlas: PixelAtlas, kind: String) -> ArrayMesh:
 			_b(boxes, Vector3(7 * sx, 0, 12), Vector3(5, 8, 5), "fur", Color("8a5a3a"))
 			_b(boxes, Vector3(7 * sx, 0, -12), Vector3(5, 8, 5), "fur", Color("8a5a3a"))
 		_b(boxes, Vector3(0, 20, -16), Vector3(5, 5, 8), "fur", Color("8a5a3a"))
+	return VoxelModel.mesh(atlas, boxes)
+
+
+static func river_boss(atlas: PixelAtlas, kind: String) -> ArrayMesh:
+	# 5v5 上下河道中立灵兽：潮汐玄龟 / 烈焰锦鲤。约 100–112 高，金色纹样。
+	var boxes: Array = []
+	if kind == "flame":
+		var body := Color("E85C4A")
+		var fin := Color("FF9A5A")
+		var gold := Color("F2C14E")
+		_b(boxes, Vector3(0, 18, 0), Vector3(30, 30, 54), "flat", body)
+		_b(boxes, Vector3(0, 25, 24), Vector3(24, 22, 20), "flat", fin)
+		_b(boxes, Vector3(0, 22, 36), Vector3(16, 6, 8), "cream", Color("FFF0D2"))
+		for sx in [-1, 1]:
+			_b(boxes, Vector3(8.0 * sx, 33, 29), Vector3(5, 5, 4), "flat", Color("2A2420"))
+			_b(boxes, Vector3(8.6 * sx, 34.2, 31.2), Vector3(1.6, 1.6, 0.8), "glow", Color.WHITE)
+			_b(boxes, Vector3(19.0 * sx, 20, 4), Vector3(16, 4, 22), "flat", fin)
+			_b(boxes, Vector3(23.0 * sx, 26, -4), Vector3(12, 3, 16), "gold", Color.WHITE)
+			_b(boxes, Vector3(8.0 * sx, 48, 14), Vector3(4, 20, 4), "gold", Color.WHITE)
+			_b(boxes, Vector3(11.0 * sx, 58, 14), Vector3(8, 3, 4), "gold", Color.WHITE)
+		_b(boxes, Vector3(0, 16, -32), Vector3(22, 5, 24), "flat", fin)
+		_b(boxes, Vector3(0, 23, -43), Vector3(14, 16, 12), "glow", Color("FF7A4F"))
+		_b(boxes, Vector3(0, 34, -46), Vector3(8, 12, 8), "glow", Color("FFD27A"))
+		for k in range(3):
+			_b(boxes, Vector3(0, 38.0 + float(k) * 6.0, 18.0 - float(k) * 3.0),
+				Vector3(5, 9, 4), "flat", gold)
+	else:
+		var shell := Color("3E8E8A")
+		var skin := Color("7FE6D8")
+		var gold := Color("F2C14E")
+		_b(boxes, Vector3(0, 22, -4), Vector3(58, 38, 48), "stone", shell)
+		_b(boxes, Vector3(0, 26, -29), Vector3(42, 28, 4), "flat", Color("2F6F6C"))
+		_b(boxes, Vector3(0, 26, -31.5), Vector3(20, 14, 1.2), "flat", gold)
+		_b(boxes, Vector3(0, 26, -32.3), Vector3(9, 7, 0.8), "flat", skin)
+		for sx in [-1, 1]:
+			_b(boxes, Vector3(18.0 * sx, 26, -31.5), Vector3(5, 5, 1.2), "flat", gold)
+			_b(boxes, Vector3(0, 26, -32.3), Vector3(5, 5, 0.8), "flat", gold)
+		_b(boxes, Vector3(0, 26, 29), Vector3(30, 24, 22), "flat", skin)
+		_b(boxes, Vector3(0, 21, 42), Vector3(20, 8, 10), "cream", Color("E8F4D8"))
+		for sx in [-1, 1]:
+			_b(boxes, Vector3(8.0 * sx, 35, 39), Vector3(5, 5, 4), "flat", Color("2A2420"))
+			_b(boxes, Vector3(8.6 * sx, 36.2, 41.2), Vector3(1.6, 1.6, 0.8), "glow", Color.WHITE)
+			_b(boxes, Vector3(31.0 * sx, 12, 8), Vector3(22, 8, 18), "flat", skin)
+			_b(boxes, Vector3(39.0 * sx, 8, -8), Vector3(16, 7, 16), "flat", shell)
+			_b(boxes, Vector3(13.0 * sx, 4, 22), Vector3(12, 8, 14), "flat", skin)
+			_b(boxes, Vector3(13.0 * sx, 4, -22), Vector3(12, 8, 14), "flat", skin)
+			_b(boxes, Vector3(9.0 * sx, 53, 24), Vector3(4, 12, 4), "gold", Color.WHITE)
+		_b(boxes, Vector3(0, 12, -38), Vector3(12, 10, 16), "flat", skin)
+		_b(boxes, Vector3(5, 10, -49), Vector3(8, 8, 10), "flat", gold)
 	return VoxelModel.mesh(atlas, boxes)
 
 

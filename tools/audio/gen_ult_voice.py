@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""TapArena 大招台词合成 —— 25 位英雄各一句，mmx (MiniMax speech-2.8-hd)。
+"""TapArena 大招台词合成 —— 30 位英雄各一句，mmx (MiniMax speech-2.8-hd)。
 
 产出：ult/ult_<hero_id>.wav，48kHz / 单声道 / 16-bit，响度统一到 -16 LUFS。
 台词与音色写在 LINES 表里，改稿只动这张表。
@@ -47,6 +47,12 @@ LINES = [
     ("raccoon",  "阿浣", "boy",  "翻箱倒柜", "bingjiao_didi",                            1.12,  0, "翻箱倒柜，都是我的！"),
     ("koala",    "桉桉", "girl", "沉睡领域", "Chinese (Mandarin)_Warm_Bestie",            0.96,  0, "睡吧，做个好梦。"),
     ("peacock",  "阿翎", "girl", "孔雀翎",   "Serene_Woman",                             1.02,  0, "开屏，孔雀翎！"),
+    # 4.42 五神兽：音色继续互不重复（男女 15/15）。
+    ("qilin",    "麒麟", "boy",  "瑞兽赐福", "Chinese (Mandarin)_Gentleman",              1.00,  0, "祥云护体，春风常在！"),
+    ("azure_dragon", "青龙", "boy", "苍龙出海", "Chinese (Mandarin)_Unrestrained_Young_Man", 1.02, 0, "沧海怒涛，听我号令！"),
+    ("white_tiger", "白虎", "girl", "百虎啸", "female-shaonv-jingpin",                    1.06,  0, "霜林之中，白虎现身！"),
+    ("vermilion_bird", "朱雀", "girl", "凤凰火羽", "Chinese (Mandarin)_Sweet_Lady",       1.00,  0, "南明离火，焚尽长夜！"),
+    ("black_tortoise", "玄武", "boy", "山河镇压", "Chinese (Mandarin)_Sincere_Adult",     0.94, -1, "玄甲镇岳，山河不动！"),
 ]
 
 

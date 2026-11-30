@@ -115,6 +115,55 @@
       2925
     ]
   ],
+  "river_boss_5v5": {
+    "spawn_at": 90.0,
+    "respawn": 120.0,
+    "aggro_range": 360.0,
+    "leash_range": 300.0,
+    "kinds": {
+      "tide": {
+        "name": "潮汐玄龟",
+        "pos": [675, 675],
+        "hp": 3200,
+        "dmg": 78,
+        "range": 175,
+        "atk_interval": 1.1,
+        "move_speed": 115,
+        "radius": 58,
+        "height": 112,
+        "skill_cd": 8.0,
+        "windup": 0.8,
+        "skill_radius": 230,
+        "skill_dmg": 68,
+        "skill_slow": 1.2,
+        "color": "#7FE6D8",
+        "buff_time": 60.0,
+        "shield_pct": 0.20,
+        "regen_pct": 0.02,
+        "xp": 120
+      },
+      "flame": {
+        "name": "烈焰锦鲤",
+        "pos": [2925, 2925],
+        "hp": 2800,
+        "dmg": 86,
+        "range": 165,
+        "atk_interval": 0.95,
+        "move_speed": 135,
+        "radius": 52,
+        "height": 104,
+        "skill_cd": 7.0,
+        "windup": 0.8,
+        "skill_radius": 210,
+        "skill_dmg": 82,
+        "skill_slow": 0.9,
+        "color": "#FF9A5A",
+        "buff_time": 60.0,
+        "damage_pct": 0.12,
+        "xp": 120
+      }
+    }
+  },
   "mode_5v5": {
     "team_size": 5,
     "match_cap": 480.0,

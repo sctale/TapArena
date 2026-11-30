@@ -113,6 +113,12 @@ func _ready() -> void:
 	_build_preview_layer()
 	_load_heroes()
 	_make_labels()
+	# 调试：--sel=N 直接选中第 N 张英雄卡，配合 --detail 检查新英雄详情页。
+	# 延后执行：main 在 add_child 后还会按 current_hero 覆盖一次 sel_index。
+	for a in OS.get_cmdline_user_args():
+		if str(a).begins_with("--sel="):
+			_apply_sel_debug.call_deferred(clampi(int(str(a).substr(6)),
+				0, maxi(0, heroes.size() - 1)))
 	detail_open = "--detail" in OS.get_cmdline_user_args()
 	if detail_open:
 		# main 在 add_child 之后还会调一次 _apply_mode()，会关掉弹窗；延后一帧再开。
@@ -170,8 +176,14 @@ func _open_detail_debug() -> void:
 	queue_redraw()
 
 
+func _apply_sel_debug(idx: int) -> void:
+	sel_index = clampi(idx, 0, maxi(0, heroes.size() - 1))
+	_refresh_labels()
+	queue_redraw()
+
+
 func _apply_mode() -> void:
-	# 2026-11-20：3v3 与 5v5 都开放全部英雄（当前 25 位），只是对局人数不同。
+	# 4.42：3v3 与 5v5 都开放全部英雄（当前 30 位），只是对局人数不同。
 	heroes.clear()
 	for d in all_heroes:
 		heroes.append(d)

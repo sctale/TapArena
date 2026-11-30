@@ -21,6 +21,7 @@ const TOWER := 2
 const BASE := 3
 const BOSS := 4
 const JUNGLE := 5
+const RIVER_BOSS := 6
 const NEUTRAL := 2
 # 不需要敌方目标的自身/区域技能；其余方向型技能走智能瞄准。
 const SELF_SKILL_KINDS := ["aoe", "radial", "heal", "heal_zone", "shield", "vanish",
@@ -216,6 +217,11 @@ var player = null
 var boss = null
 var boss_spawned := false
 var boss_team := -1
+# 5v5 上下河道中立灵兽：潮汐玄龟（护盾+回血）/ 烈焰锦鲤（全队伤害）。
+var river_bosses: Array = []
+var river_boss_spawned := false
+var tide_buff_t: Array = [0.0, 0.0]
+var flame_buff_t: Array = [0.0, 0.0]
 # 叶灵推塔奖励：unlocked 表示该队伍该路推过塔；pending 表示下一波兵线要带一只。
 var support_unlocked: Dictionary = {}
 var support_pending: Dictionary = {}
@@ -278,6 +284,7 @@ var minion_cfg: Dictionary = {}
 var comeback_cfg: Dictionary = {}
 var potion_cfg: Dictionary = {}
 var boss_cfg: Dictionary = {}
+var river_boss_cfg: Dictionary = {}
 var jungle_cfg: Dictionary = {}
 var ai_cfg: Dictionary = {}
 var targeting_cfg: Dictionary = {}
@@ -325,6 +332,10 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 	boss_home_team = -1
 	boss_side_override = -1
 	boss_respawn = 60.0
+	river_bosses.clear()
+	river_boss_spawned = false
+	tide_buff_t = [0.0, 0.0]
+	flame_buff_t = [0.0, 0.0]
 	support_unlocked.clear()
 	support_pending.clear()
 	_uid = 0
@@ -368,6 +379,7 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 	comeback_cfg = rules.get("comeback", {})
 	potion_cfg = rules.get("potion", {})
 	boss_cfg = rules.get("boss", {})
+	river_boss_cfg = rules.get("river_boss_5v5", {})
 	jungle_cfg = rules.get("jungle_stats", {})
 	ai_cfg = rules.get("ai", {})
 	targeting_cfg = rules.get("targeting", {})
@@ -421,7 +433,7 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 	var others: Array = []
 	for d in heroes_data:
 		var hid := str(d.get("id", ""))
-		# 3v3 与 5v5 都开放全部英雄（2026-11-20 起 25 位），只是上场人数不同。
+		# 3v3 与 5v5 都开放全部英雄（4.42 起 30 位），只是上场人数不同。
 		if hid != player_hero:
 			others.append(hid)
 	for i in range(others.size() - 1, 0, -1):
@@ -1038,6 +1050,166 @@ func respawn_boss(u) -> void:
 	fx.emit("cast_quake", Vector3(u.pos.x, 20.0, u.pos.y), _team_color(u.team), 180.0)
 
 
+func spawn_river_bosses() -> void:
+	# 5v5 上下河道中立灵兽；3v3 不调用。
+	river_bosses.clear()
+	var kinds: Dictionary = river_boss_cfg.get("kinds", {})
+	for key in ["tide", "flame"]:
+		var cfg: Dictionary = kinds.get(key, {})
+		if cfg.is_empty():
+			continue
+		var raw: Array = cfg.get("pos", [675, 675])
+		var pos := Vector2(float(raw[0]), float(raw[1]))
+		var u = new_unit(RIVER_BOSS, NEUTRAL, str(cfg.get("name", key)), pos)
+		u.jungle_kind = key
+		u.respawn_home = pos
+		u.lane_id = -1
+		u.hp = float(cfg.get("hp", 3000))
+		u.max_hp = u.hp
+		u.dmg = float(cfg.get("dmg", 80))
+		u.attack_range = float(cfg.get("range", 170))
+		u.atk_interval = float(cfg.get("atk_interval", 1.0))
+		u.atk_timer = 0.6
+		u.move_speed = float(cfg.get("move_speed", 120))
+		u.radius = float(cfg.get("radius", 55))
+		u.height = float(cfg.get("height", 108))
+		u.cds = [float(cfg.get("skill_cd", 8.0)), 0.0, 0.0]
+		u.boss_cast_t = 0.0
+		u.boss_skill = ""
+		u.invuln_t = 1.0
+		river_bosses.append(u)
+		var col := color_of(str(cfg.get("color", "#F2C14E")), Color("F2C14E"))
+		fx.emit("ring", Vector3(pos.x, 6.0, pos.y), col, float(u.radius) * 2.2)
+		fx.emit("burst", Vector3(pos.x, u.height * 0.5, pos.y), col, 0.0)
+	banner.emit("上下河道灵兽苏醒！击败可获全队增益", 4.0)
+	sfx.emit("ult", Vector2.INF)
+
+
+func respawn_river_boss(u) -> void:
+	var cfg: Dictionary = river_boss_cfg.get("kinds", {}).get(u.jungle_kind, {})
+	u.hp = u.max_hp
+	u.pos = u.respawn_home
+	u.prev_pos = u.pos
+	u.invuln_t = 1.2
+	u.stun_t = 0.0
+	u.slow_t = 0.0
+	u.shield = 0.0
+	u.atk_timer = 0.5
+	u.cds = [float(cfg.get("skill_cd", 8.0)), 0.0, 0.0]
+	u.boss_cast_t = 0.0
+	u.boss_skill = ""
+	u.boss_target = null
+	u.moving = false
+	u.face_dir = Vector2.ZERO
+	var col := color_of(str(cfg.get("color", "#F2C14E")), Color("F2C14E"))
+	banner.emit("%s再次苏醒！" % u.display_name, 2.8)
+	fx.emit("ring", Vector3(u.pos.x, 6.0, u.pos.y), col, float(u.radius) * 2.0)
+
+
+func step_river_boss(u, dt: float) -> void:
+	if u.stun_t > 0.0:
+		return
+	var cfg: Dictionary = river_boss_cfg.get("kinds", {}).get(u.jungle_kind, {})
+	if cfg.is_empty():
+		return
+	if u.boss_cast_t > 0.0:
+		u.boss_cast_t = maxf(0.0, u.boss_cast_t - dt)
+		u.moving = false
+		if u.boss_cast_t <= 0.0:
+			_resolve_river_boss_cast(u, cfg)
+		return
+	var target = null
+	var best := float(river_boss_cfg.get("aggro_range", 360.0))
+	for o in units:
+		if not o.is_alive() or o.team != BLUE and o.team != RED:
+			continue
+		if o.kind != HERO and o.kind != MINION:
+			continue
+		var d: float = u.pos.distance_to(o.pos)
+		if d < best:
+			best = d
+			target = o
+	var home_d: float = u.pos.distance_to(u.respawn_home)
+	if target == null:
+		if home_d > 45.0:
+			move_to(u, u.pos + (u.respawn_home - u.pos).normalized() * u.move_speed * 0.35 * dt)
+			u.moving = true
+			u.walk_t += dt
+		else:
+			u.moving = false
+		return
+	# 离开守护范围太远就回家，不把 BOSS 拖到水晶里打。
+	if home_d > float(river_boss_cfg.get("leash_range", 300.0)):
+		move_to(u, u.pos + (u.respawn_home - u.pos).normalized() * u.move_speed * 0.8 * dt)
+		u.moving = true
+		u.walk_t += dt
+		return
+	var to: Vector2 = target.pos - u.pos
+	var dist := to.length()
+	u.face_dir = to.normalized()
+	u.facing = 1.0 if to.x >= 0.0 else -1.0
+	if u.cds[0] <= 0.0 and dist <= float(cfg.get("skill_radius", 220.0)) + target.radius:
+		u.cds[0] = float(cfg.get("skill_cd", 8.0))
+		u.boss_skill = "river_pulse"
+		u.boss_target = target
+		u.boss_cast_t = float(cfg.get("windup", 0.8))
+		u.cast_anim = u.boss_cast_t
+		u.cast_total = u.boss_cast_t
+		u.moving = false
+		var col := color_of(str(cfg.get("color", "#F2C14E")), Color("F2C14E"))
+		fx.emit("ring", Vector3(u.pos.x, 6.0, u.pos.y), col, float(cfg.get("skill_radius", 220.0)))
+		return
+	if dist > u.attack_range + target.radius:
+		move_to(u, u.pos + to.normalized() * u.move_speed * dt)
+		u.moving = true
+		u.walk_t += dt
+		return
+	u.moving = false
+	if u.atk_timer <= 0.0:
+		u.atk_timer = u.atk_interval
+		u.atk_anim = 0.3
+		hit_with_fx(target, u.dmg, u, 0.12)
+
+
+func _resolve_river_boss_cast(u, cfg: Dictionary) -> void:
+	var radius := float(cfg.get("skill_radius", 220.0))
+	var col := color_of(str(cfg.get("color", "#F2C14E")), Color("F2C14E"))
+	area_damage(u.pos, radius, float(cfg.get("skill_dmg", 75.0)), u, NEUTRAL,
+		float(cfg.get("skill_slow", 1.0)), 0.0, 12.0, true)
+	fx.emit("ring", Vector3(u.pos.x, 6.0, u.pos.y), col, radius)
+	fx.emit("burst", Vector3(u.pos.x, 28.0, u.pos.y), col, 0.0)
+	sfx.emit("boom", u.pos)
+	u.boss_skill = ""
+	u.boss_target = null
+
+
+func _grant_river_buff(team: int, kind: String) -> void:
+	if team != BLUE and team != RED:
+		return
+	var cfg: Dictionary = river_boss_cfg.get("kinds", {}).get(kind, {})
+	var dur := float(cfg.get("buff_time", 60.0))
+	var col := color_of(str(cfg.get("color", "#F2C14E")), Color("F2C14E"))
+	if kind == "tide":
+		tide_buff_t[team] = maxf(float(tide_buff_t[team]), dur)
+		for a in heroes:
+			if a.is_alive() and a.team == team:
+				a.shield = maxf(a.shield, a.max_hp * float(cfg.get("shield_pct", 0.20)))
+				a.shield_t = maxf(a.shield_t, dur)
+				float_text.emit(Vector3(a.pos.x, a.height + 28.0, a.pos.y), "沧海守护！", col)
+		banner.emit("%s击败潮汐玄龟！全队获得沧海守护（%d 秒）" % [
+			"蓝方" if team == BLUE else "红方", int(dur)], 3.8)
+	else:
+		flame_buff_t[team] = maxf(float(flame_buff_t[team]), dur)
+		for a in heroes:
+			if a.is_alive() and a.team == team:
+				float_text.emit(Vector3(a.pos.x, a.height + 28.0, a.pos.y), "炎龙之力！", col)
+		banner.emit("%s击败烈焰锦鲤！全队伤害 +%d%%（%d 秒）" % [
+			"蓝方" if team == BLUE else "红方",
+			int(round(float(cfg.get("damage_pct", 0.12)) * 100.0)), int(dur)], 3.8)
+	fx.emit("ring", Vector3(base_pos(team).x, 6.0, base_pos(team).y), col, 240.0)
+	sfx.emit("pickup", base_pos(team))
+
+
 func step_boss(u, dt: float) -> void:
 	if u.stun_t > 0.0:
 		return
@@ -1162,7 +1334,7 @@ func nearest_enemy_unit(from, radius: float):
 	for o in units:
 		if not o.is_alive() or o.team == from.team:
 			continue
-		if o.kind != HERO and o.kind != MINION:
+		if o.kind != HERO and o.kind != MINION and o.kind != RIVER_BOSS:
 			continue
 		var d: float = from.pos.distance_to(o.pos)
 		if d <= bd:
@@ -1395,6 +1567,9 @@ func step(dt: float) -> void:
 	if not boss_spawned and clock >= boss_time:
 		boss_spawned = true
 		spawn_boss(boss_side_for_match())
+	if five_v_five and not river_boss_spawned and clock >= float(river_boss_cfg.get("spawn_at", 90.0)):
+		river_boss_spawned = true
+		spawn_river_bosses()
 	if not warned_45 and clock >= match_cap - 45.0:
 		warned_45 = true
 		final_push = true
@@ -1424,6 +1599,10 @@ func step(dt: float) -> void:
 	step_potions(dt)
 	team_buff_t[BLUE] = maxf(0.0, float(team_buff_t[BLUE]) - dt)
 	team_buff_t[RED] = maxf(0.0, float(team_buff_t[RED]) - dt)
+	tide_buff_t[BLUE] = maxf(0.0, float(tide_buff_t[BLUE]) - dt)
+	tide_buff_t[RED] = maxf(0.0, float(tide_buff_t[RED]) - dt)
+	flame_buff_t[BLUE] = maxf(0.0, float(flame_buff_t[BLUE]) - dt)
+	flame_buff_t[RED] = maxf(0.0, float(flame_buff_t[RED]) - dt)
 
 	if not over and clock >= match_cap:
 		var b: float = base_blue.hp / base_blue.max_hp
@@ -1756,6 +1935,11 @@ func step_unit(u, dt: float) -> void:
 			u.respawn_t -= dt
 			if u.respawn_t <= 0.0:
 				respawn_jungle(u)
+		elif u.kind == RIVER_BOSS:
+			u.die_t += dt
+			u.respawn_t -= dt
+			if u.respawn_t <= 0.0:
+				respawn_river_boss(u)
 		return
 
 	u.atk_timer -= dt
@@ -1765,6 +1949,10 @@ func step_unit(u, dt: float) -> void:
 		var home = base_blue if u.team == BLUE else base_red
 		if home != null and u.pos.distance_to(home.pos) <= home.radius + 90.0:
 			u.hp = minf(u.max_hp, u.hp + u.max_hp * base_heal_per_sec * dt)
+		# 潮汐玄龟·沧海守护：全队每秒回复 2% 最大生命。
+		if int(u.team) >= 0 and int(u.team) < 2 and float(tide_buff_t[u.team]) > 0.0:
+			var tide_cfg: Dictionary = river_boss_cfg.get("kinds", {}).get("tide", {})
+			u.hp = minf(u.max_hp, u.hp + u.max_hp * float(tide_cfg.get("regen_pct", 0.02)) * dt)
 
 	if u.stun_t > 0.0:
 		u.moving = false
@@ -1781,6 +1969,8 @@ func step_unit(u, dt: float) -> void:
 		step_boss(u, dt)
 	elif u.kind == JUNGLE:
 		step_jungle(u, dt)
+	elif u.kind == RIVER_BOSS:
+		step_river_boss(u, dt)
 	else:
 		step_structure(u)
 
@@ -1918,6 +2108,12 @@ func hero_shot_style(id: String) -> String:
 			return "arrow"
 		"crane":
 			return "feather"
+		"qilin":
+			return "star"
+		"azure_dragon":
+			return "bubble"
+		"vermilion_bird":
+			return "star"
 	return "cube"
 
 
@@ -2254,7 +2450,7 @@ func ai_target(h):
 		if five_v_five and o.kind == TOWER and o.lane_id != lane_scope:
 			continue
 		if five_v_five and lane_scope >= 0 and o.kind != TOWER and o.kind != BASE \
-				and o.kind != BOSS:
+				and o.kind != BOSS and o.kind != RIVER_BOSS:
 			if o.lane_id != lane_scope and h.pos.distance_to(o.pos) > 320.0:
 				continue
 		if o.kind == TOWER and is_tower_protected(o):
@@ -2302,6 +2498,11 @@ func ai_target(h):
 				# 逆风守护兽会主动推塔：打到己方前塔/水晶附近时，AI 必须回防。
 				if _boss_threatens_own(h.team, o):
 					score += float(ai_cfg.get("boss_defend_weight", 900.0))
+			RIVER_BOSS:
+				# 河道目标是可选争夺点：不跨全图硬追，靠近时优先于小兵。
+				score = 360.0 - d * 0.32
+				if d <= h.attack_range + 120.0:
+					score += 90.0
 		if o == h.ai_target:
 			score += sticky
 		if score > best_score:
@@ -2747,6 +2948,11 @@ func deal_damage(target, amount: float, src, reflect := true) -> void:
 	if src != null and src.kind == HERO and int(src.team) >= 0 and int(src.team) < 2 \
 			and float(team_buff_t[src.team]) > 0.0:
 		amount *= 1.0 + float(boss_cfg.get("team_buff_dmg", 0.15))
+	# 烈焰锦鲤·炎龙之力：全队英雄伤害 +12%，持续 60 秒。
+	if src != null and src.kind == HERO and int(src.team) >= 0 and int(src.team) < 2 \
+			and float(flame_buff_t[src.team]) > 0.0:
+		var flame_cfg: Dictionary = river_boss_cfg.get("kinds", {}).get("flame", {})
+		amount *= 1.0 + float(flame_cfg.get("damage_pct", 0.12))
 	# 野区/叶灵增益：攻击加成（英雄与小兵都生效）。
 	if src != null and src.buff_dmg_t > 0.0 and (src.kind == HERO or src.kind == MINION):
 		amount *= 1.0 + src.buff_dmg_pct
@@ -2849,6 +3055,23 @@ func kill(target, killer) -> void:
 						and a.pos.distance_to(target.pos) < 700.0:
 					add_xp(a, xp_gain * 0.5)
 		sfx.emit("pickup", target.pos)
+	elif target.kind == RIVER_BOSS:
+		target.respawn_t = float(river_boss_cfg.get("respawn", 120.0))
+		var cfg: Dictionary = river_boss_cfg.get("kinds", {}).get(target.jungle_kind, {})
+		var reward_team: int = killer.team if killer != null and (killer.team == BLUE or killer.team == RED) else -1
+		if reward_team >= 0:
+			_grant_river_buff(reward_team, target.jungle_kind)
+		var xp_gain := float(cfg.get("xp", 120.0))
+		if killer != null and killer.kind == HERO:
+			add_xp(killer, xp_gain)
+		if killer != null:
+			for a in heroes:
+				if a != killer and a.is_alive() and a.team == killer.team \
+						and a.pos.distance_to(target.pos) < 700.0:
+					add_xp(a, xp_gain * 0.5)
+		sfx.emit("boom", target.pos)
+		fx.emit("debris", Vector3(target.pos.x, target.height * 0.45, target.pos.y),
+			color_of(str(cfg.get("color", "#F2C14E")), Color("F2C14E")), target.radius)
 	elif target.kind == BOSS:
 		target.respawn_t = boss_respawn
 		var buff_team: int = killer.team if killer != null else 1 - target.team
@@ -2961,6 +3184,10 @@ func respawn(h) -> void:
 	h.stun_t = 0.0
 	h.slow_t = 0.0
 	h.shield = 0.0
+	if int(h.team) >= 0 and int(h.team) < 2 and float(tide_buff_t[h.team]) > 0.0:
+		var tide_cfg: Dictionary = river_boss_cfg.get("kinds", {}).get("tide", {})
+		h.shield = h.max_hp * float(tide_cfg.get("shield_pct", 0.20))
+		h.shield_t = maxf(h.shield_t, float(tide_buff_t[h.team]))
 	h.thorn_t = 0.0
 	h.mark_t = 0.0
 	h.fear_t = 0.0
@@ -2987,6 +3214,8 @@ func area_damage(center: Vector2, radius: float, dmg: float, src, team: int,
 		slow: float, stun: float, knock: float, unit_only := false) -> void:
 	for u in units:
 		if not u.is_alive() or u.team == team:
+			continue
+		if team == NEUTRAL and (u.kind == RIVER_BOSS or u.kind == JUNGLE):
 			continue
 		if unit_only and (u.kind == TOWER or u.kind == BASE):
 			continue
@@ -3048,6 +3277,8 @@ func pick_attack_target(h):
 				# 巨兽属于领先方，被另一方视作敌方单位；不补这一支，普攻永远选不中它。
 				score = _tcfg("boss_weight", 2600.0) - d * _tcfg("boss_dist", 0.35) \
 					+ missing * _tcfg("boss_focus_hp", 300.0)
+			RIVER_BOSS:
+				score = 2400.0 - d * 0.35 + missing * 300.0
 		if u == h.atk_target:
 			score += _tcfg("sticky", 280.0)
 		if u == h.ai_target:
@@ -3346,7 +3577,8 @@ func cleanup_dead() -> void:
 		if u.is_alive():
 			continue
 		# 塔、水晶与峡谷巨兽留在 units 里，表现层才能换废墟或显示复活。
-		if u.kind == HERO or u.kind == BOSS or u.kind == TOWER or u.kind == BASE or u.kind == JUNGLE:
+		if u.kind == HERO or u.kind == BOSS or u.kind == TOWER or u.kind == BASE \
+				or u.kind == JUNGLE or u.kind == RIVER_BOSS:
 			continue
 		units.remove_at(i)
 	minions = minions.filter(func(m): return m.is_alive())

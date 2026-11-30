@@ -291,6 +291,30 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 	# 调试：直接生成一只叶灵在身边，检查模型与回血光环。
 	if "--support" in OS.get_cmdline_user_args():
 		sim.spawn_support_entity(sim.BLUE, 1, sim.player.pos + Vector2(85, 0))
+	# 调试：直接苏醒 5v5 河道灵兽（--river），玩家拉到旁边看模型/范围技能与小地图标记。
+	if "--river" in OS.get_cmdline_user_args():
+		sim.clock = float(sim.river_boss_cfg.get("spawn_at", 90.0)) - 0.1
+		sim.step(0.2)
+		if not sim.river_bosses.is_empty():
+			var rb0 = sim.river_bosses[0]
+			rb0.cds[0] = minf(float(rb0.cds[0]), 0.4)
+			sim.player.pos = rb0.pos + Vector2(150, 0)
+			sim.player.prev_pos = sim.player.pos
+			camera_follow = false
+			cam.set_target(Vector3(rb0.pos.x, 0, rb0.pos.y))
+			cam.snap()
+	# 调试：击杀玄龟看全队护盾与播报（--river-kill，隐含 --river）。
+	if "--river-kill" in OS.get_cmdline_user_args():
+		if "--river" not in OS.get_cmdline_user_args():
+			sim.clock = float(sim.river_boss_cfg.get("spawn_at", 90.0)) - 0.1
+			sim.step(0.2)
+		if not sim.river_bosses.is_empty():
+			var rb1 = sim.river_bosses[0]
+			rb1.invuln_t = 0.0
+			sim.deal_damage(rb1, 99999.0, sim.player)
+			camera_follow = false
+			cam.set_target(Vector3(sim.player.pos.x, 0, sim.player.pos.y))
+			cam.snap()
 	# 调试：直接看巨兽第二形态（翅膀 + 陨石/旋风），不用等它先被打倒一次。
 	if "--boss-fly" in OS.get_cmdline_user_args():
 		sim.clock = sim.boss_time - 0.1

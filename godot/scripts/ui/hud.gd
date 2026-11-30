@@ -1121,6 +1121,16 @@ func _draw_minimap(safe: Rect2, h: float) -> void:
 	for un in sim.units:
 		if un.is_alive() and un.kind == sim.JUNGLE:
 			_add_ui_disc(_mini_pos(inner, sim.render_pos(un)), 2.4 * us, Color("e2c46a"))
+	# 河道灵兽：金色外环 + 青/橙核心，和普通野怪区分。
+	for rb in sim.river_bosses:
+		if not rb.is_alive():
+			continue
+		var mp := _mini_pos(inner, sim.render_pos(rb))
+		var pulse := 1.0 + sin(Time.get_ticks_msec() * 0.003 + float(rb.uid)) * 0.08
+		_add_ui_disc(mp, 7.0 * us * pulse, Color("ffd76a"))
+		_add_ui_disc(mp, 5.6 * us * pulse, PANEL_DARK)
+		_add_ui_disc(mp, 4.4 * us * pulse,
+			Color("7fe6d8") if rb.jungle_kind == "tide" else Color("ff9a5a"))
 	# 叶灵：叶绿描边的队伍色小圆点。
 	for m in sim.minions:
 		if m.is_alive() and m.support:
@@ -1193,20 +1203,20 @@ func _draw_world_bars(safe: Rect2, h: float) -> void:
 	for u in sim.units:
 		if not u.is_alive():
 			continue
-		if u.kind == sim.TOWER or u.kind == sim.BASE or u.kind == sim.BOSS:
+		if u.kind == sim.TOWER or u.kind == sim.BASE or u.kind == sim.BOSS or u.kind == sim.RIVER_BOSS:
 			var rp: Vector2 = sim.render_pos(u)
 			var wp := Vector3(rp.x, u.height * 0.55 + 30.0, rp.y)
 			if cam.is_position_behind(wp):
 				continue
 			var sp := cam.unproject_position(wp)
-			var bw := h * 0.090 if u.kind == sim.BASE else (h * 0.110 if u.kind == sim.BOSS else h * 0.065)
+			var bw := h * 0.090 if u.kind == sim.BASE else (h * 0.110 if u.kind == sim.BOSS or u.kind == sim.RIVER_BOSS else h * 0.065)
 			var bh := h * 0.009
 			var br := Rect2(sp.x - bw * 0.5, sp.y, bw, bh)
 			_add_rect(Rect2(br.position - Vector2(2, 2), br.size + Vector2(4, 4)), PANEL_DARK)
 			_add_rect(br, Color(0.08, 0.10, 0.09, 0.95))
 			var hp_k := clampf(u.hp / u.max_hp, 0.0, 1.0)
 			_add_rect(Rect2(br.position, Vector2(br.size.x * hp_k, br.size.y)),
-				BLUE if u.team == sim.BLUE else Color("f07a63"))
+				Color("ffd76a") if u.kind == sim.RIVER_BOSS else (BLUE if u.team == sim.BLUE else Color("f07a63")))
 	for u in sim.heroes:
 		if not u.is_alive() or u == sim.player:
 			continue

@@ -54,7 +54,9 @@ func _bust(ops: Array, id: String, fur: Color, cream: Color, dark: Color, accent
 		"monkey": Color("e0604f"), "elephant": accent, "penguin": accent,
 		"sheep": Color("f6aebc"), "bat": Color("2e2440"),
 		"croc": accent, "giraffe": accent, "raccoon": accent, "koala": accent,
-		"peacock": Color("B08AE8"),
+		"peacock": Color("B08AE8"), "qilin": Color("F2C14E"),
+		"azure_dragon": Color("F2C14E"), "white_tiger": Color("F2C14E"),
+		"vermilion_bird": Color("F2C14E"), "black_tortoise": Color("F2C14E"),
 	}.get(id, accent)
 	_add(ops, _rect(8, 24, 16, 3), scarf)
 	_add(ops, _rect(13, 26, 6, 2), _lighter(scarf, 0.10))
@@ -290,6 +292,41 @@ func _bust(ops: Array, id: String, fur: Color, cream: Color, dark: Color, accent
 			_add(ops, _rect(5, 16, 4, 3), dark)
 			_add(ops, _rect(23, 16, 4, 3), dark)
 			_add(ops, _rect(10, 24, 12, 3), cream)
+		"qilin":
+			for sx in [-1, 1]:
+				_add(ops, _rect(10 if sx < 0 else 20, 0, 2, 7), accent)
+				_add(ops, _rect(7 if sx < 0 else 23, 2, 4, 2), accent)
+			_add(ops, _rect(12, 18, 8, 4), cream)
+			_add(ops, _rect(15, 19, 2, 2), dark)
+			_add(ops, _diamond(16, 26, 2), accent)
+		"azure_dragon":
+			for sx in [-1, 1]:
+				_add(ops, _rect(10 if sx < 0 else 20, 0, 2, 7), accent)
+				_add(ops, _rect(7 if sx < 0 else 23, 1, 4, 2), accent)
+				_add(ops, _rect(3 if sx < 0 else 27, 16, 5, 2), cream)
+			_add(ops, _rect(12, 18, 8, 4), cream)
+			_add(ops, _rect(15, 19, 2, 2), dark)
+			_add(ops, _rect(14, 25, 4, 3), accent)
+		"white_tiger":
+			for sx in [-1, 1]:
+				_add(ops, _rect(10 if sx < 0 else 20, 2, 2, 5), dark)
+				_add(ops, _rect(8 if sx < 0 else 22, 6, 3, 2), dark)
+				_add(ops, _rect(11 if sx < 0 else 18, 10, 3, 2), accent)
+			_add(ops, _rect(12, 18, 8, 4), cream)
+			_add(ops, _rect(15, 19, 2, 2), dark)
+			_add(ops, _rect(14, 25, 4, 2), dark)
+		"vermilion_bird":
+			for k in range(3):
+				_add(ops, _rect(12 + k * 3, 0, 2, 7), [fur, accent, Color("FF7A4F")][k])
+				_add(ops, _disc(13 + k * 3, 0, 1.2), Color("FFD27A"))
+			_add(ops, _poly([Vector2(13, 17), Vector2(19, 17), Vector2(16, 22)]), accent)
+			_add(ops, _rect(10, 24, 12, 3), fur)
+		"black_tortoise":
+			_add(ops, _rect(8, 5, 16, 4), dark)
+			_add(ops, _rect(11, 8, 10, 3), accent)
+			_add(ops, _rect(13, 17, 6, 5), cream)
+			_add(ops, _rect(15, 18, 2, 2), dark)
+			_add(ops, _rect(8, 24, 16, 3), dark)
 
 	# 配件层：与 3D 模型一致，按角色补帽子/盾牌/法杖/花环/挎包等，保证选人卡能看出人设。
 	match id:
@@ -418,6 +455,30 @@ func _bust(ops: Array, id: String, fur: Color, cream: Color, dark: Color, accent
 		"crane":
 			_add(ops, _rect(9, 23, 14, 2), Color("f2c14e"))
 			_add(ops, _rect(15, 22, 2, 2), Color("f2c14e"))
+		"qilin":
+			_add(ops, _rect(8, 24, 16, 3), Color("F2C14E"))
+			_add(ops, _diamond(16, 27, 2), Color("63C6B0"))
+			_add(ops, _rect(5, 28, 5, 2), cream)
+			_add(ops, _rect(22, 28, 5, 2), cream)
+		"azure_dragon":
+			_add(ops, _rect(7, 24, 18, 3), Color("F2C14E"))
+			for k in range(3):
+				_add(ops, _rect(11 + k * 4, 20 - k, 2, 5), Color("7CF2E0"))
+			_add(ops, _rect(4, 27, 6, 2), fur)
+			_add(ops, _rect(22, 27, 6, 2), fur)
+		"white_tiger":
+			_add(ops, _rect(8, 24, 16, 3), Color("F2C14E"))
+			_add(ops, _rect(5, 27, 5, 2), dark)
+			_add(ops, _rect(22, 27, 5, 2), dark)
+		"vermilion_bird":
+			_add(ops, _rect(7, 24, 18, 3), fur)
+			for sx in [-1, 1]:
+				_add(ops, _rect(2 if sx < 0 else 27, 18 + sx, 4, 7), Color("FF7A4F"))
+				_add(ops, _rect(1 if sx < 0 else 28, 16 + sx, 3, 5), accent)
+		"black_tortoise":
+			_add(ops, _rect(7, 24, 18, 3), dark)
+			_add(ops, _rect(10, 21, 12, 3), accent)
+			_add(ops, _rect(14, 20, 4, 2), cream)
 
 	# 重装备层：主武器/披风/盾画在左右空白列，不压脸。
 	var steel32 := Color("dfe8f0")
@@ -561,6 +622,40 @@ func _bust(ops: Array, id: String, fur: Color, cream: Color, dark: Color, accent
 		"crane":
 			_add(ops, _rect(25, 5, 7, 2), Color("f5eedc"))
 			_add(ops, _rect(27, 3, 3, 3), Color("9fe8f0"))
+		"qilin":
+			_add(ops, _rect(28, 12, 2, 16), Color("b28c5c"))
+			_add(ops, _rect(26, 8, 6, 3), Color("f2c14e"))
+			_add(ops, _disc(29, 6, 3), Color("63C6B0"))
+			_add(ops, _rect(29, 5, 1, 1), Color("eaffc0"))
+		"azure_dragon":
+			_add(ops, _rect(28, 5, 2, 23), Color("b28c5c"))
+			_add(ops, _rect(25, 7, 8, 2), Color("f2c14e"))
+			_add(ops, _rect(28, 2, 2, 8), Color("7CF2E0"))
+			_add(ops, _rect(24, 4, 2, 6), Color("7CF2E0"))
+			_add(ops, _rect(32, 4, 2, 6), Color("7CF2E0"))
+		"white_tiger":
+			for sy in [8, 20]:
+				_add(ops, _rect(28, sy, 2, 10), Color("dfe8f0"))
+				_add(ops, _rect(29, sy - 1, 1, 3), Color("ffffff"))
+				_add(ops, _rect(27, sy + 9, 4, 2), Color("f2c14e"))
+		"vermilion_bird":
+			for k in range(5):
+				var pc: Color = [Color("E85C4A"), Color("FF7A4F"), Color("FFB15A"),
+					Color("FF7A4F"), Color("E85C4A")][k]
+				var a := deg_to_rad(-70.0 + 18.0 * float(k))
+				var dir := Vector2(cos(a), sin(a))
+				var per := Vector2(-dir.y, dir.x)
+				var p0 := Vector2(27.5, 25.0)
+				_add(ops, _poly([p0 + per, p0 + dir * 12.0 + per * 0.5,
+					p0 + dir * 12.0 - per * 0.5]), pc)
+				_add(ops, _disc(27.5 + dir.x * 12.0, 25.0 + dir.y * 12.0, 1.1),
+					Color("FFD27A"))
+		"black_tortoise":
+			_add(ops, _rect(2, 17, 6, 13), Color("46556B"))
+			_add(ops, _rect(3, 19, 4, 9), Color("F2C14E"))
+			_add(ops, _rect(4, 21, 2, 5), Color("D8D3B8"))
+			_add(ops, _rect(28, 18, 3, 11), Color("46556B"))
+			_add(ops, _rect(27, 16, 5, 4), Color("F2C14E"))
 
 
 func _bg(ops: Array, dark: Color) -> void:

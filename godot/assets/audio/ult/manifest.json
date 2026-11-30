@@ -250,6 +250,56 @@
       "line": "开屏，孔雀翎！",
       "dur": 1.96,
       "lead": 0.01
+    },
+    {
+      "hero": "qilin",
+      "name": "麒麟",
+      "gender": "boy",
+      "ult": "瑞兽赐福",
+      "voice": "Chinese (Mandarin)_Gentleman",
+      "line": "祥云护体，春风常在！",
+      "dur": 2.36,
+      "lead": 0.01
+    },
+    {
+      "hero": "azure_dragon",
+      "name": "青龙",
+      "gender": "boy",
+      "ult": "苍龙出海",
+      "voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+      "line": "沧海怒涛，听我号令！",
+      "dur": 2.56,
+      "lead": 0.0
+    },
+    {
+      "hero": "white_tiger",
+      "name": "白虎",
+      "gender": "girl",
+      "ult": "百虎啸",
+      "voice": "female-shaonv-jingpin",
+      "line": "霜林之中，白虎现身！",
+      "dur": 1.86,
+      "lead": 0.0
+    },
+    {
+      "hero": "vermilion_bird",
+      "name": "朱雀",
+      "gender": "girl",
+      "ult": "凤凰火羽",
+      "voice": "Chinese (Mandarin)_Sweet_Lady",
+      "line": "南明离火，焚尽长夜！",
+      "dur": 2.47,
+      "lead": 0.01
+    },
+    {
+      "hero": "black_tortoise",
+      "name": "玄武",
+      "gender": "boy",
+      "ult": "山河镇压",
+      "voice": "Chinese (Mandarin)_Sincere_Adult",
+      "line": "玄甲镇岳，山河不动！",
+      "dur": 2.22,
+      "lead": 0.01
     }
   ],
   "failed": []
