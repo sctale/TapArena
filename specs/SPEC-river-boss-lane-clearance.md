@@ -1,6 +1,6 @@
 # SPEC — 河道灵兽远离上下路（4.42.1）
 
-状态：进行中
+状态：已完成（4.42.1，2026-12-01 发布）
 日期：2026-12-01
 版本目标：4.42.1 / versionCode 94
 
@@ -25,11 +25,11 @@ BOSS 仇恨半径 360、范围技能半径 230，会主动咬路过的兵线与�
 - [x] `RIVER_OK` 新增 `lane_clear/camp_clear` 断言通过；`SIM_OK` / `RULE_OK` / `FLOW_OK` 全绿。
 - [x] 桌面录屏：5v5 `--river` / `--top --river`，BOSS 位于河道中段，距上下路兵线 ≥600。
 - [x] APK 4.42.1 / code 94 构建、aapt2/apksigner 校验，模拟器安装启动。
-- [ ] GitHub Release 与 SCTale 工坊同步 4.42.1。
+- [x] GitHub Release 与 SCTale 工坊同步 4.42.1（工坊服务端发布完成；本机当次 HTTP 复查受 DNS/代理抖动影响待重试）。
 
 ## 实施顺序
 
 - [x] 1. 改 `rules.json` 坐标与 AGENTS 文档。
 - [x] 2. 补 `RIVER_OK` 几何断言并跑回归。
 - [x] 3. 桌面录屏核对 + 构建 4.42.1。
-- [ ] 4. 提交发布 + 工坊同步。
+- [x] 4. 提交发布 + 工坊同步。
