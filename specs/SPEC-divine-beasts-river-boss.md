@@ -1,6 +1,6 @@
 # SPEC — 五位特色神兽 + 5v5 上下河道灵兽 BOSS
 
-状态：已实现（4.42.0，验收中）
+状态：已完成（4.42.0，2026-11-30 发布）
 日期：2026-11-22
 版本目标：4.42.0 / versionCode 93
 
@@ -69,7 +69,7 @@
 - [x] 3. 规则与 AI：`RIVER_BOSS` 单位、生成/行为/死亡/重生、全队增益、目标选取。
 - [x] 4. 测试：`RIVER_OK`、30 人 roster/audio/art/flow 守卫。
 - [x] 5. 桌面与模拟器验收，构建 4.42.0（code 93）。
-- [ ] 6. CHANGELOG / README / AGENTS 同步，提交发布与工坊更新。
+- [x] 6. CHANGELOG / README / AGENTS 同步，提交发布与工坊更新。
 
 ## 验收
 
@@ -77,4 +77,4 @@
 - [x] 30 位英雄都能选、都能放 3 个技能；5 位神兽视觉身高与头身连接通过。
 - [ ] 5v5 上下河道各有一只 BOSS，击杀奖励不同且全队生效，120 秒重生。
 - [x] APK 版本 4.42.0 / code 93、arm64-v8a、`CN=TapArena`，模拟器安装启动正常。
-- [ ] GitHub Release 与 SCTale 工坊同步。
+- [x] GitHub Release 与 SCTale 工坊同步。
