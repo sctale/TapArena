@@ -1187,16 +1187,19 @@ func _draw_minimap(safe: Rect2, h: float) -> void:
 		_add_ui_disc(mp, 11.0 * us * pulse, PANEL_DARK)
 		_add_ui_disc(mp, 10.0 * us * pulse, Color("ffd76a"))
 		_add_ui_disc(mp, 8.0 * us * pulse, BLUE if sim.boss.team == sim.BLUE else enemy_c)
-	# 玩家：英雄点之上叠金色环 + 朝向小三角（针形），永远最上层。
+	# 玩家：全场唯一的白色系标记（白环 + 亮青芯 + 白色朝向箭头）。
+	# 4.44.1 起与金色 BOSS/灵兽环分离语言：白环在绿底上一眼可辨，队友仍是普通蓝点。
 	if sim.player != null and sim.player.is_alive():
 		var mp := _mini_pos(inner, sim.render_pos(sim.player))
-		_add_ui_disc(mp, 8.0 * us, PANEL_DARK)
-		_add_ui_disc(mp, 7.0 * us, Color("ffd76a"))
-		_add_ui_disc(mp, 5.5 * us, BLUE if sim.player.team == sim.BLUE else enemy_c)
+		_add_ui_disc(mp, 10.8 * us, PANEL_DARK)
+		_add_ui_disc(mp, 9.8 * us, Color("f5eedc"))
+		_add_ui_disc(mp, 6.8 * us, PANEL_DARK)
+		_add_ui_disc(mp, 6.0 * us, Color("5fc8ff"))
 		var fd: Vector2 = sim.player.face_dir
 		if fd.length_squared() > 0.0001:
 			fd = fd.normalized()
-			_add_seg(mp + fd * 7.0 * us, mp + fd * 13.5 * us, maxf(1.5, 2.4 * us), Color(1.0, 0.98, 0.88))
+			_add_seg(mp + fd * 6.0 * us, mp + fd * 16.0 * us, maxf(2.0, 3.0 * us),
+				Color(1.0, 0.98, 0.88))
 
 
 func _mini_pos(inner: Rect2, p: Vector2) -> Vector2:
