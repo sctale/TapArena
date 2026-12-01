@@ -27,6 +27,13 @@ var current_difficulty := 0
 var current_seed := 20261107
 var current_mode_5v5 := false
 var fps_start_ms := 0
+# 4.43 性能探针：--perf 时 HUD 显示 + 每 5 秒 logcat 输出；帧时采样窗口用于 p95。
+var perf_on := false
+var perf_text := ""
+var perf_push_ms := 0
+var frame_ms_samples: Array = []
+var last_p95_ms := 0.0
+var perf_draws := 0
 var fps_frames := 0
 var last_back_ms := 0
 var sim_us_total := 0
@@ -42,11 +49,12 @@ var cinematic_flash_until_ms := 0
 
 
 func _ready() -> void:
-	Engine.max_fps = 60
+	# 4.43 温控：菜单/暂停/结算 30 帧，战斗再提到 60；不在 Android 上强制 3D 原生分辨率。
+	Engine.max_fps = 30
 	DisplayServer.window_set_title("萌兽峡谷 TapArena · Godot")
 	if OS.get_name() == "Android":
-		# 像素风要看清方块边缘：3D 按原生分辨率渲染，不用低分辨率放大。
-		get_viewport().scaling_3d_scale = 1.0
+		# 固定 0.9：像素块边缘仍清晰，3D 像素数 -19%；UI/字体仍按 1920 canvas 原生渲染。
+		get_viewport().scaling_3d_scale = 0.9
 	var win := get_window()
 	if win.has_signal("go_back_requested"):
 		win.go_back_requested.connect(_on_go_back_requested)
@@ -65,6 +73,10 @@ func _ready() -> void:
 			current_mode_5v5 = true
 		elif str(a).begins_with("--difficulty="):
 			current_difficulty = clampi(int(str(a).substr(13)), 0, 1)
+	perf_on = "--perf" in args
+	for a in args:
+		if str(a).begins_with("--scale3d="):
+			get_viewport().scaling_3d_scale = clampf(float(str(a).substr(10)), 0.5, 1.0)
 	if "--skip-home" in args or "--top" in args or "--no-hud" in args:
 		_start_match(current_hero, current_difficulty, current_seed, current_mode_5v5)
 	else:
@@ -87,6 +99,7 @@ func _clear_scene() -> void:
 
 func _show_home() -> void:
 	_clear_scene()
+	Engine.max_fps = 30
 	match_active = false
 	cinematic = false
 	paused = false
@@ -130,6 +143,7 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 	hitstop_until_ms = 0
 	sim_acc = 0.0
 	match_active = true
+	Engine.max_fps = 60
 
 	sim = BattleSimScript.new()
 	sim.setup(hero_id, difficulty, seed_value, mode_5v5)
@@ -367,20 +381,50 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 		print("[MATCH] hero=%s difficulty=%d seed=%d mode=%s" % [hero_id, difficulty, seed_value, "5v5" if mode_5v5 else "3v3"])
 
 
+func _p95_ms(samples: Array) -> float:
+	if samples.is_empty():
+		return 0.0
+	var sorted: Array = samples.duplicate()
+	sorted.sort()
+	return float(sorted[clampi(int(ceil(float(sorted.size()) * 0.95)) - 1, 0, sorted.size() - 1)])
+
+
 func _process(delta: float) -> void:
 	if sim == null:
 		return
 
 	fps_frames += 1
 	var now_ms := Time.get_ticks_msec()
+	if not paused and not sim.over:
+		frame_ms_samples.append(delta * 1000.0)
+		if frame_ms_samples.size() > 240:
+			frame_ms_samples.pop_front()
+	if sim.over and Engine.max_fps != 30:
+		Engine.max_fps = 30
 	if now_ms - fps_start_ms >= 5000:
 		var sim_ms := sim_us_total / 1000.0 / maxf(1.0, float(sim_frames))
+		var fps_5s := float(fps_frames) * 1000.0 / float(maxi(1, now_ms - fps_start_ms))
 		if OS.is_debug_build():
-			print("[FPS] %.1f sim_ms=%.2f" % [float(fps_frames) * 1000.0 / float(now_ms - fps_start_ms), sim_ms])
+			print("[FPS] %.1f sim_ms=%.2f" % [fps_5s, sim_ms])
+		last_p95_ms = _p95_ms(frame_ms_samples)
+		if perf_on:
+			perf_draws = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+			var fx_live: int = 0 if view == null else int(view.fx_items.size())
+			print("[PERF] fps=%.1f p95=%.1fms draws=%d fx=%d scale=%.2f" % [
+				fps_5s, last_p95_ms, perf_draws, fx_live,
+				get_viewport().scaling_3d_scale])
 		fps_start_ms = now_ms
 		fps_frames = 0
 		sim_us_total = 0
 		sim_frames = 0
+	if perf_on and hud != null and now_ms - perf_push_ms >= 250:
+		perf_push_ms = now_ms
+		var fx_now: int = 0 if view == null else int(view.fx_items.size())
+		perf_text = "FPS %d · p95 %.1fms · DC %d · FX %d · 3D %.2f" % [
+			int(round(Engine.get_frames_per_second())), last_p95_ms,
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+			fx_now, get_viewport().scaling_3d_scale]
+		hud.perf_text = perf_text
 
 	if not paused:
 		if walk_debug.length_squared() > 0.01 and sim.player != null:
@@ -431,6 +475,7 @@ func _toggle_pause() -> void:
 		return
 	paused = not paused
 	hud.paused = paused
+	Engine.max_fps = 30 if paused else 60
 	# 不用 time_scale=0，否则 HUD 的 delta 变 0，暂停面板文字不会刷新。
 	Engine.time_scale = 1.0
 	if paused:

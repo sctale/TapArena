@@ -189,8 +189,8 @@ func _process(_delta: float) -> bool:
 
 
 func _check_river_buff_fx() -> void:
-	# 4.42.2：河道灵兽增益的随身特效——沧海守护/炎龙之力各自独立显示，
-	# 不会串成对方的特效，也不会连带点亮巨兽金环；计时清零后立即隐藏。
+	# 4.42.2/4.43：河道灵兽增益随身特效——懒创建、各自独立显示、不连带巨兽金环，
+	# 计时清零后隐藏；每英雄特效网格数受控（水环 2 + 水泡 4 + 火环 1 + 火舌 3 = 10）。
 	if main.sim == null or main.view == null:
 		failures.append("河道增益特效检查时没有战斗")
 		return
@@ -202,17 +202,21 @@ func _check_river_buff_fx() -> void:
 	if item == null:
 		failures.append("河道增益特效：玩家英雄节点缺失")
 		return
+	var team := int(h.team)
+	main.sim.team_buff_t[team] = 0.0
+	main.sim.tide_buff_t[team] = 0.0
+	main.sim.flame_buff_t[team] = 0.0
+	main.view._sync_hero(h, 0.016)
+	if item.has("tide_fx") or item.has("flame_fx"):
+		failures.append("没有增益时不应预创建河道特效节点")
+	main.sim.tide_buff_t[team] = 60.0
+	main.view._sync_hero(h, 0.016)
 	var tide = item.get("tide_fx")
 	var flame = item.get("flame_fx")
 	var aura = item.get("aura")
 	if tide == null or flame == null or aura == null:
 		failures.append("河道增益特效节点缺失")
 		return
-	var team := int(h.team)
-	main.sim.team_buff_t[team] = 0.0
-	main.sim.tide_buff_t[team] = 60.0
-	main.sim.flame_buff_t[team] = 0.0
-	main.view._sync_hero(h, 0.016)
 	if not (tide as Node3D).visible or (flame as Node3D).visible or (aura as Node3D).visible:
 		failures.append("沧海守护特效显示状态不对")
 	main.sim.tide_buff_t[team] = 0.0
@@ -222,11 +226,18 @@ func _check_river_buff_fx() -> void:
 		failures.append("炎龙之力特效显示状态不对")
 	if (aura as Node3D).visible:
 		failures.append("巨兽光环与河道增益混在一起显示")
+	var fx_meshes := 0
+	for group in [tide, flame]:
+		for child in (group as Node3D).get_children():
+			if child is MeshInstance3D:
+				fx_meshes += 1
+	if fx_meshes > 10:
+		failures.append("河道增益特效网格过多：%d（应 ≤10）" % fx_meshes)
 	main.sim.flame_buff_t[team] = 0.0
 	main.view._sync_hero(h, 0.016)
 	if (tide as Node3D).visible or (flame as Node3D).visible:
 		failures.append("河道增益结束后特效没有消失")
-	print("BUFF_FX_OK tide/flame/giant_distinct")
+	print("BUFF_FX_OK lazy/tide/flame/giant_distinct/mesh<=10")
 
 
 func _check_audio_assets() -> void:

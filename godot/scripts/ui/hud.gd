@@ -13,6 +13,8 @@ var result_ready := true
 var cinematic_start_ms := 0
 var font: Font = null
 var icons = null
+# 4.43 --perf 探针文本（由 main 每 0.25 秒更新）。
+var perf_text := ""
 
 var banners: Array = []
 var floats: Array = []
@@ -38,6 +40,7 @@ var batch_warned: Dictionary = {}
 var front := false
 
 var lbl_plate_name: Label
+var lbl_perf: Label
 var lbl_plate_sub: Label
 var lbl_skill_name: Array = []
 var lbl_banner: Label
@@ -501,6 +504,7 @@ func _mk_label(size: int, color: Color, align := HORIZONTAL_ALIGNMENT_CENTER) ->
 func _make_labels() -> void:
 	var h := _safe().size.y
 	lbl_plate_name = _mk_label(int(h * 0.028), CREAM, HORIZONTAL_ALIGNMENT_LEFT)
+	lbl_perf = _mk_label(int(h * 0.017), Color(0.88, 0.97, 0.92, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
 	lbl_plate_sub = _mk_label(int(h * 0.019), Color(0.85, 0.92, 0.86, 0.9), HORIZONTAL_ALIGNMENT_LEFT)
 	for i in range(3):
 		lbl_skill_name.append(_mk_label(int(h * 0.017), CREAM))
@@ -586,6 +590,16 @@ func _update_labels() -> void:
 	var h := _safe().size.y
 	var show_battle: bool = not paused and not sim.over
 	var p = sim.player
+	if lbl_perf != null:
+		if perf_text != "" and show_battle:
+			var safe2 := _safe()
+			_place(lbl_perf, Rect2(safe2.position.x + safe2.size.x * 0.02,
+				safe2.position.y + h * 0.155, safe2.size.x * 0.46, h * 0.026))
+			if lbl_perf.text != perf_text:
+				_set_label(lbl_perf, perf_text)
+			lbl_perf.visible = true
+		else:
+			lbl_perf.visible = false
 
 	if p != null and show_battle:
 		var plate := _plate_rect(_safe(), h)
@@ -1121,12 +1135,13 @@ func _draw_minimap(safe: Rect2, h: float) -> void:
 	for un in sim.units:
 		if un.is_alive() and un.kind == sim.JUNGLE:
 			_add_ui_disc(_mini_pos(inner, sim.render_pos(un)), 2.4 * us, Color("e2c46a"))
-	# 河道灵兽：金色外环 + 青/橙核心，和普通野怪区分。
+	# 河道灵兽：金色外环 + 青/橙核心，和普通野怪区分（时间只取一次）。
+	var rb_pulse_t := Time.get_ticks_msec() * 0.003
 	for rb in sim.river_bosses:
 		if not rb.is_alive():
 			continue
 		var mp := _mini_pos(inner, sim.render_pos(rb))
-		var pulse := 1.0 + sin(Time.get_ticks_msec() * 0.003 + float(rb.uid)) * 0.08
+		var pulse := 1.0 + sin(rb_pulse_t + float(rb.uid)) * 0.08
 		_add_ui_disc(mp, 7.0 * us * pulse, Color("ffd76a"))
 		_add_ui_disc(mp, 5.6 * us * pulse, PANEL_DARK)
 		_add_ui_disc(mp, 4.4 * us * pulse,
