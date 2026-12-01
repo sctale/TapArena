@@ -1066,51 +1066,100 @@ static func jungle_monster(atlas: PixelAtlas, kind: String) -> ArrayMesh:
 
 
 static func river_boss(atlas: PixelAtlas, kind: String) -> ArrayMesh:
-	# 5v5 上下河道中立灵兽：潮汐玄龟 / 烈焰锦鲤。约 100–112 高，金色纹样。
+	# 5v5 上下河道中立灵兽（4.44 美感重塑）。
+	# 潮汐玄龟：三层穹顶壳 + 金甲纹 + 龙龟头（下颚/眉骨/金须/双角）+ 白爪尖。
+	# 烈焰锦鲤：纺锤三段身 + 白肚 + 立背鳍 + V 形分叉火尾 + 金鳞金须。
 	var boxes: Array = []
 	if kind == "flame":
 		var body := Color("E85C4A")
+		var body_dark := Color("C24434")
 		var fin := Color("FF9A5A")
+		var fin_dark := Color("E06A3A")
 		var gold := Color("F2C14E")
-		_b(boxes, Vector3(0, 18, 0), Vector3(30, 30, 54), "flat", body)
-		_b(boxes, Vector3(0, 25, 24), Vector3(24, 22, 20), "flat", fin)
-		_b(boxes, Vector3(0, 22, 36), Vector3(16, 6, 8), "cream", Color("FFF0D2"))
+		# 纺锤躯干三段：胸（最宽）→ 腰 → 尾柄（收窄）+ 白肚纵条。
+		_b(boxes, Vector3(0, 20, 12), Vector3(34, 30, 26), "flat", body)
+		_b(boxes, Vector3(0, 20, -10), Vector3(26, 24, 20), "flat", body)
+		_b(boxes, Vector3(0, 15, -26), Vector3(16, 14, 14), "flat", body_dark)
+		_b(boxes, Vector3(0, 14, 6), Vector3(20, 6, 30), "cream", Color("FFE8C8"))
+		# 宽圆头 + 凸圆嘴 + 大眼高光 + 金须。
+		_b(boxes, Vector3(0, 26, 30), Vector3(26, 22, 18), "flat", fin)
+		_b(boxes, Vector3(0, 22, 41), Vector3(12, 9, 7), "flat", Color("FFD27A"))
 		for sx in [-1, 1]:
-			_b(boxes, Vector3(8.0 * sx, 33, 29), Vector3(5, 5, 4), "flat", Color("2A2420"))
-			_b(boxes, Vector3(8.6 * sx, 34.2, 31.2), Vector3(1.6, 1.6, 0.8), "glow", Color.WHITE)
-			_b(boxes, Vector3(19.0 * sx, 20, 4), Vector3(16, 4, 22), "flat", fin)
-			_b(boxes, Vector3(23.0 * sx, 26, -4), Vector3(12, 3, 16), "gold", Color.WHITE)
-			_b(boxes, Vector3(8.0 * sx, 48, 14), Vector3(4, 20, 4), "gold", Color.WHITE)
-			_b(boxes, Vector3(11.0 * sx, 58, 14), Vector3(8, 3, 4), "gold", Color.WHITE)
-		_b(boxes, Vector3(0, 16, -32), Vector3(22, 5, 24), "flat", fin)
-		_b(boxes, Vector3(0, 23, -43), Vector3(14, 16, 12), "glow", Color("FF7A4F"))
-		_b(boxes, Vector3(0, 34, -46), Vector3(8, 12, 8), "glow", Color("FFD27A"))
-		for k in range(3):
-			_b(boxes, Vector3(0, 38.0 + float(k) * 6.0, 18.0 - float(k) * 3.0),
-				Vector3(5, 9, 4), "flat", gold)
+			_b(boxes, Vector3(8.0 * sx, 33, 36), Vector3(6, 6, 4), "flat", Color("2A2420"))
+			_b(boxes, Vector3(8.6 * sx, 34.4, 38.4), Vector3(2, 2, 1), "glow", Color.WHITE)
+			_b(boxes, Vector3(12.0 * sx, 22, 39), Vector3(1.6, 9, 1.6), "gold", Color.WHITE)
+		# 立背鳍三片渐小 + 金鳍尖。
+		_b(boxes, Vector3(0, 42, 8), Vector3(4, 12, 10), "flat", fin_dark)
+		_b(boxes, Vector3(0, 38, -4), Vector3(3.5, 10, 9), "flat", fin_dark)
+		_b(boxes, Vector3(0, 34, -15), Vector3(3, 8, 8), "flat", fin_dark)
+		for p in [Vector3(0, 53, 8), Vector3(0, 47.5, -4), Vector3(0, 41.5, -15)]:
+			_b(boxes, p, Vector3(2, 2, 6), "gold", Color.WHITE)
+		# 胸鳍两段下压 + 腹鳍小片。
+		for sx in [-1, 1]:
+			_b(boxes, Vector3(19.0 * sx, 14, 18), Vector3(17, 4, 12), "flat", fin_dark)
+			_b(boxes, Vector3(26.0 * sx, 10, 14), Vector3(8, 3, 9), "flat", fin)
+			_b(boxes, Vector3(9.0 * sx, 8, -8), Vector3(8, 3, 6), "flat", fin_dark)
+		# V 形分叉尾：上尾叶（橙→红→金尖）与下尾叶（深橙），中间火焰尾核。
+		_b(boxes, Vector3(0, 26, -38), Vector3(10, 9, 10), "flat", fin)
+		_b(boxes, Vector3(0, 32, -46), Vector3(8, 8, 9), "flat", body)
+		_b(boxes, Vector3(0, 37.5, -53), Vector3(6, 7, 8), "flat", gold)
+		_b(boxes, Vector3(0, 12, -38), Vector3(8, 7, 8), "flat", fin)
+		_b(boxes, Vector3(0, 8, -45), Vector3(6, 6, 7), "flat", fin_dark)
+		_b(boxes, Vector3(0, 21, -46), Vector3(10, 12, 8), "glow", Color("FF7A4F"))
+		_b(boxes, Vector3(0, 23, -51), Vector3(6, 8, 6), "glow", Color("FFD27A"))
+		# 身侧金鳞点。
+		for sx in [-1, 1]:
+			_b(boxes, Vector3(17.5 * sx, 28, 14), Vector3(2, 2, 2), "flat", gold)
+			_b(boxes, Vector3(17.5 * sx, 24, 5), Vector3(2, 2, 2), "flat", gold)
+			_b(boxes, Vector3(13.5 * sx, 26, -12), Vector3(2, 2, 2), "flat", gold)
 	else:
 		var shell := Color("3E8E8A")
+		var shell_deep := Color("2F6F6C")
+		var shell_light := Color("54A8A2")
+		var shell_bright := Color("6EC0B8")
 		var skin := Color("7FE6D8")
 		var gold := Color("F2C14E")
-		_b(boxes, Vector3(0, 22, -4), Vector3(58, 38, 48), "stone", shell)
-		_b(boxes, Vector3(0, 26, -29), Vector3(42, 28, 4), "flat", Color("2F6F6C"))
-		_b(boxes, Vector3(0, 26, -31.5), Vector3(20, 14, 1.2), "flat", gold)
-		_b(boxes, Vector3(0, 26, -32.3), Vector3(9, 7, 0.8), "flat", skin)
+		# 三层穹顶壳：裙边（最宽深青）→ 壳身 → 壳顶 → 顶心小穹。
+		_b(boxes, Vector3(0, 14, -5), Vector3(64, 10, 54), "stone", shell_deep)
+		_b(boxes, Vector3(0, 20, -5), Vector3(56, 20, 46), "stone", shell)
+		_b(boxes, Vector3(0, 38, -5), Vector3(44, 12, 36), "stone", shell_light)
+		_b(boxes, Vector3(0, 48, -5), Vector3(26, 8, 20), "stone", shell_bright)
+		# 金甲纹：顶心"+"纹与壳顶外圈金线，组成俯视可读的龟甲格；中央金核。
+		_b(boxes, Vector3(0, 56, -5), Vector3(28, 1.6, 3), "gold", Color.WHITE)
+		for gx in [-9.0, 0.0, 9.0]:
+			_b(boxes, Vector3(gx, 56, -5), Vector3(3, 1.6, 16), "gold", Color.WHITE)
 		for sx in [-1, 1]:
-			_b(boxes, Vector3(18.0 * sx, 26, -31.5), Vector3(5, 5, 1.2), "flat", gold)
-			_b(boxes, Vector3(0, 26, -32.3), Vector3(5, 5, 0.8), "flat", gold)
-		_b(boxes, Vector3(0, 26, 29), Vector3(30, 24, 22), "flat", skin)
-		_b(boxes, Vector3(0, 21, 42), Vector3(20, 8, 10), "cream", Color("E8F4D8"))
+			_b(boxes, Vector3(16.0 * sx, 40, 5), Vector3(12, 1.6, 3), "gold", Color.WHITE)
+			_b(boxes, Vector3(16.0 * sx, 40, -15), Vector3(12, 1.6, 3), "gold", Color.WHITE)
+		_b(boxes, Vector3(0, 50, -5), Vector3(10, 6, 8), "gold", Color.WHITE)
+		# 潮汐水光核：壳顶后缘的发光水珠。
+		_b(boxes, Vector3(0, 56, -18), Vector3(6, 5, 6), "glow", Color("9FF0E4"))
+		# 尾部壳板：深青背板 + 金环 + 发光核。
+		_b(boxes, Vector3(0, 24, -33), Vector3(24, 16, 3), "flat", shell_deep)
+		_b(boxes, Vector3(0, 28, -34.5), Vector3(12, 8, 1), "flat", gold)
+		_b(boxes, Vector3(0, 28, -35.3), Vector3(4, 4, 0.8), "flat", skin)
+		# 龙龟头：宽头 + 吻部/下颚 + 眉骨 + 眼高光 + 金须 + 额角/后角双角。
+		_b(boxes, Vector3(0, 26, 32), Vector3(32, 24, 24), "flat", skin)
+		_b(boxes, Vector3(0, 20, 44), Vector3(22, 8, 10), "cream", Color("E8F4D8"))
+		_b(boxes, Vector3(0, 16, 40), Vector3(18, 5, 8), "cream", Color("D8E8C8"))
 		for sx in [-1, 1]:
-			_b(boxes, Vector3(8.0 * sx, 35, 39), Vector3(5, 5, 4), "flat", Color("2A2420"))
-			_b(boxes, Vector3(8.6 * sx, 36.2, 41.2), Vector3(1.6, 1.6, 0.8), "glow", Color.WHITE)
-			_b(boxes, Vector3(31.0 * sx, 12, 8), Vector3(22, 8, 18), "flat", skin)
-			_b(boxes, Vector3(39.0 * sx, 8, -8), Vector3(16, 7, 16), "flat", shell)
-			_b(boxes, Vector3(13.0 * sx, 4, 22), Vector3(12, 8, 14), "flat", skin)
-			_b(boxes, Vector3(13.0 * sx, 4, -22), Vector3(12, 8, 14), "flat", skin)
-			_b(boxes, Vector3(9.0 * sx, 53, 24), Vector3(4, 12, 4), "gold", Color.WHITE)
-		_b(boxes, Vector3(0, 12, -38), Vector3(12, 10, 16), "flat", skin)
-		_b(boxes, Vector3(5, 10, -49), Vector3(8, 8, 10), "flat", gold)
+			_b(boxes, Vector3(9.0 * sx, 34, 42), Vector3(6, 6, 4), "flat", Color("2A2420"))
+			_b(boxes, Vector3(9.6 * sx, 35.6, 44.2), Vector3(2, 2, 1), "glow", Color.WHITE)
+			_b(boxes, Vector3(9.0 * sx, 38.5, 41), Vector3(8, 3, 3), "flat", shell_deep)
+			_b(boxes, Vector3(13.0 * sx, 22, 42), Vector3(1.6, 10, 1.6), "gold", Color.WHITE)
+			_b(boxes, Vector3(6.5 * sx, 47, 30), Vector3(5, 11, 5), "gold", Color.WHITE)
+			_b(boxes, Vector3(11.0 * sx, 44, 22), Vector3(4, 8, 4), "gold", Color("D8A63A"))
+		# 四肢：前腿加三枚白爪尖，后腿收小。
+		for sx in [-1, 1]:
+			_b(boxes, Vector3(24.0 * sx, 6, 20), Vector3(22, 9, 18), "flat", skin)
+			_b(boxes, Vector3(19.0 * sx, 4, -18), Vector3(17, 8, 15), "flat", shell)
+			for k in range(3):
+				_b(boxes, Vector3((17.0 + float(k) * 7.0) * sx, 2, 31), Vector3(3, 3, 5),
+					"flat", Color("F0F4E8"))
+		# 尾：皮肤尾 + 金环 + 金尾尖。
+		_b(boxes, Vector3(0, 10, -36), Vector3(10, 9, 14), "flat", skin)
+		_b(boxes, Vector3(0, 13.5, -40), Vector3(11, 3, 3), "gold", Color.WHITE)
+		_b(boxes, Vector3(0, 8, -46), Vector3(6, 6, 8), "flat", gold)
 	return VoxelModel.mesh(atlas, boxes)
 
 
@@ -1225,51 +1274,75 @@ static func minion(atlas: PixelAtlas, color: Color, radius: float, team: int) ->
 
 
 static func boss(atlas: PixelAtlas, color: Color, team: int, flight := false) -> ArrayMesh:
-	# 3 分钟后出场的峡谷巨兽：暖灰石甲、苔藓点缀、金角、胸口团队色核心。
+	# 峡谷巨兽（4.44 美感重塑）：头加大 + 下颚獠牙 + 双排金角 + 眉骨压暗，胸甲板/腹饰线，
+	# 手臂加长、巨拳指节、脚趾；飞行形态改分段翼骨 + 翼膜 + 苔藓翼缘 + 翼尖金爪。逻辑身高 132 不变。
 	var boxes: Array = []
 	var stone := Color.WHITE
 	var dark := Color(0.62, 0.60, 0.57)
+	var dark2 := Color(0.50, 0.48, 0.46)
 	var glow := Color("ffd76a") if team == 0 else Color("ff8a5a")
+	var gold := Color("f5cb55")
+	# 腿：大脚 + 三枚脚趾 + 膝环。
 	for sx in [-1, 1]:
 		_b(boxes, Vector3(20.0 * sx, 4, 0), Vector3(30, 10, 36), "boss_stone", dark)
 		_b(boxes, Vector3(18.0 * sx, 22, 0), Vector3(24, 34, 24), "boss_stone", stone)
 		_b(boxes, Vector3(18.0 * sx, 38, 0), Vector3(25, 6, 25), "flat", color)
-	# 躯干、胸口核心、腰带
+		for k in range(3):
+			_b(boxes, Vector3((11.0 + float(k) * 9.0) * sx, 0, 13), Vector3(7, 6, 9),
+				"boss_stone", dark2)
+	# 躯干 + 胸甲板 + 队色横条 + glow 核心 + 金饰线 + 裙甲。
 	_b(boxes, Vector3(0, 58, 0), Vector3(58, 46, 38), "boss_stone", stone)
+	_b(boxes, Vector3(0, 86, 20), Vector3(44, 18, 4), "boss_stone", dark)
 	_b(boxes, Vector3(0, 58, 19.6), Vector3(34, 8, 3), "flat", color)
 	_b(boxes, Vector3(0, 66, 20.2), Vector3(14, 14, 2), "glow", glow)
+	_b(boxes, Vector3(0, 82, 20.5), Vector3(20, 2, 2), "gold", Color("d8a63a"))
 	_b(boxes, Vector3(0, 42, 20.0), Vector3(20, 4, 2), "gold", Color("d8a63a"))
-	# 肩甲、手臂、巨拳
+	# 肩甲双层 + 金钉 + 苔藓。
 	for sx in [-1, 1]:
-		_b(boxes, Vector3(36.0 * sx, 80, 0), Vector3(26, 20, 28), "boss_stone", dark)
-		_b(boxes, Vector3(36.0 * sx, 88, 0), Vector3(27, 4, 29), "flat", color)
-		_b(boxes, Vector3(36.0 * sx, 100, 0), Vector3(20, 4, 22), "moss", Color.WHITE)
-		_b(boxes, Vector3(44.0 * sx, 54, 0), Vector3(20, 34, 20), "boss_stone", stone)
-		_b(boxes, Vector3(46.0 * sx, 30, 0), Vector3(28, 22, 28), "boss_stone", dark)
-		_b(boxes, Vector3(46.0 * sx, 30, 0), Vector3(29, 5, 29), "flat", color)
-	# 头、发光眼、金角、苔藓
-	_b(boxes, Vector3(0, 99, 0), Vector3(30, 24, 28), "boss_stone", stone)
-	_b(boxes, Vector3(0, 94, 14.4), Vector3(18, 5, 2), "flat", dark)
+		_b(boxes, Vector3(37.0 * sx, 80, 0), Vector3(28, 22, 30), "boss_stone", dark)
+		_b(boxes, Vector3(35.0 * sx, 96, 0), Vector3(24, 8, 26), "boss_stone", stone)
+		_b(boxes, Vector3(36.0 * sx, 104, 0), Vector3(20, 4, 22), "moss", Color.WHITE)
+		for k in [-1, 1]:
+			_b(boxes, Vector3(37.0 * sx, 92, 12.0 * float(k)), Vector3(3, 3, 3), "gold", gold)
+	# 手臂加长 + 巨拳 + 拳环 + 指节。
 	for sx in [-1, 1]:
-		_b(boxes, Vector3(7.0 * sx, 100, 14.8), Vector3(5, 5, 2), "glow", glow)
-		_b(boxes, Vector3(12.0 * sx, 117, 0), Vector3(7, 14, 7), "gold", Color("f5cb55"))
-	_b(boxes, Vector3(0, 114, 0), Vector3(10, 10, 5), "gold", Color("f5cb55"))
-	_b(boxes, Vector3(0, 123, 0), Vector3(20, 4, 18), "moss", Color.WHITE)
-	_b(boxes, Vector3(0, 104, -19), Vector3(28, 6, 8), "moss", Color.WHITE)
-	# 背部尖刺
+		_b(boxes, Vector3(45.0 * sx, 52, 0), Vector3(24, 36, 22), "boss_stone", stone)
+		_b(boxes, Vector3(47.0 * sx, 26, 0), Vector3(34, 26, 30), "boss_stone", dark)
+		_b(boxes, Vector3(47.0 * sx, 26, 0), Vector3(35, 5, 31), "flat", color)
+		for k in [-1, 1]:
+			_b(boxes, Vector3(47.0 * sx + 9.0 * float(k), 30, 16), Vector3(5, 7, 5),
+				"boss_stone", dark2)
+	# 头加大 + 下颚獠牙 + 眼窝 glow 眼 + 眉骨 + 双排金角 + 眉心金核 + 苔藓。
+	_b(boxes, Vector3(0, 99, 0), Vector3(34, 26, 30), "boss_stone", stone)
+	_b(boxes, Vector3(0, 94, 12), Vector3(26, 10, 16), "boss_stone", dark2)
+	for sx in [-1, 1]:
+		_b(boxes, Vector3(8.0 * sx, 100, 19), Vector3(3, 5, 3), "flat", Color("F0ECE0"))
+	_b(boxes, Vector3(0, 96, 15.3), Vector3(22, 5, 2), "flat", dark)
+	for sx in [-1, 1]:
+		_b(boxes, Vector3(7.5 * sx, 99, 16.2), Vector3(6, 6, 2), "glow", glow)
+		_b(boxes, Vector3(8.0 * sx, 103.5, 15.5), Vector3(11, 3, 3), "flat", dark)
+		_b(boxes, Vector3(11.0 * sx, 117, 0), Vector3(8, 14, 8), "gold", gold)
+		_b(boxes, Vector3(14.5 * sx, 110, 7), Vector3(4, 7, 4), "gold", Color("d8a63a"))
+	_b(boxes, Vector3(0, 110, 13), Vector3(10, 8, 4), "gold", gold)
+	_b(boxes, Vector3(0, 125, -2), Vector3(22, 4, 20), "moss", Color.WHITE)
+	_b(boxes, Vector3(0, 104, -20), Vector3(30, 6, 8), "moss", Color.WHITE)
+	# 背部尖刺（加高）+ glow 尖。
 	for i in range(3):
 		_b(boxes, Vector3(float(i - 1) * 16.0, 78.0 + float(i % 2) * 10.0, -21.0),
-			Vector3(9, 16, 9), "boss_stone", dark)
-		_b(boxes, Vector3(float(i - 1) * 16.0, 87.0 + float(i % 2) * 10.0, -21.0),
+			Vector3(9, 20, 9), "boss_stone", dark)
+		_b(boxes, Vector3(float(i - 1) * 16.0, 93.0 + float(i % 2) * 10.0, -21.0),
 			Vector3(5, 5, 5), "glow", glow)
 	if flight:
-		# 第二形态：展开一对石翼，飞在空中；翼面提亮 + 苔藓翼缘。
+		# 第二形态：分段翼骨 + 翼膜 + 苔藓翼缘 + 翼尖金爪。
 		for sx in [-1, 1]:
-			_b(boxes, Vector3(32.0 * sx, 62, -12), Vector3(30, 7, 24), "stone", Color("c8c2d2"))
-			_b(boxes, Vector3(58.0 * sx, 66, -20), Vector3(28, 5, 30), "stone", Color("d8d2e2"))
-			_b(boxes, Vector3(58.0 * sx, 71, -20), Vector3(24, 3, 16), "moss", Color.WHITE)
-			_b(boxes, Vector3(80.0 * sx, 72, -28), Vector3(20, 4, 22), "flat", Color("dcd6e4"))
-			_b(boxes, Vector3(34.0 * sx, 54, -10), Vector3(20, 4, 14), "flat", Color("ffd76a"))
+			_b(boxes, Vector3(32.0 * sx, 62, -12), Vector3(26, 6, 20), "stone", Color("c8c2d2"))
+			_b(boxes, Vector3(54.0 * sx, 68, -18), Vector3(22, 5, 18), "stone", Color("d8d2e2"))
+			_b(boxes, Vector3(40.0 * sx, 56, -16), Vector3(18, 3, 14), "flat", Color("bfb8ca"))
+			_b(boxes, Vector3(60.0 * sx, 62, -24), Vector3(16, 3, 12), "flat", Color("cfc8da"))
+			_b(boxes, Vector3(60.0 * sx, 71, -20), Vector3(24, 3, 14), "moss", Color.WHITE)
+			_b(boxes, Vector3(72.0 * sx, 74, -24), Vector3(30, 4, 24), "flat", Color("dcd6e4"))
+			_b(boxes, Vector3(86.0 * sx, 76, -28), Vector3(6, 8, 6), "gold", gold)
+			_b(boxes, Vector3(34.0 * sx, 66, -10), Vector3(20, 2, 2), "flat", Color("ffd76a"))
 	return VoxelModel.mesh(atlas, boxes)
 
 

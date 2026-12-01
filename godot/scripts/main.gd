@@ -316,6 +316,13 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 		sim.step(0.2)
 		if not sim.river_bosses.is_empty():
 			var rb0 = sim.river_bosses[0]
+			# --river=flame / --river=tide 指定就近观察哪一只（默认玄龟）。
+			for a in OS.get_cmdline_user_args():
+				if str(a).begins_with("--river="):
+					var want := str(a).substr(8)
+					for rb in sim.river_bosses:
+						if str(rb.jungle_kind) == want:
+							rb0 = rb
 			rb0.cds[0] = minf(float(rb0.cds[0]), 0.4)
 			sim.player.pos = rb0.pos + Vector2(150, 0)
 			sim.player.prev_pos = sim.player.pos

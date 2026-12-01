@@ -158,7 +158,7 @@ adb devices   # 必须是 emulator-5554  device
 ## 7. 调试参数（写在 `--` 之后）
 
 - `--skip-home` 跳过首页；`--hero=frog` 指定英雄；`--mode=5v5` 进入三路 5v5；`--auto-run` 自动向右推进
-- `--dash` 移动中反复放 1 技能；`--support` 直接在玩家身边生成一只叶灵（检查模型/回血光环）；`--river` / `--river-kill` 直接苏醒 5v5 河道灵兽 / 击杀玄龟看护盾与播报；`--tide-buff` / `--flame-buff` 直接挂河道增益看英雄随身特效；`--perf` 显示性能探针（FPS/p95/draw calls），`--scale3d=0.8` 临时改 3D 缩放做 A/B；`--boss` 直接触发峡谷巨兽（3v3 3:00 / 5v5 4:00，含播报/震屏）；`--boss-fly` 直接看飞行第二形态
+- `--dash` 移动中反复放 1 技能；`--support` 直接在玩家身边生成一只叶灵（检查模型/回血光环）；`--river` / `--river-kill` 直接苏醒 5v5 河道灵兽 / 击杀玄龟看护盾与播报（`--river=flame` 或 `--river=tide` 指定就近观察哪一只）；`--tide-buff` / `--flame-buff` 直接挂河道增益看英雄随身特效；`--perf` 显示性能探针（FPS/p95/draw calls），`--scale3d=0.8` 临时改 3D 缩放做 A/B；`--boss` 直接触发峡谷巨兽（3v3 3:00 / 5v5 4:00，含播报/震屏）；`--boss-fly` 直接看飞行第二形态
 - `--walk=up|down|left|right|up-right|down-left…` 按固定方向走，用于核对角色朝向
 - `--sel=N` 首页直接选中第 N 张英雄卡（配合 `--detail` 检查新英雄详情页）
 - `--ult` 检查大招冷却；`--dead` 直接击杀玩家并拉到 9 秒复活，用于核对复活倒计时面板；`--lv=3` 直接把玩家升到指定等级（2–5，经验条停在该级中段）；`--fx=waterfall_ult` 居中播放指定大招；`--no-hud` 隐藏 HUD
