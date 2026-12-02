@@ -416,9 +416,10 @@ func _process(delta: float) -> void:
 		last_p95_ms = _p95_ms(frame_ms_samples)
 		if perf_on:
 			perf_draws = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+			var prims := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 			var fx_live: int = 0 if view == null else int(view.fx_items.size())
-			print("[PERF] fps=%.1f p95=%.1fms draws=%d fx=%d scale=%.2f" % [
-				fps_5s, last_p95_ms, perf_draws, fx_live,
+			print("[PERF] fps=%.1f p95=%.1fms draws=%d prims=%d fx=%d scale=%.2f" % [
+				fps_5s, last_p95_ms, perf_draws, prims, fx_live,
 				get_viewport().scaling_3d_scale])
 		fps_start_ms = now_ms
 		fps_frames = 0

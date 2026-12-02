@@ -43,12 +43,16 @@ static func mesh(atlas: PixelAtlas, boxes: Array) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var palette := PackedColorArray()
-	var stats := {"overflow": 0}
-	for b in boxes:
-		_add_box(st, atlas, b, palette, stats)
+	var stats := {"overflow": 0, "faces_total": 0, "faces_culled": 0}
+	for i in range(boxes.size()):
+		_add_box(st, atlas, boxes, i, palette, stats)
+	# 4.45：顶点索引化——每面 6 顶点合并为 4 个（对角共享），渲染结果不变。
+	st.index()
 	var m := st.commit()
 	m.set_meta("palette", palette)
 	m.set_meta("palette_overflow", int(stats["overflow"]))
+	m.set_meta("faces_total", int(stats["faces_total"]))
+	m.set_meta("faces_culled", int(stats["faces_culled"]))
 	return m
 
 
@@ -120,9 +124,10 @@ static func _face(st: SurfaceTool, atlas: PixelAtlas, b: Dictionary, face: Strin
 	_quad(st, atlas, _tile_for(b, face), tint * _shade_for(face), palette, stats, p, n)
 
 
-static func _add_box(st: SurfaceTool, atlas: PixelAtlas, b: Dictionary, palette: PackedColorArray,
-		stats: Dictionary) -> void:
+static func _add_box(st: SurfaceTool, atlas: PixelAtlas, boxes: Array, box_index: int,
+		palette: PackedColorArray, stats: Dictionary) -> void:
 	# 可选 rot/rot_origin：武器/盾牌绕手掌等支点做静态旋转，读起来是“握着”而不是贴着手臂。
+	var b: Dictionary = boxes[box_index]
 	var size: Vector3 = b.get("size", Vector3.ONE)
 	var c: Vector3 = b.get("pos", Vector3.ZERO)
 	var tint: Color = b.get("tint", Color.WHITE)
@@ -134,6 +139,13 @@ static func _add_box(st: SurfaceTool, atlas: PixelAtlas, b: Dictionary, palette:
 	var has_rot := rot.length_squared() > 0.000001
 	var rb := Basis.from_euler(rot)
 	var origin: Vector3 = b.get("rot_origin", Vector3(c.x, (y0 + y1) * 0.5, c.z))
+
+	# 4.45 整盒剔除：仅当盒子 6 个面都被其他盒子严格越过并完整覆盖（完全内嵌）时整盒跳过；
+	# 表面方块一律完整渲染、不做任何单面裁剪，从根上消除破洞风险。
+	if not has_rot and _box_hidden(boxes, box_index):
+		stats["faces_culled"] = int(stats["faces_culled"]) + 6
+		return
+	stats["faces_total"] = int(stats["faces_total"]) + 6
 
 	_face(st, atlas, b, "front", tint, palette, stats, rb, has_rot, origin, [
 		c + Vector3(-hx, y0, hz), c + Vector3(hx, y0, hz),
@@ -159,6 +171,71 @@ static func _add_box(st: SurfaceTool, atlas: PixelAtlas, b: Dictionary, palette:
 		c + Vector3(-hx, y0, hz), c + Vector3(hx, y0, hz),
 		c + Vector3(hx, y0, -hz), c + Vector3(-hx, y0, -hz),
 	])
+
+
+static func _box_hidden(boxes: Array, box_index: int) -> bool:
+	# 整盒内嵌判定：6 个面全部被其他盒子严格越过并完整覆盖才视为不可见。
+	var faces := ["front", "back", "right", "left", "top", "bottom"]
+	for face in faces:
+		if not _face_covered(boxes, box_index, face):
+			return false
+	return true
+
+
+static func _face_covered(boxes: Array, box_index: int, face: String) -> bool:
+	# 保守遮挡判定：遮挡盒必须沿面法线方向严格越过该面（容差 0.01，防同 AABB 共面盒子互相剔除
+	# 导致丢面），且在与法线垂直的两个轴上完整包住该面矩形。遮挡链总指向更外侧，
+	# 最外层可见面永远不会被剔除；部分遮挡不剔除。
+	var b: Dictionary = boxes[box_index]
+	var size: Vector3 = b.get("size", Vector3.ONE)
+	var c: Vector3 = b.get("pos", Vector3.ZERO)
+	var x0 := c.x - size.x * 0.5
+	var x1 := c.x + size.x * 0.5
+	var y0 := c.y
+	var y1 := c.y + size.y
+	var z0 := c.z - size.z * 0.5
+	var z1 := c.z + size.z * 0.5
+	var eps := 0.01
+	for j in range(boxes.size()):
+		if j == box_index:
+			continue
+		var o: Dictionary = boxes[j]
+		if o.has("rot"):
+			continue
+		var os: Vector3 = o.get("size", Vector3.ONE)
+		var oc: Vector3 = o.get("pos", Vector3.ZERO)
+		var ox0 := oc.x - os.x * 0.5
+		var ox1 := oc.x + os.x * 0.5
+		var oy0 := oc.y
+		var oy1 := oc.y + os.y
+		var oz0 := oc.z - os.z * 0.5
+		var oz1 := oc.z + os.z * 0.5
+		match face:
+			"front":
+				if oz1 > z1 + eps and ox0 <= x0 + eps and ox1 >= x1 - eps \
+						and oy0 <= y0 + eps and oy1 >= y1 - eps:
+					return true
+			"back":
+				if oz0 < z0 - eps and ox0 <= x0 + eps and ox1 >= x1 - eps \
+						and oy0 <= y0 + eps and oy1 >= y1 - eps:
+					return true
+			"right":
+				if ox1 > x1 + eps and oz0 <= z0 + eps and oz1 >= z1 - eps \
+						and oy0 <= y0 + eps and oy1 >= y1 - eps:
+					return true
+			"left":
+				if ox0 < x0 - eps and oz0 <= z0 + eps and oz1 >= z1 - eps \
+						and oy0 <= y0 + eps and oy1 >= y1 - eps:
+					return true
+			"top":
+				if oy1 > y1 + eps and ox0 <= x0 + eps and ox1 >= x1 - eps \
+						and oz0 <= z0 + eps and oz1 >= z1 - eps:
+					return true
+			"bottom":
+				if oy0 < y0 - eps and ox0 <= x0 + eps and ox1 >= x1 - eps \
+						and oz0 <= z0 + eps and oz1 >= z1 - eps:
+					return true
+	return false
 
 
 static func _quad(st: SurfaceTool, atlas: PixelAtlas, tile: String, tint: Color,
