@@ -417,6 +417,16 @@
     "outnumbered_hp": 0.56,
     "tower_standoff": 100
   },
+  "verdict": {
+    "weights": {
+      "tower_count": 0.40,
+      "tower_hp": 0.20,
+      "base_hp": 0.25,
+      "kills": 0.10,
+      "damage": 0.05
+    },
+    "draw_epsilon": 1.0
+  },
   "targeting": {
     "hero_weight": 3000.0,
     "unit_weight": 1200.0,

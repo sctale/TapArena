@@ -735,20 +735,23 @@ func _update_panel_labels() -> void:
 	elif show_result:
 		# 结算页：标题 → 比分条 → 双方战绩卡（每队独立行区）→ 提示与按钮。
 		var p := _result_panel()
-		var blue_win: bool = sim.winner == sim.BLUE
+		var draw: bool = sim.winner < 0
+		var blue_win: bool = not draw and sim.winner == sim.BLUE
 		var win: bool = blue_win  # 玩家固定蓝方
 		_place(lbl_res_title, Rect2(p.position.x, p.position.y + p.size.y * 0.012,
 			p.size.x, p.size.y * 0.073))
-		# 标题直接写获胜方，一眼可辨；颜色沿用该队主色。
-		_set_label(lbl_res_title, "★ 蓝队胜利！" if blue_win else "★ 红队胜利！")
+		# 标题直接写获胜方，一眼可辨；颜色沿用该队主色。平局走中性色。
+		_set_label(lbl_res_title, "⚖ 平局！" if draw else (
+			"★ 蓝队胜利！" if blue_win else "★ 红队胜利！"))
 		lbl_res_title.add_theme_color_override("font_color",
-			Color("9fd6f5") if blue_win else Color("ff9a8a"))
+			CREAM if draw else (Color("9fd6f5") if blue_win else Color("ff9a8a")))
 		_place(lbl_res_reason, Rect2(p.position.x, p.position.y + p.size.y * 0.088,
 			p.size.x, p.size.y * 0.044))
 		var reason: String = sim.end_reason if not sim.end_reason.is_empty() else "水晶被摧毁"
-		_set_label(lbl_res_reason, ("你赢了 · %s" if win else "你输了 · %s") % reason)
+		_set_label(lbl_res_reason, ("势均力敌 · %s" % reason) if draw else (
+			("你赢了 · %s" if win else "你输了 · %s") % reason))
 		lbl_res_reason.add_theme_color_override("font_color",
-			GOLD if win else Color("ffb3a6"))
+			Color(0.92, 0.9, 0.82) if draw else (GOLD if win else Color("ffb3a6")))
 
 		var strip := _result_score_rect()
 		_place(lbl_res_score, Rect2(strip.position.x + strip.size.x * 0.02, strip.position.y,

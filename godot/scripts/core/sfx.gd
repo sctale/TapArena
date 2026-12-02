@@ -124,6 +124,7 @@ func _build() -> void:
 	_streams["ult"] = _make_ult()
 	_streams["win"] = _make_win()
 	_streams["lose"] = _make_lose()
+	_streams["draw"] = _make_draw()
 	_streams["click"] = _make_click()
 	_streams["pickup"] = _make_pickup()
 	# 每个英雄的施法 / 命中 / 大招 / 普攻音色都不同。
@@ -239,6 +240,15 @@ func _make_lose() -> AudioStreamWAV:
 	var notes := [392.0, 329.63, 261.63, 196.0]
 	for i in range(notes.size()):
 		_tone(b, float(i) * 0.18, 0.34, notes[i], notes[i], 0.32, "triangle")
+	return _wav(b)
+
+
+func _make_draw() -> AudioStreamWAV:
+	# 平局：柔和的双音和声，不上扬也不下沉。
+	var b := _buf(0.85)
+	_tone(b, 0.0, 0.55, 523.25, 523.25, 0.24, "triangle")
+	_tone(b, 0.0, 0.55, 659.25, 659.25, 0.20, "triangle")
+	_tone(b, 0.45, 0.38, 523.25, 523.25, 0.16, "triangle")
 	return _wav(b)
 
 

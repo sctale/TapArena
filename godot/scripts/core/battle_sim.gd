@@ -285,6 +285,8 @@ var comeback_cfg: Dictionary = {}
 var potion_cfg: Dictionary = {}
 var boss_cfg: Dictionary = {}
 var river_boss_cfg: Dictionary = {}
+# 时间到胜负的综合评分配置（权重/平局阈值），rules.json → verdict。
+var verdict_cfg: Dictionary = {}
 var jungle_cfg: Dictionary = {}
 var ai_cfg: Dictionary = {}
 var targeting_cfg: Dictionary = {}
@@ -380,6 +382,7 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 	potion_cfg = rules.get("potion", {})
 	boss_cfg = rules.get("boss", {})
 	river_boss_cfg = rules.get("river_boss_5v5", {})
+	verdict_cfg = rules.get("verdict", {})
 	jungle_cfg = rules.get("jungle_stats", {})
 	ai_cfg = rules.get("ai", {})
 	targeting_cfg = rules.get("targeting", {})
@@ -934,23 +937,54 @@ func step_potions(dt: float) -> void:
 
 
 func standing_team() -> int:
-	# 谁领先（巨兽判定用）：塔血总量 → 水晶血量比例 → 比分；完全打平时返回 -1。
-	# 5v5 里「水晶满血但三座塔全掉」的一方其实在挨打，塔的权重必须在水晶之前。
-	var bt := 0.0
-	for t in towers_blue:
-		bt += maxf(t.hp, 0.0) / t.max_hp
-	var rt := 0.0
-	for t in towers_red:
-		rt += maxf(t.hp, 0.0) / t.max_hp
-	if absf(bt - rt) >= 0.01:
-		return BLUE if bt > rt else RED
-	var b: float = base_blue.hp / base_blue.max_hp
-	var r: float = base_red.hp / base_red.max_hp
-	if absf(b - r) >= 0.01:
-		return BLUE if b > r else RED
-	if score_blue != score_red:
-		return BLUE if score_blue > score_red else RED
-	return -1
+	# 谁领先：与时间到胜负共用同一套综合评分；评分差小于平局阈值返回 -1。
+	return match_verdict()
+
+
+func team_score(team: int) -> float:
+	# 综合评分 0–100：建筑 60%（塔数 40 + 塔血 20）+ 水晶 25% + 击杀 10% + 输出 5%。
+	# 各维度归一化后加权，权重在 rules.json → verdict.weights，改数值不改代码。
+	var w: Dictionary = verdict_cfg.get("weights", {})
+	var w_tc := float(w.get("tower_count", 0.40))
+	var w_th := float(w.get("tower_hp", 0.20))
+	var w_bh := float(w.get("base_hp", 0.25))
+	var w_kill := float(w.get("kills", 0.10))
+	var w_dmg := float(w.get("damage", 0.05))
+	var towers: Array = towers_blue if team == BLUE else towers_red
+	var alive := 0.0
+	var hp_sum := 0.0
+	for t in towers:
+		if t.is_alive():
+			alive += 1.0
+		hp_sum += maxf(t.hp, 0.0) / maxf(t.max_hp, 1.0)
+	var total_towers := maxf(1.0, float(towers.size()))
+	var base_unit = base_blue if team == BLUE else base_red
+	var base_ratio: float = maxf(base_unit.hp, 0.0) / maxf(base_unit.max_hp, 1.0)
+	var my_kills := float(score_blue if team == BLUE else score_red)
+	var all_kills := float(score_blue + score_red)
+	var kill_ratio := 0.5 if all_kills <= 0.0 else my_kills / all_kills
+	var dmg_blue := 0.0
+	var dmg_red := 0.0
+	for h in heroes:
+		if h.team == BLUE:
+			dmg_blue += h.damage_dealt
+		else:
+			dmg_red += h.damage_dealt
+	var my_dmg := dmg_blue if team == BLUE else dmg_red
+	var all_dmg := dmg_blue + dmg_red
+	var dmg_ratio := 0.5 if all_dmg <= 0.0 else my_dmg / all_dmg
+	return 100.0 * (w_tc * alive / total_towers + w_th * hp_sum / total_towers
+		+ w_bh * base_ratio + w_kill * kill_ratio + w_dmg * dmg_ratio)
+
+
+func match_verdict() -> int:
+	# 评分差 ≥ draw_epsilon → 高分方领先；否则持平（-1）。
+	var eps := float(verdict_cfg.get("draw_epsilon", 1.0))
+	var b := team_score(BLUE)
+	var r := team_score(RED)
+	if absf(b - r) < eps:
+		return -1
+	return BLUE if b > r else RED
 
 
 func leading_team() -> int:
@@ -1605,13 +1639,15 @@ func step(dt: float) -> void:
 	flame_buff_t[RED] = maxf(0.0, float(flame_buff_t[RED]) - dt)
 
 	if not over and clock >= match_cap:
-		var b: float = base_blue.hp / base_blue.max_hp
-		var r: float = base_red.hp / base_red.max_hp
-		if absf(b - r) < 0.01:
-			end_match(BLUE if score_blue >= score_red else RED, "时间到 · 积分领先")
+		# 时间到：综合评分判定（塔数/塔血/水晶/击杀/输出加权）；评分接近判平局。
+		var sb := int(round(team_score(BLUE)))
+		var sr := int(round(team_score(RED)))
+		var v := match_verdict()
+		if v < 0:
+			end_match(-1, "时间到 · 综合评分持平（%d:%d）" % [sb, sr])
 		else:
-			end_match(BLUE if b > r else RED, "时间到 · 水晶血量领先")
-		banner.emit("时间到！按水晶血量判定", 4.0)
+			end_match(v, "时间到 · 综合评分 %d:%d" % [sb, sr])
+		banner.emit("时间到！综合评分判定", 4.0)
 		return
 
 	step_projectiles(dt)
@@ -3613,8 +3649,12 @@ func end_match(winner_team: int, reason := "水晶被摧毁") -> void:
 	over = true
 	winner = winner_team
 	end_reason = reason
-	banner.emit("胜利！水晶亮起来了" if winner_team == BLUE else "水晶被点亮了…再来一局？", 6.0)
-	sfx.emit("win" if winner_team == BLUE else "lose", Vector2.INF)
+	if winner_team < 0:
+		banner.emit("平局！双方势均力敌", 6.0)
+		sfx.emit("draw", Vector2.INF)
+	else:
+		banner.emit("胜利！水晶亮起来了" if winner_team == BLUE else "水晶被点亮了…再来一局？", 6.0)
+		sfx.emit("win" if winner_team == BLUE else "lose", Vector2.INF)
 	match_ended.emit(winner_team)
 
 

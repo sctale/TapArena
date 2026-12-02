@@ -359,7 +359,7 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 	if "--pause" in OS.get_cmdline_user_args():
 		_toggle_pause()
 	var rargs := OS.get_cmdline_user_args()
-	if "--result" in rargs or "--result-red" in rargs:
+	if "--result" in rargs or "--result-red" in rargs or "--result-draw" in rargs:
 		if "--result-demo" in rargs:
 			# 结算排版压测：填入 4–5 位输出与不同等级，验证十行数字不会被批上限截断。
 			for i in range(sim.heroes.size()):
@@ -368,8 +368,11 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 				u.deaths = 1 + i % 4
 				u.level = 2 + i % 4
 				u.damage_dealt = 12345.0 + float(i) * 789.0
-		# --result 蓝方胜；--result-red 红方胜（核对结算页两边都清楚）。
-		sim.end_match(sim.RED if "--result-red" in rargs else sim.BLUE, "调试结算")
+		# --result 蓝方胜；--result-red 红方胜；--result-draw 平局（核对三种结算标题）。
+		if "--result-draw" in rargs:
+			sim.end_match(-1, "时间到 · 综合评分持平（50:50）")
+		else:
+			sim.end_match(sim.RED if "--result-red" in rargs else sim.BLUE, "调试结算")
 	# 开发用：直接摧毁红方水晶，检查结束动画与结算页。
 	var vargs := OS.get_cmdline_user_args()
 	if "--victory" in vargs or "--victory-minion" in vargs:

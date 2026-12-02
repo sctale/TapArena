@@ -282,6 +282,14 @@ func _init() -> void:
 		for issue in new_issues:
 			print("NEW_FAIL " + issue)
 
+	var verdict_issues := _verdict_checks()
+	if verdict_issues.is_empty():
+		print("VERDICT_OK tower_count/tower_hp/base/kills/damage/draw/time_up")
+	else:
+		failures += 1
+		for issue in verdict_issues:
+			print("VERDICT_FAIL " + issue)
+
 	if failures == 0:
 		print("SIM_OK matches=%d dt=%.4f" % [MATCHES, DT])
 		quit(0)
@@ -622,6 +630,81 @@ func _rule_checks() -> Array:
 		if simu.player.cds[2] <= 0.0:
 			issues.append("%s 大招未立即进入冷却" % id)
 
+	return issues
+
+
+func _verdict_checks() -> Array:
+	# 时间到综合评分：塔数/塔血/水晶/击杀/输出各维度能倾斜评分；全平判 -1（平局）。
+	var issues: Array = []
+
+	# A. 拆塔 vs 击杀：蓝方拆光红塔（塔 0/2）但击杀 0:10 落后 → 塔优势方评分仍应领先。
+	var s1 = BattleSimScript.new()
+	s1.setup("tiger", 0, 6601)
+	for t in s1.towers_red:
+		t.hp = 0.0
+	s1.score_blue = 0
+	s1.score_red = 10
+	var sc_b: float = s1.team_score(BattleSimScript.BLUE)
+	var sc_r: float = s1.team_score(BattleSimScript.RED)
+	if sc_b <= sc_r:
+		issues.append("拆光对方塔却因击杀落后被判低：%.1f vs %.1f" % [sc_b, sc_r])
+	if s1.match_verdict() != BattleSimScript.BLUE:
+		issues.append("塔优势方没有被判领先")
+
+	# B. 塔血：塔数相同、对方塔残血 → 本方领先。
+	var s2 = BattleSimScript.new()
+	s2.setup("tiger", 0, 6602)
+	s2.towers_red[0].hp = s2.towers_red[0].max_hp * 0.2
+	var b2: float = s2.team_score(BattleSimScript.BLUE)
+	var r2: float = s2.team_score(BattleSimScript.RED)
+	if b2 <= r2:
+		issues.append("对方塔残血却没有计入评分：%.1f vs %.1f" % [b2, r2])
+
+	# C. 水晶：其他全同、蓝水晶残血 → 红方领先。
+	var s3 = BattleSimScript.new()
+	s3.setup("tiger", 0, 6603)
+	s3.base_blue.hp = s3.base_blue.max_hp * 0.3
+	var b3: float = s3.team_score(BattleSimScript.BLUE)
+	var r3: float = s3.team_score(BattleSimScript.RED)
+	if b3 >= r3:
+		issues.append("水晶残血没有被扣分：%.1f vs %.1f" % [b3, r3])
+
+	# D. 击杀：其他全同、蓝方击杀领先 → 蓝方评分更高。
+	var s4 = BattleSimScript.new()
+	s4.setup("tiger", 0, 6604)
+	s4.score_blue = 9
+	s4.score_red = 3
+	if s4.team_score(BattleSimScript.BLUE) <= s4.team_score(BattleSimScript.RED):
+		issues.append("击杀领先没有体现在评分")
+
+	# E. 输出：其他全同、蓝方输出更高 → 蓝方评分更高。
+	var s5 = BattleSimScript.new()
+	s5.setup("tiger", 0, 6605)
+	for h in s5.heroes:
+		h.damage_dealt = 1000.0 if h.team == BattleSimScript.BLUE else 400.0
+	if s5.team_score(BattleSimScript.BLUE) <= s5.team_score(BattleSimScript.RED):
+		issues.append("输出领先没有体现在评分")
+
+	# F. 全平：开局双方完全均势 → match_verdict 返回 -1（平局）。
+	var s6 = BattleSimScript.new()
+	s6.setup("tiger", 0, 6606)
+	var v6: int = s6.match_verdict()
+	if v6 != -1:
+		issues.append("完全均势时没有判平局，verdict=%d" % v6)
+
+	# G. 时间到触发：时钟推到上限，胜者与原因必须来自综合评分。
+	var s7 = BattleSimScript.new()
+	s7.setup("tiger", 0, 6607)
+	for t in s7.towers_red:
+		t.hp = 0.0
+	s7.clock = s7.match_cap - 0.01
+	s7.step(0.02)
+	if not s7.over:
+		issues.append("时间到没有结束对局")
+	if s7.winner != BattleSimScript.BLUE:
+		issues.append("时间到判定没有遵循综合评分 winner=%d" % s7.winner)
+	if not str(s7.end_reason).begins_with("时间到 · 综合评分"):
+		issues.append("时间到原因没有标注综合评分：%s" % s7.end_reason)
 	return issues
 
 
