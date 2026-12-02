@@ -79,7 +79,6 @@ var sync_us_total := 0
 var sync_frames := 0
 # 散布点快照（调试/自检用，不参与渲染）。
 var scatter_spots: Dictionary = {}
-var tree_scales: Array = []
 
 const C_BLUE := Color("4fc3e8")
 const C_RED := Color("f0845c")
@@ -404,17 +403,17 @@ func _build_hills() -> void:
 
 
 func _build_scatter() -> void:
-	tree_scales.clear()
-	var tree_shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow_quality != "low" \
+	var scatter_shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow_quality != "low" \
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var leaf_tints := [Color(0.86, 0.86, 0.84), Color(1, 1, 1), Color(1.12, 1.16, 1.04)]
 	for v in range(3):
-		var mesh = _model("tree_%d" % v, func(): return BlockModels.tree(atlas, v, leaf_tints[v]))
+		# 4.47：大树替换为低矮灌木（≤36 高，缩放 0.9–1.3），俯视角度不再遮挡英雄与小兵。
+		var mesh = _model("bush_%d" % v, func(): return BlockModels.bush(atlas, v, leaf_tints[v]))
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = mesh
 		var spots: Array = []
-		for k in range(13):
+		for k in range(15):
 			for tries in range(8):
 				var x := rng.randf_range(140.0, sim.map_w - 140.0)
 				var z := rng.randf_range(140.0, sim.map_h - 140.0)
@@ -424,20 +423,16 @@ func _build_scatter() -> void:
 				spots.append(Vector3(x, 0, z))
 				break
 		mm.instance_count = spots.size()
-		scatter_spots["tree_%d" % v] = spots.duplicate()
+		scatter_spots["bush_%d" % v] = spots.duplicate()
 		for k in range(spots.size()):
-			var s := rng.randf_range(0.85, 1.35)
-			# 3v3 单路视野更贴近兵线：树压低到约 0.5–0.72 倍，避免树冠挡住英雄和兵线。
-			if not sim.five_v_five:
-				s = rng.randf_range(0.50, 0.72)
-			tree_scales.append(s)
+			var s := rng.randf_range(0.9, 1.3)
 			mm.set_instance_transform(k, Transform3D(
 				Basis.IDENTITY.scaled(Vector3(s, s, s)).rotated(Vector3.UP, rng.randf_range(0.0, TAU)), spots[k]))
 		var node := MultiMeshInstance3D.new()
-		node.name = "scatter_tree_%d" % v
+		node.name = "scatter_bush_%d" % v
 		node.multimesh = mm
 		node.material_override = _mesh_material(mesh)
-		node.cast_shadow = tree_shadow
+		node.cast_shadow = scatter_shadow
 		add_child(node)
 
 	for v in range(2):
@@ -463,7 +458,7 @@ func _build_scatter() -> void:
 		rnode.name = "scatter_rock_%d" % v
 		rnode.multimesh = rmm
 		rnode.material_override = _mesh_material(rmesh)
-		rnode.cast_shadow = tree_shadow
+		rnode.cast_shadow = scatter_shadow
 		add_child(rnode)
 
 	var mush = _model("mushroom", func(): return BlockModels.mushroom(atlas))

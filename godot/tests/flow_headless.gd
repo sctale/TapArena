@@ -116,7 +116,7 @@ func _process(_delta: float) -> bool:
 		_check_roster_art()
 		_check_cast_actions()
 		_check_base_clear("3v3")
-		_check_tree_height("3v3")
+		_check_scatter_height("3v3")
 		_check_audio_assets()
 		_check_river_buff_fx()
 		if main.hud == null:
@@ -322,14 +322,14 @@ func _check_audio_assets() -> void:
 func _check_base_clear(tag: String) -> void:
 	# 4.22：水晶前后不许有树/石头遮挡（树 600+半径，石头 400+半径）。
 	if main.view == null or main.sim == null:
-		failures.append(tag + " 基地树木检查时没有视图")
+		failures.append(tag + " 基地植被检查时没有视图")
 		return
 	var bases: Array = []
 	for u in main.sim.units:
 		if u.kind == main.sim.BASE:
 			bases.append(u)
 	for key in main.view.scatter_spots.keys():
-		var margin: float = 600.0 if str(key).begins_with("tree_") else 400.0
+		var margin := 400.0
 		for p in main.view.scatter_spots[key]:
 			for b in bases:
 				if Vector2(p.x, p.z).distance_to(b.pos) < margin + b.radius - 0.5:
@@ -437,18 +437,22 @@ func _check_cast_actions() -> void:
 	print("CAST_OK actions=%d" % seen.size())
 
 
-func _check_tree_height(tag: String) -> void:
-	# 3v3 树必须压低（0.50–0.72），超过 0.85 说明又沿用了 5v5 尺寸。
-	# 无头渲染不保存 MultiMesh 实例变换，所以读取建模时同步记录的 tree_scales。
-	var scales: Array = main.view.tree_scales if main.view != null else []
-	if scales.is_empty():
-		failures.append(tag + " 没有树")
-		return
-	var top := 0.0
-	for v in scales:
-		top = maxf(top, float(v))
-	if top > 0.85:
-		failures.append("%s 树太高 scale=%.2f" % [tag, top])
+func _check_scatter_height(tag: String) -> void:
+	# 4.47：场景大树已替换为低矮灌木。守卫两点：模型里不允许再出现大树；
+	# 灌木 AABB 高 × 最大实例缩放（1.31）必须 < 48（低于小兵 56，俯视不可能挡单位）。
+	var checked := 0
+	if main.view != null:
+		for key in main.view.model_cache:
+			var mesh = main.view.model_cache[key]
+			if str(key).begins_with("tree_"):
+				failures.append("%s 场景仍生成了大树模型 %s" % [tag, key])
+			if str(key).begins_with("bush_") and mesh is ArrayMesh:
+				checked += 1
+				var h: float = (mesh as ArrayMesh).get_aabb().size.y * 1.31
+				if h > 48.0:
+					failures.append("%s 灌木过高 %.1f（应 <48）" % [tag, h])
+	if checked < 3:
+		failures.append("%s 灌木模型过少 %d" % [tag, checked])
 
 
 func _check_palette(tag: String) -> void:

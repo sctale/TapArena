@@ -1553,6 +1553,37 @@ static func tree(atlas: PixelAtlas, variant: int, leaf: Color) -> ArrayMesh:
 	return VoxelModel.mesh(atlas, boxes)
 
 
+static func bush(atlas: PixelAtlas, variant: int, leaf: Color) -> ArrayMesh:
+	# 场景低矮灌木（4.47 起替代大树）：全部 ≤36 高，远低于小兵 56 / 英雄 88，
+	# 从俯视角度不可能遮挡单位；三种变体给野区与兵线两侧提供层次感。
+	var boxes: Array = []
+	if variant == 1:
+		# 花丛灌木：圆丘 + 三朵小花（粉/白/黄）。
+		_b(boxes, Vector3(0, 0, 0), Vector3(26, 12, 24), "leaves", _darker(leaf, 0.9))
+		_b(boxes, Vector3(0, 10, 0), Vector3(18, 9, 17), "leaves", leaf)
+		var petals := [Color("f2a0c0"), Color("f5eedc"), Color("f2c14e")]
+		for k in range(3):
+			var a := TAU * float(k) / 3.0 + 0.5
+			var fx := cos(a) * 7.0
+			var fz := sin(a) * 6.5
+			_b(boxes, Vector3(fx, 17, fz), Vector3(1.6, 6, 1.6), "flat", Color("6c9852"))
+			_b(boxes, Vector3(fx, 22, fz), Vector3(4.6, 3.4, 4.6), "flat", petals[k])
+	elif variant == 2:
+		# 浆果丛：深绿窄丘 + 四颗红浆果。
+		_b(boxes, Vector3(0, 0, 0), Vector3(22, 10, 20), "leaves", _darker(leaf, 0.8))
+		_b(boxes, Vector3(0, 8, 0), Vector3(15, 9, 14), "leaves", _darker(leaf, 0.92))
+		for k in range(4):
+			var a := TAU * float(k) / 4.0
+			_b(boxes, Vector3(cos(a) * 7.5, 12 + float(k % 2) * 3.0, sin(a) * 7.0),
+				Vector3(3, 3, 3), "flat", Color("d8485a"))
+	else:
+		# 圆冠灌木：两层圆丘 + 顶部小冠。
+		_b(boxes, Vector3(0, 0, 0), Vector3(30, 14, 28), "leaves", _darker(leaf, 0.9))
+		_b(boxes, Vector3(0, 12, 0), Vector3(24, 12, 22), "leaves", leaf)
+		_b(boxes, Vector3(0, 22, 0), Vector3(13, 10, 13), "leaves", _lighter(leaf, 0.08))
+	return VoxelModel.mesh(atlas, boxes)
+
+
 static func rock(atlas: PixelAtlas, variant: int) -> ArrayMesh:
 	var boxes: Array = []
 	var stone := Color(0.95, 0.93, 0.88)
