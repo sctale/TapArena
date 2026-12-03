@@ -369,10 +369,20 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 				u.level = 2 + i % 4
 				u.damage_dealt = 12345.0 + float(i) * 789.0
 		# --result 蓝方胜；--result-red 红方胜；--result-draw 平局（核对三种结算标题）。
-		if "--result-draw" in rargs:
+		if "--result-score" in rargs:
+			# 端到端：直接把时钟推到上限触发真实的综合评分判定（含评分构成行）。
+			sim.clock = sim.match_cap - 0.01
+			sim.step(0.02)
+		elif "--result-draw" in rargs:
 			sim.end_match(-1, "时间到 · 综合评分持平（50:50）")
 		else:
 			sim.end_match(sim.RED if "--result-red" in rargs else sim.BLUE, "调试结算")
+	# 调试：--multikill-demo 播放一次"三连击破"大字，核对 HUD 样式与音效。
+	if "--multikill-demo" in OS.get_cmdline_user_args():
+		get_tree().create_timer(0.8).timeout.connect(func():
+			if sim != null and sim.player != null:
+				sim.multikill.emit(sim.player.uid, 3)
+				sim.sfx.emit("multikill_3", sim.player.pos))
 	# 开发用：直接摧毁红方水晶，检查结束动画与结算页。
 	var vargs := OS.get_cmdline_user_args()
 	if "--victory" in vargs or "--victory-minion" in vargs:

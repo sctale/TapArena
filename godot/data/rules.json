@@ -3,7 +3,7 @@
   "map_h": 1600,
   "sudden_death_time": 180,
   "match_cap": 285,
-  "respawn_time": 5.5,
+  "respawn_time": 8.0,
   "base_heal_per_sec": 0.15,
   "wave_interval": 18,
   "xp_to_level2": 110,
@@ -169,6 +169,7 @@
     "match_cap": 480.0,
     "sudden_death_time": 300.0,
     "boss_time": 240.0,
+    "respawn_time": 9.0,
     "level_cap": 9,
     "xp_levels": [
       110,
@@ -286,15 +287,19 @@
     "jungle_gank_time": 20.0
   },
   "base": {
-    "hp": 3000,
+    "hp": 5000,
     "radius": 90,
     "height": 150,
     "range": 400,
     "dmg": 120,
     "atk_interval": 1.0,
-    "hp_5v5": 2100,
+    "hp_5v5": 3200,
     "dmg_5v5": 90,
-    "range_5v5": 360
+    "range_5v5": 360,
+    "shock_cd": 8.0,
+    "shock_radius": 240.0,
+    "shock_dmg": 60.0,
+    "shock_knock": 30.0
   },
   "tower": {
     "hp": 4200,
@@ -425,7 +430,9 @@
       "kills": 0.10,
       "damage": 0.05
     },
-    "draw_epsilon": 1.0
+    "draw_epsilon": 1.0,
+    "push_after_kill": 5.0,
+    "push_boost": 0.3
   },
   "targeting": {
     "hero_weight": 3000.0,
@@ -535,11 +542,12 @@
   },
   "comeback": {
     "max_tiers": 3,
-    "respawn_cut": 0.55,
-    "min_respawn": 3.8,
+    "respawn_cut": 0.35,
+    "min_respawn": 6.0,
     "sudden_death_structure_mul": 2.4,
-    "respawn_growth": 1.0,
+    "respawn_growth": 1.2,
     "respawn_max": 30.0,
+    "same_lane_penalty": 1.5,
     "shutdown_bonus": 0.5
   }
 }

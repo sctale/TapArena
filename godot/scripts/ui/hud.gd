@@ -58,6 +58,14 @@ var lbl_res_hint: Label
 var lbl_res_team_blue: Label
 var lbl_res_team_red: Label
 var lbl_res_score: Label
+var lbl_res_breakdown: Label
+# 4.48 连续击败大字：文本/计时/颜色/玩家放大系数。
+var lbl_multi_kill: Label
+var multi_text := ""
+var multi_t := 0.0
+var multi_life := 1.2
+var multi_color := Color.WHITE
+var multi_big := 1.0
 var lbl_res_time: Label
 var lbl_res_cols: Array = []
 var lbl_res_names: Array = []
@@ -105,6 +113,7 @@ func attach(s, c: Camera3D) -> void:
 	cam = c
 	sim.banner.connect(_on_banner)
 	sim.float_text.connect(_on_float_text)
+	sim.multikill.connect(_on_multikill)
 	_update_labels()
 	queue_redraw()
 
@@ -229,7 +238,7 @@ func _result_row_rect(team: int, i: int) -> Rect2:
 
 
 func _result_col_rect(row: Rect2, k: int) -> Rect2:
-	# k: 0 姓名 1 等级 2 击杀·死亡 3 输出。
+	# k: 0 姓名 1 等级 2 击败·倒下 3 输出。
 	match k:
 		0:
 			return Rect2(row.position.x + row.size.x * 0.16, row.position.y,
@@ -509,6 +518,8 @@ func _make_labels() -> void:
 	for i in range(3):
 		lbl_skill_name.append(_mk_label(int(h * 0.017), CREAM))
 	lbl_banner = _mk_label(int(h * 0.026), CREAM)
+	lbl_multi_kill = _mk_label(int(h * 0.052), GOLD)
+	lbl_multi_kill.visible = false
 	lbl_sudden = _mk_label(int(h * 0.022), Color("ffd76a"))
 	lbl_pause_title = _mk_label(int(h * 0.048), GOLD)
 	lbl_pause_btn1 = _mk_label(int(h * 0.030), INK)
@@ -520,6 +531,7 @@ func _make_labels() -> void:
 	lbl_res_title = _mk_label(int(h * 0.050), GOLD)
 	lbl_res_reason = _mk_label(int(h * 0.024), Color(1, 0.96, 0.86, 0.92))
 	lbl_res_hint = _mk_label(int(h * 0.017), Color(1, 1, 1, 0.62))
+	lbl_res_breakdown = _mk_label(int(h * 0.016), Color(1, 0.96, 0.86, 0.85))
 	lbl_res_team_blue = _mk_label(int(h * 0.024), Color("9fd6f5"), HORIZONTAL_ALIGNMENT_LEFT)
 	lbl_res_team_red = _mk_label(int(h * 0.024), Color("ffb3a6"), HORIZONTAL_ALIGNMENT_RIGHT)
 	lbl_res_score = _mk_label(int(h * 0.032), CREAM)
@@ -560,6 +572,31 @@ func _on_banner(text: String, duration: float) -> void:
 	queue_redraw()
 
 
+func _on_multikill(killer_uid: int, count: int) -> void:
+	# 4.48 连续击败：中央大字，玩家金色放大、敌方红字、队友奶油色。
+	var killer = null
+	for hh in sim.heroes:
+		if hh.uid == killer_uid:
+			killer = hh
+			break
+	if killer == null:
+		return
+	var names := ["", "", "二连击破！", "三连击破！", "四连击破！", "五连击破！"]
+	multi_text = names[clampi(count, 2, 5)]
+	multi_t = 0.0
+	multi_life = 1.2
+	if killer.is_player:
+		multi_color = GOLD
+		multi_big = 1.15
+	elif killer.team == sim.BLUE:
+		multi_color = CREAM
+		multi_big = 1.0
+	else:
+		multi_color = Color("ff9a8a")
+		multi_big = 1.0
+	queue_redraw()
+
+
 func _on_float_text(pos: Vector3, text: String, color: Color) -> void:
 	# 飘字限流：团战峰值最多 40 条，超出丢最旧，避免挤爆矩形批次。
 	if floats.size() >= 40:
@@ -577,6 +614,7 @@ func _process(delta: float) -> void:
 		floats[i]["t"] += delta
 		if floats[i]["t"] >= floats[i]["life"]:
 			floats.remove_at(i)
+	multi_t = minf(multi_t + delta, multi_life) if multi_text != "" else 0.0
 	redraw_acc += delta
 	if redraw_acc >= 1.0 / 60.0:
 		redraw_acc = 0.0
@@ -672,6 +710,23 @@ func _update_labels() -> void:
 	else:
 		lbl_banner.visible = false
 
+	# 4.48 连续击败大字：屏幕中央偏上，弹出缩放后淡出；玩家金色更大一号。
+	if multi_text != "" and multi_t < multi_life and show_battle:
+		var mk_safe := _safe()
+		var mk_a: float = 1.0
+		if multi_t > 0.7 * multi_life:
+			mk_a = clampf(1.0 - (multi_t - 0.7 * multi_life) / (0.3 * multi_life), 0.0, 1.0)
+		var grow := 1.0 + 0.35 * maxf(0.0, 0.18 - multi_t) / 0.18
+		lbl_multi_kill.visible = true
+		_set_label(lbl_multi_kill, multi_text)
+		lbl_multi_kill.add_theme_color_override("font_color",
+			Color(multi_color.r, multi_color.g, multi_color.b, mk_a))
+		_place(lbl_multi_kill, Rect2(mk_safe.position.x, h * 0.315, mk_safe.size.x, h * 0.09))
+		lbl_multi_kill.pivot_offset = Vector2(mk_safe.size.x * 0.5, h * 0.045)
+		lbl_multi_kill.scale = Vector2.ONE * grow * multi_big
+	else:
+		lbl_multi_kill.visible = false
+
 	if show_battle and sim.sudden_death:
 		var w := _safe().size.x
 		var panel := _score_rect(_safe(), h)
@@ -752,6 +807,31 @@ func _update_panel_labels() -> void:
 			("你赢了 · %s" if win else "你输了 · %s") % reason))
 		lbl_res_reason.add_theme_color_override("font_color",
 			Color(0.92, 0.9, 0.82) if draw else (GOLD if win else Color("ffb3a6")))
+		# 4.48 评分构成：时间到结局展示五项原始数据，让"为什么输"看得懂。
+		var bk := ""
+		if reason.begins_with("时间到 · 综合评分"):
+			var pb: Dictionary = sim.team_score_parts(sim.BLUE)
+			var pr: Dictionary = sim.team_score_parts(sim.RED)
+			var tb := 0
+			for t in sim.towers_blue:
+				if t.is_alive():
+					tb += 1
+			var tr := 0
+			for t in sim.towers_red:
+				if t.is_alive():
+					tr += 1
+			bk = "塔 %d:%d · 塔血 %d%%:%d%% · 水晶 %d%%:%d%% · 击败 %d:%d" % [
+				tb, tr,
+				roundi(float(pb["tower_hp"]) * 100.0), roundi(float(pr["tower_hp"]) * 100.0),
+				roundi(float(pb["base_hp"]) * 100.0), roundi(float(pr["base_hp"]) * 100.0),
+				sim.score_blue, sim.score_red]
+		if bk != "":
+			lbl_res_breakdown.visible = true
+			_place(lbl_res_breakdown, Rect2(p.position.x, p.position.y + p.size.y * 0.133,
+				p.size.x, p.size.y * 0.022))
+			_set_label(lbl_res_breakdown, bk)
+		else:
+			lbl_res_breakdown.visible = false
 
 		var strip := _result_score_rect()
 		_place(lbl_res_score, Rect2(strip.position.x + strip.size.x * 0.02, strip.position.y,
@@ -776,7 +856,7 @@ func _update_panel_labels() -> void:
 			var col_y := c.position.y + _result_team_head_h(c)
 			var col_rect := Rect2(c.position.x + 6.0, col_y, c.size.x - 12.0,
 				_result_col_head_h(c))
-			var col_texts := ["英雄", "等级", "击杀·死亡", "输出"]
+			var col_texts := ["英雄", "等级", "击败·倒下", "输出"]
 			for k in range(4):
 				_place(lbl_res_cols[col_base + k], _result_col_rect(col_rect, k))
 				_set_label(lbl_res_cols[col_base + k], col_texts[k])
@@ -1439,7 +1519,7 @@ func _draw_result_bg(safe: Rect2) -> void:
 	_add_rect(Rect2(strip.position.x + strip.size.x * 0.62, strip.position.y + 4.0, 2.0,
 		strip.size.y - 8.0), Color(1, 1, 1, 0.16))
 
-	# 双方战绩卡：每队固定 team_size 行，行内姓名/等级/击杀死亡/输出齐全。
+	# 双方战绩卡：每队固定 team_size 行，行内姓名/等级/击败倒下/输出齐全。
 	var dpx := maxf(2.2, safe.size.y * 0.0040)
 	for team in [sim.BLUE, sim.RED]:
 		var c := _result_team_rect(team)

@@ -127,6 +127,11 @@ func _build() -> void:
 	_streams["draw"] = _make_draw()
 	_streams["click"] = _make_click()
 	_streams["pickup"] = _make_pickup()
+	# 4.48：单次击败独立音色 + 连续击败升调琶音（二连…五连）+ 结构物弹射音。
+	_streams["kill"] = _make_kill()
+	for n in range(2, 6):
+		_streams["multikill_%d" % n] = _make_multikill(n)
+	_streams["structure_shot"] = _make_structure_shot()
 	# 每个英雄的施法 / 命中 / 大招 / 普攻音色都不同。
 	for id in HERO_AUDIO:
 		_streams["cast_" + id] = _make_cast_variant(id)
@@ -240,6 +245,31 @@ func _make_lose() -> AudioStreamWAV:
 	var notes := [392.0, 329.63, 261.63, 196.0]
 	for i in range(notes.size()):
 		_tone(b, float(i) * 0.18, 0.34, notes[i], notes[i], 0.32, "triangle")
+	return _wav(b)
+
+
+func _make_kill() -> AudioStreamWAV:
+	# 单次击败：短促下扫音，和"放大招"（ult）明确区分。
+	var b := _buf(0.35)
+	_tone(b, 0.0, 0.18, 880.0, 660.0, 0.28, "square")
+	_tone(b, 0.05, 0.2, 660.0, 440.0, 0.2, "triangle")
+	return _wav(b)
+
+
+func _make_multikill(count: int) -> AudioStreamWAV:
+	# 连续击败：升调琶音，连击越高音越多（二连 2 音 … 五连 5 音）。
+	var b := _buf(0.95)
+	var notes := [523.25, 659.25, 783.99, 1046.5, 1318.5]
+	for i in range(clampi(count, 2, 5)):
+		_tone(b, float(i) * 0.11, 0.3, notes[i], notes[i], 0.3, "square")
+		_tone(b, float(i) * 0.11, 0.28, notes[i] * 0.5, notes[i] * 0.5, 0.12, "triangle")
+	return _wav(b)
+
+
+func _make_structure_shot() -> AudioStreamWAV:
+	# 塔/水晶弹射：低沉的短"咚"，让结构物攻击有存在感。
+	var b := _buf(0.25)
+	_tone(b, 0.0, 0.16, 196.0, 147.0, 0.24, "square")
 	return _wav(b)
 
 

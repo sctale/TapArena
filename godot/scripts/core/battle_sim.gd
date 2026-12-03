@@ -12,6 +12,8 @@ signal sfx(key: String, pos: Vector2)
 signal hitstop(seconds: float)
 signal level_up(unit)
 signal match_ended(winner: int)
+# 4.48 连续击败播报：killer_uid + 连击数（2 = 二连击破 …），3v3 封顶 3。
+signal multikill(killer_uid: int, count: int)
 
 const BLUE := 0
 const RED := 1
@@ -58,6 +60,9 @@ class Unit:
 	var kills: int = 0
 	var deaths: int = 0
 	var damage_dealt: float = 0.0
+	# 4.48 连续击败：上次击败时刻与本窗口计数；窗口 8 秒，自身被击败清零。
+	var multi_t: float = -999.0
+	var multi_count: int = 0
 
 	var stun_t: float = 0.0
 	var slow_t: float = 0.0
@@ -222,6 +227,10 @@ var river_bosses: Array = []
 var river_boss_spawned := false
 var tide_buff_t: Array = [0.0, 0.0]
 var flame_buff_t: Array = [0.0, 0.0]
+# 4.48 乘胜追击：击败敌方英雄后该队 5 秒内兵线移速 +30%（见 kill()）。
+var push_t: Array = [0.0, 0.0]
+# 4.48 同路死亡惩罚：记录每队每路最近一次英雄死亡时刻（key "team:lane"）。
+var lane_death_at: Dictionary = {}
 # 叶灵推塔奖励：unlocked 表示该队伍该路推过塔；pending 表示下一波兵线要带一只。
 var support_unlocked: Dictionary = {}
 var support_pending: Dictionary = {}
@@ -343,6 +352,8 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 	_uid = 0
 	_shot_view = 0
 	team_buff_t = [0.0, 0.0]
+	push_t = [0.0, 0.0]
+	lane_death_at.clear()
 	_potion_view = 0
 	clock = 0.0
 	wave_t = 0.0
@@ -406,6 +417,8 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 		match_cap = float(mode_cfg.get("match_cap", match_cap))
 		sudden_death_time = float(mode_cfg.get("sudden_death_time", sudden_death_time))
 		boss_time = float(mode_cfg.get("boss_time", boss_time))
+		# 4.48：5v5 复活基础时间单独覆盖（默认 9.0，见 rules.json → mode_5v5）。
+		respawn_time = float(mode_cfg.get("respawn_time", respawn_time))
 		keep_protection = bool(mode_cfg.get("keep_protection_in_sudden_death", true))
 		# 5v5 九级成长：阈值与增幅全部来自 rules.json，便于按节奏调整。
 		level_cap = int(mode_cfg.get("level_cap", 9))
@@ -499,23 +512,11 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 		for a in rest_allies:
 			allies.append(a)
 	else:
-		var player_front := player_hero == "tiger" or player_hero == "bear" or player_hero == "turtle"
-		var ally_prefs := [
-			["turtle", "bear", "tiger", "panda"],
-			["rabbit", "axolotl", "frog", "cat", "deer", "fox"],
-			["hedgehog", "wolf", "cat", "fox", "redpanda", "owl"],
-			["deer", "crane", "owl", "frog", "rabbit"],
-		]
-		if player_front:
-			ally_prefs = [
-				["deer", "cat", "fox", "rabbit", "axolotl", "frog"],
-				["axolotl", "rabbit", "frog", "deer", "fox", "cat"],
-				["hedgehog", "wolf", "redpanda", "crane", "owl"],
-				["turtle", "panda", "bear", "owl", "crane"],
-			]
+		# 4.48：3v3 蓝方队友不再锁老英雄偏好池——与红方同池随机，消除阵营强度差。
 		for i in range(team_size - 1):
-			var prefs: Array = ally_prefs[i % ally_prefs.size()]
-			allies.append(take_preferred(others, prefs))
+			var pick := rng.randi_range(0, others.size() - 1)
+			allies.append(others[pick])
+			others.remove_at(pick)
 
 	var blue_ids: Array = [player_hero] + allies
 	var red_ids: Array = others
@@ -807,6 +808,7 @@ func make_base(team: int, pos: Vector2):
 	u.dmg = float(base_cfg.get("dmg_5v5", 90) if five_v_five else base_cfg.get("dmg", 120))
 	u.atk_interval = float(base_cfg.get("atk_interval", 1.0))
 	u.atk_timer = 1.0
+	u.cds = [2.0, 0.0, 0.0]
 	u.level = 0
 	u.lane_id = 1
 	return u
@@ -941,15 +943,9 @@ func standing_team() -> int:
 	return match_verdict()
 
 
-func team_score(team: int) -> float:
-	# 综合评分 0–100：建筑 60%（塔数 40 + 塔血 20）+ 水晶 25% + 击杀 10% + 输出 5%。
-	# 各维度归一化后加权，权重在 rules.json → verdict.weights，改数值不改代码。
-	var w: Dictionary = verdict_cfg.get("weights", {})
-	var w_tc := float(w.get("tower_count", 0.40))
-	var w_th := float(w.get("tower_hp", 0.20))
-	var w_bh := float(w.get("base_hp", 0.25))
-	var w_kill := float(w.get("kills", 0.10))
-	var w_dmg := float(w.get("damage", 0.05))
+func team_score_parts(team: int) -> Dictionary:
+	# 五维归一化子分（0–1）：塔数 / 塔血 / 水晶 / 击败 / 输出。
+	# 4.48 起同时供综合评分与结算页「评分构成」展示使用，两者口径永远一致。
 	var towers: Array = towers_blue if team == BLUE else towers_red
 	var alive := 0.0
 	var hp_sum := 0.0
@@ -973,8 +969,25 @@ func team_score(team: int) -> float:
 	var my_dmg := dmg_blue if team == BLUE else dmg_red
 	var all_dmg := dmg_blue + dmg_red
 	var dmg_ratio := 0.5 if all_dmg <= 0.0 else my_dmg / all_dmg
-	return 100.0 * (w_tc * alive / total_towers + w_th * hp_sum / total_towers
-		+ w_bh * base_ratio + w_kill * kill_ratio + w_dmg * dmg_ratio)
+	return {
+		"tower_count": alive / total_towers,
+		"tower_hp": hp_sum / total_towers,
+		"base_hp": base_ratio,
+		"kills": kill_ratio,
+		"damage": dmg_ratio,
+	}
+
+
+func team_score(team: int) -> float:
+	# 综合评分 0–100：建筑 60%（塔数 40 + 塔血 20）+ 水晶 25% + 击败 10% + 输出 5%。
+	# 各维度归一化后加权，权重在 rules.json → verdict.weights，改数值不改代码。
+	var p := team_score_parts(team)
+	var w: Dictionary = verdict_cfg.get("weights", {})
+	return 100.0 * (float(w.get("tower_count", 0.40)) * float(p["tower_count"])
+		+ float(w.get("tower_hp", 0.20)) * float(p["tower_hp"])
+		+ float(w.get("base_hp", 0.25)) * float(p["base_hp"])
+		+ float(w.get("kills", 0.10)) * float(p["kills"])
+		+ float(w.get("damage", 0.05)) * float(p["damage"]))
 
 
 func match_verdict() -> int:
@@ -1632,6 +1645,8 @@ func step(dt: float) -> void:
 	step_pending(dt)
 	step_potions(dt)
 	team_buff_t[BLUE] = maxf(0.0, float(team_buff_t[BLUE]) - dt)
+	push_t[BLUE] = maxf(0.0, float(push_t[BLUE]) - dt)
+	push_t[RED] = maxf(0.0, float(push_t[RED]) - dt)
 	team_buff_t[RED] = maxf(0.0, float(team_buff_t[RED]) - dt)
 	tide_buff_t[BLUE] = maxf(0.0, float(tide_buff_t[BLUE]) - dt)
 	tide_buff_t[RED] = maxf(0.0, float(tide_buff_t[RED]) - dt)
@@ -2211,7 +2226,11 @@ func step_hero_ai(h, dt: float) -> void:
 	h.ai_think -= dt
 	var think: bool = h.ai_think <= 0.0
 	if think:
-		h.ai_think = ai_think_base + float(h.uid % 5) * 0.025
+		# 4.48：难度只作用于敌方 AI；蓝方 AI（队友与无输入的玩家）使用固定基准。
+		var think_base := ai_think_base
+		if h.team == BLUE:
+			think_base = 0.22
+		h.ai_think = think_base + float(h.uid % 5) * 0.025
 	# 每次决策都重新打分，避免锁定一座塔后一路无视路上的兵和英雄。
 	if think or h.ai_target == null or not h.ai_target.is_alive():
 		h.ai_target = ai_target(h)
@@ -2389,7 +2408,11 @@ func step_hero_skills(h, hp_p: float, retreat: bool) -> void:
 			_:
 				use = nearest_enemy(h, maxf(float(s.get("range", 260)), h.attack_range)) != null and rng.randf() < 0.36
 
-		if use and ai_skill_mul < 1.0 and rng.randf() > ai_skill_mul:
+		# 4.48：技能放空率同样只影响敌方 AI；蓝方 AI 不随机丢技能。
+		var skill_mul := ai_skill_mul
+		if h.team == BLUE:
+			skill_mul = 1.0
+		if use and skill_mul < 1.0 and rng.randf() > skill_mul:
 			use = false
 		if use:
 			try_cast(h, i)
@@ -2731,6 +2754,8 @@ func step_minion(m, dt: float) -> void:
 			m.face_dir = (unit_foe.pos - m.pos).normalized()
 			m.facing = 1.0 if unit_foe.pos.x >= m.pos.x else -1.0
 			var chase_k := 0.55 if m.slow_t > 0.0 else 1.0
+			if float(push_t[m.team]) > 0.0:
+				chase_k *= 1.0 + float(verdict_cfg.get("push_boost", 0.3))
 			move_to(m, m.pos + m.face_dir * (m.move_speed * chase_k * dt))
 			m.walk_t += dt
 			return
@@ -2782,23 +2807,53 @@ func step_minion(m, dt: float) -> void:
 	m.facing = 1.0 if to.x >= 0.0 else -1.0
 	m.moving = true
 	var slow_k := 0.55 if m.slow_t > 0.0 else 1.0
+	if float(push_t[m.team]) > 0.0:
+		slow_k *= 1.0 + float(verdict_cfg.get("push_boost", 0.3))
 	move_to(m, m.pos + to * (m.move_speed * slow_k * dt))
 	m.walk_t += dt
 
 
 func step_structure(s) -> void:
-	# 最后 45 秒防御塔过载停火：双方都能真正推掉水晶，避免只靠时间到结算。
-	if final_push:
+	# 4.48：最后 45 秒塔停火不变；水晶改为半攻速继续攻击，不再是无害靶子。
+	if final_push and s.kind != BASE:
 		return
+	# 4.48 水晶震荡：每 8 秒一次范围冲击（伤害 + 击退），让孩子看得见水晶会反击。
+	if s.kind == BASE and s.cds[0] <= 0.0:
+		var shock_r := float(base_cfg.get("shock_radius", 240.0))
+		var hit_any := false
+		for h in heroes:
+			if h.is_alive() and h.team != s.team \
+					and h.pos.distance_to(s.pos) <= shock_r + h.radius:
+				hit_any = true
+				break
+		if hit_any:
+			s.cds[0] = float(base_cfg.get("shock_cd", 8.0))
+			var shock_dmg := float(base_cfg.get("shock_dmg", 60.0))
+			var knock := float(base_cfg.get("shock_knock", 30.0))
+			for h in heroes:
+				if not h.is_alive() or h.team == s.team:
+					continue
+				if h.pos.distance_to(s.pos) > shock_r + h.radius:
+					continue
+				var dir: Vector2 = (h.pos - s.pos)
+				if dir.length_squared() > 0.01:
+					dir = dir.normalized()
+					h.pos += dir * knock
+					h.prev_pos = h.pos
+				deal_damage(h, shock_dmg, s, false)
+			fx.emit("burst", Vector3(s.pos.x, 24.0, s.pos.y), Color(0.6, 0.95, 1.0), shock_r)
+			sfx.emit("boom", s.pos)
 	var target = nearest_enemy(s, s.attack_range)
 	if target == null:
 		return
 	if s.atk_timer > 0.0:
 		return
-	s.atk_timer = s.atk_interval
+	# 终极对决期间水晶以半攻速出手，保留可推掉窗口。
+	s.atk_timer = s.atk_interval * (2.0 if (final_push and s.kind == BASE) else 1.0)
 	s.atk_anim = 0.32
-	var col := Color(0.6, 0.9, 1.0) if s.kind == BASE else Color(1.0, 0.86, 0.6)
+	var col := Color(0.72, 0.94, 1.0) if s.kind == BASE else Color(1.0, 0.86, 0.6)
 	var spd := 900.0 if s.kind == BASE else 760.0
+	sfx.emit("structure_shot", s.pos)
 	shoot(s, target.pos - s.pos, s.dmg, col, spd, 0.0, 0.0, 0.0, 0, true, target)
 
 
@@ -3041,17 +3096,42 @@ func kill(target, killer) -> void:
 		target.deaths += 1
 		var behind := score_red - score_blue if target.team == BLUE else score_blue - score_red
 		var max_tiers := int(comeback_cfg.get("max_tiers", 3))
-		var cut := float(comeback_cfg.get("respawn_cut", 0.55))
-		var min_respawn := float(comeback_cfg.get("min_respawn", 3.8))
-		var growth := float(comeback_cfg.get("respawn_growth", 1.0))
+		var cut := float(comeback_cfg.get("respawn_cut", 0.35))
+		var min_respawn := float(comeback_cfg.get("min_respawn", 6.0))
+		var growth := float(comeback_cfg.get("respawn_growth", 1.2))
 		var respawn_cap := float(comeback_cfg.get("respawn_max", 30.0))
-		# 每次死亡复活时间 +1 秒（第一次死亡即 6.5 秒），落后方仍按塔数小幅缩短；
-		# 上限 30 秒，避免后期无限复活拉长对局。
-		var scaled := respawn_time + float(target.deaths) * growth 			- clampf(float(behind), 0.0, float(max_tiers)) * cut
+		# 4.48 复活公式：基础（3v3 8.0 / 5v5 9.0）+ 死亡次数×1.2 + 对局时刻每分钟 +1 秒（上限 +8）
+		# − 落后方减免 + 同路连死惩罚；上限 30 秒。击杀的时间价值在此兑现。
+		# 同路连死惩罚：同一路 6 秒内又有【不同英雄】阵亡（一次同路团战被打崩）→ 本次复活 +1.5 秒，
+		# 让打赢这路团战的一方有更长的推进窗口。
+		var lane_key := "%d:%d" % [target.team, int(target.lane_id)]
+		var last_lane = lane_death_at.get(lane_key, null)
+		var lane_penalty := 0.0
+		if last_lane != null and int(last_lane[0]) != target.uid \
+				and clock - float(last_lane[1]) <= 6.0:
+			lane_penalty = float(comeback_cfg.get("same_lane_penalty", 1.5))
+		lane_death_at[lane_key] = [target.uid, clock]
+		var scaled := respawn_time + float(target.deaths) * growth + minf(clock / 60.0, 8.0) \
+			- clampf(float(behind), 0.0, float(max_tiers)) * cut + lane_penalty
 		target.respawn_t = clampf(scaled, min_respawn, respawn_cap)
+		target.multi_count = 0
 		if killer != null:
 			killer.kills += 1
 			if killer.kind == HERO:
+				# 4.48 乘胜追击：击败敌方英雄后该队 5 秒内兵线移速 +30%。
+				push_t[killer.team] = float(verdict_cfg.get("push_after_kill", 5.0))
+				# 4.48 连续击败：8 秒窗口计数，3v3 封顶 3（三连击破）。
+				if clock - killer.multi_t <= 8.0:
+					killer.multi_count += 1
+				else:
+					killer.multi_count = 1
+				killer.multi_t = clock
+				var mk: int = killer.multi_count
+				if not five_v_five:
+					mk = mini(mk, 3)
+				if mk >= 2:
+					multikill.emit(killer.uid, mk)
+					sfx.emit("multikill_%d" % mini(mk, 5), target.pos)
 				# 终结赏金：落后方击杀领先方英雄时额外获得经验（王者式 shutdown）。
 				var xp_gain := xp_hero_kill
 				if is_trailing_team(killer.team):
@@ -3068,7 +3148,7 @@ func kill(target, killer) -> void:
 			score_blue += 1
 		var killer_name: String = killer.display_name if killer != null else "？"
 		banner.emit("%s 击败了 %s" % [killer_name, target.display_name], 1.8)
-		sfx.emit("ult", target.pos)
+		sfx.emit("kill", target.pos)
 
 	elif target.kind == JUNGLE:
 		target.respawn_t = float(jungle_cfg.get("respawn", 45.0))

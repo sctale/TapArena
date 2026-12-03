@@ -290,6 +290,14 @@ func _init() -> void:
 		for issue in verdict_issues:
 			print("VERDICT_FAIL " + issue)
 
+	var multi_issues := _multikill_checks()
+	if multi_issues.is_empty():
+		print("MULTIKILL_OK window8s/reset/death_clear/cap3")
+	else:
+		failures += 1
+		for issue in multi_issues:
+			print("MULTIKILL_FAIL " + issue)
+
 	if failures == 0:
 		print("SIM_OK matches=%d dt=%.4f" % [MATCHES, DT])
 		quit(0)
@@ -705,6 +713,47 @@ func _verdict_checks() -> Array:
 		issues.append("时间到判定没有遵循综合评分 winner=%d" % s7.winner)
 	if not str(s7.end_reason).begins_with("时间到 · 综合评分"):
 		issues.append("时间到原因没有标注综合评分：%s" % s7.end_reason)
+	return issues
+
+
+func _multikill_checks() -> Array:
+	# 4.48 连续击败：8 秒窗口计数 / 超时重置 / 被击败清零 / 3v3 封顶 3。
+	var issues: Array = []
+	var sim = BattleSimScript.new()
+	sim.setup("tiger", 0, 6610)
+	var foes: Array = []
+	for h in sim.heroes:
+		if h.team == BattleSimScript.RED:
+			foes.append(h)
+	if foes.size() < 2:
+		issues.append("敌方英雄不足")
+		return issues
+	var got: Array = []
+	sim.multikill.connect(func(_uid, count): got.append(count))
+	sim.kill(foes[0], sim.player)
+	sim.clock += 3.0
+	sim.kill(foes[1], sim.player)
+	if got.size() != 1 or int(got[0]) != 2:
+		issues.append("8 秒内两连没有触发二连，got=%s" % str(got))
+	sim.clock += 9.0
+	sim.kill(foes[0], sim.player)
+	if got.size() != 1:
+		issues.append("窗口超时后仍触发连击")
+	sim.player.multi_count = 3
+	sim.kill(sim.player, foes[1])
+	if sim.player.multi_count != 0:
+		issues.append("被击败后连击没有清零")
+	var sim2 = BattleSimScript.new()
+	sim2.setup("tiger", 0, 6611)
+	var got2: Array = []
+	sim2.multikill.connect(func(_uid, count): got2.append(count))
+	for h in sim2.heroes:
+		if h.team == BattleSimScript.RED:
+			sim2.clock += 1.0
+			sim2.kill(h, sim2.player)
+	# 三连的过程会依次触发二连、三连各一次（连续击败逐级上报）。
+	if got2.size() != 2 or int(got2[0]) != 2 or int(got2[1]) != 3:
+		issues.append("3v3 三连播报异常 got=%s" % str(got2))
 	return issues
 
 
@@ -1980,13 +2029,16 @@ func _minion_checks() -> Array:
 
 
 func _respawn_checks() -> Array:
-	# 4.27.1：每次死亡复活时间 +1 秒（首次 6.5），上限 30 秒。
+	# 4.48：3v3 基础 8.0 秒 + 每次死亡 +1.2 秒；同路 6 秒内【不同英雄】连死才 +1.5 秒（上限 30）。
+	# 同一英雄连续死亡不触发惩罚（复活时间本身已≥6 秒，语义对齐"不同英雄"）。
+	# 期望序列：同一英雄三连死 = 9.2 / 10.4 / 11.6。
 	var issues: Array = []
 	var sim = BattleSimScript.new()
 	sim.setup("tiger", 0, 883)
 	var h = sim.player
-	var expect := 6.5
+	var expects := [9.2, 10.4, 11.6]
 	for i in range(3):
+		var expect: float = expects[i]
 		sim.score_blue = 0
 		sim.score_red = 0
 		h.invuln_t = 0.0
@@ -1994,7 +2046,25 @@ func _respawn_checks() -> Array:
 		if absf(h.respawn_t - expect) > 0.01:
 			issues.append("第 %d 次死亡复活 %.2f，期望 %.2f" % [i + 1, h.respawn_t, expect])
 		sim.respawn(h)
-		expect += 1.0
+	# 不同英雄同路 6 秒内连死：第 2 位英雄的复活 +1.5 秒（同路团战被打崩，推进窗口变长）。
+	var sim2 = BattleSimScript.new()
+	sim2.setup("tiger", 0, 884)
+	var ally = null
+	for hh in sim2.heroes:
+		if hh.team == BattleSimScript.BLUE and hh != sim2.player:
+			ally = hh
+			break
+	if ally == null:
+		issues.append("3v3 没有找到蓝方队友")
+	else:
+		sim2.player.invuln_t = 0.0
+		sim2.deal_damage(sim2.player, 99999.0, null)
+		ally.invuln_t = 0.0
+		sim2.deal_damage(ally, 99999.0, null)
+		# 8.0 + 1.2（首死）+ 1.5（同路不同英雄）− 0.35（红方 1 分落后减免）= 10.35。
+		if absf(ally.respawn_t - 10.35) > 0.01:
+			issues.append("同路不同英雄连死惩罚异常 respawn=%.2f 期望 10.35" % ally.respawn_t)
+
 	sim.score_blue = 0
 	sim.score_red = 0
 	h.deaths = 40
