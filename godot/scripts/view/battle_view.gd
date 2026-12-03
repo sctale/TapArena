@@ -2526,7 +2526,427 @@ func _flash_screen(color: Color) -> void:
 	flash_tween.tween_property(flash_rect, "modulate:a", 0.0, 0.34).set_ease(Tween.EASE_OUT)
 
 
+func _box_mesh(key: String, w: float, h: float, d: float) -> Mesh:
+	return _fx_mesh(key, func():
+		var bm := BoxMesh.new()
+		bm.size = Vector3(w, h, d)
+		return bm)
+
+
+func _spawn_signature(style: String, pos: Vector3, color: Color, radius: float) -> bool:
+	# 4.50 技能视觉签名：形状 x 运动的专属变体，让同组技能一眼可分。
+	var c := Vector3(pos.x, 28.0, pos.z)
+	var mat := _fx_mat(color, 0.92)
+	match style:
+		# ---------- 爪系 8 形 ----------
+		"claw_line":
+			var m1 := _box_mesh("sig_claw_line", 92, 5, 8)
+			for i in range(3):
+				_add_fx_mesh(m1, mat, c + Vector3(0, (float(i) - 1.0) * 13.0, 0),
+					0.30, 0.55, 1.35, Vector3(0, 10, 30), Vector3.ZERO, Vector3(0, 0, 0.1))
+		"claw_fan":
+			var m2 := _box_mesh("sig_claw_fan", 54, 5, 9)
+			for i in range(3):
+				var ang := -0.9 + 0.9 * float(i)
+				_add_fx_mesh(m2, mat, c, 0.34, 0.55, 1.35, Vector3.ZERO, Vector3.ZERO,
+					Vector3(0, ang, 0.5))
+		"claw_bite":
+			var m3 := _box_mesh("sig_claw_bite", 16, 4, 7)
+			for i in range(4):
+				var x := -18.0 + 12.0 * float(i)
+				_add_fx_mesh(m3, mat, c + Vector3(x, 9, 0), 0.26, 0.5, 1.1,
+					Vector3(0, -10, 0), Vector3.ZERO, Vector3(0, 0, 0.6))
+				_add_fx_mesh(m3, mat, c + Vector3(x + 6.0, -9, 0), 0.26, 0.5, 1.1,
+					Vector3(0, 10, 0), Vector3.ZERO, Vector3(0, 0, -0.6))
+		"claw_ring":
+			var m4 := _box_mesh("sig_claw_ring", 36, 5, 8)
+			for i in range(8):
+				var ang := TAU * float(i) / 8.0
+				_add_fx_mesh(m4, mat, c + Vector3(cos(ang), 0, sin(ang)) * 26.0,
+					0.34, 0.5, 1.3, Vector3(cos(ang), 0, sin(ang)) * 42.0, Vector3.ZERO,
+					Vector3(0, -ang, 0.55))
+		"claw_maw":
+			var m5 := _box_mesh("sig_claw_maw", 82, 7, 11)
+			_add_fx_mesh(m5, mat, c, 0.40, 0.5, 1.4, Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, 0.62))
+			_add_fx_mesh(m5, mat, c, 0.40, 0.5, 1.4, Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, -0.62))
+		"claw_flick":
+			var m6 := _box_mesh("sig_claw_flick", 12, 4, 7)
+			for i in range(6):
+				var ang := TAU * float(i) / 6.0 + 0.4
+				_add_fx_mesh(m6, mat, c + Vector3(cos(ang), 0, sin(ang)) * 16.0,
+					0.30, 0.6, 0.9, Vector3(cos(ang) * 34.0, 30.0, sin(ang) * 34.0),
+					Vector3(4, 6, 4), Vector3(0, ang, 0.4))
+		"claw_dragon":
+			var m7 := _box_mesh("sig_claw_dragon", 96, 4, 6)
+			var mat_gold := _fx_mat(Color(1.0, 0.95, 0.75), 0.9)
+			for i in range(5):
+				var off := (float(i) - 2.0) * 9.0
+				_add_fx_mesh(m7, mat_gold, c + Vector3(off * 0.4, off, 0), 0.36, 0.55, 1.4,
+					Vector3(0, 10, 20), Vector3.ZERO, Vector3(0, 0.03 * float(i), 0.42))
+		"claw_x":
+			var m8 := _box_mesh("sig_claw_x", 78, 6, 9)
+			_add_fx_mesh(m8, mat, c, 0.34, 0.55, 1.35, Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, 0.7))
+			_add_fx_mesh(m8, mat, c, 0.34, 0.55, 1.35, Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, -0.7))
+		# ---------- 叶疗 / 云 10 形 ----------
+		"leaf_spiral":
+			var l1 := _box_mesh("sig_leaf_spiral", 11, 3, 19)
+			for i in range(7):
+				var ang := TAU * float(i) / 7.0
+				_add_fx_mesh(l1, mat, Vector3(pos.x + cos(ang) * 16.0, 8.0, pos.z + sin(ang) * 16.0),
+					0.8, 0.4, 1.15, Vector3(cos(ang) * 18.0, 62.0, sin(ang) * 18.0),
+					Vector3(0, 5, 0), Vector3(0.2, ang, 0.55))
+		"leaf_feathers":
+			var l2 := _box_mesh("sig_leaf_feath", 10, 3, 22)
+			for i in range(7):
+				var ang := TAU * float(i) / 7.0
+				_add_fx_mesh(l2, mat, pos + Vector3(cos(ang) * 24.0, 10.0, sin(ang) * 24.0),
+					0.75, 0.45, 1.1, Vector3(-sin(ang) * 26.0, 48.0, cos(ang) * 26.0),
+					Vector3(2, 4, 2), Vector3(0, ang, 0.3))
+		"leaf_clouds":
+			var l3 := _fx_mesh("sig_leaf_cloud", func():
+				var sm := SphereMesh.new()
+				sm.radius = 11.0
+				sm.height = 20.0
+				sm.radial_segments = 10
+				sm.rings = 5
+				return sm)
+			for i in range(4):
+				_add_fx_mesh(l3, mat, pos + Vector3(rng.randf_range(-16, 16), 10.0 + float(i) * 6.0,
+					rng.randf_range(-16, 16)), 0.8, 0.5, 1.3, Vector3(0, 40, 0), Vector3.ZERO)
+		"leaf_canopy":
+			var l4 := _box_mesh("sig_leaf_canopy", 24, 3, 32)
+			for i in range(3):
+				var ang := TAU * float(i) / 3.0
+				_add_fx_mesh(l4, mat, Vector3(pos.x + cos(ang) * 14.0, 78.0, pos.z + sin(ang) * 14.0),
+					0.55, 0.5, 1.2, Vector3(0, -52, 0), Vector3(1, 3, 1), Vector3(0.4, ang, 0.5))
+		"leaf_ring":
+			var l5 := _box_mesh("sig_leaf_ring", 10, 3, 16)
+			for i in range(6):
+				var ang := TAU * float(i) / 6.0
+				_add_fx_mesh(l5, mat, pos + Vector3(cos(ang) * 26.0, 16.0, sin(ang) * 26.0),
+					0.6, 0.5, 1.1, Vector3(-sin(ang) * 55.0, 16.0, cos(ang) * 55.0),
+					Vector3(3, 3, 3), Vector3(0, ang, 0.2))
+		"cloud_trail":
+			var l6 := _fx_mesh("sig_cloud_trail", func():
+				var sm := SphereMesh.new()
+				sm.radius = 8.0
+				sm.height = 14.0
+				sm.radial_segments = 8
+				sm.rings = 4
+				return sm)
+			for i in range(3):
+				_add_fx_mesh(l6, mat, pos + Vector3(-8.0 * float(i), 14.0 + float(i) * 4.0, 0),
+					0.5, 0.5, 1.2, Vector3(-40, 6, 0), Vector3.ZERO)
+		"cloud_gold":
+			_spawn_ring(Vector3(pos.x, 8.0, pos.z), color, maxf(radius, 150.0), 0.6)
+			_spawn_ring(Vector3(pos.x, 10.0, pos.z), Color(1.0, 0.92, 0.6), maxf(radius * 0.6, 90.0), 0.5)
+			var l7 := _fx_mesh("sig_cloud_gold", func():
+				var sm := SphereMesh.new()
+				sm.radius = 9.0
+				sm.height = 16.0
+				sm.radial_segments = 8
+				sm.rings = 4
+				return sm)
+			for i in range(4):
+				var ang := TAU * float(i) / 4.0
+				_add_fx_mesh(l7, _fx_mat(Color(1.0, 0.94, 0.7), 0.85),
+					pos + Vector3(cos(ang) * 20.0, 8.0, sin(ang) * 20.0), 0.8, 0.5, 1.25,
+					Vector3(0, 44, 0), Vector3.ZERO)
+		"carrot_star":
+			var l8 := _box_mesh("sig_carrot", 12, 6, 12)
+			for i in range(8):
+				var ang := TAU * float(i) / 8.0
+				_add_fx_mesh(l8, mat, c, 0.5, 0.5, 1.1, Vector3(cos(ang) * 70.0, 10.0, sin(ang) * 70.0),
+					Vector3(5, 7, 5), Vector3(0, ang, 0.5))
+		"vine_pillar":
+			var l9 := _fx_mesh("sig_vine", func():
+				var cm := CylinderMesh.new()
+				cm.top_radius = 26.0
+				cm.bottom_radius = 34.0
+				cm.height = 90.0
+				cm.radial_segments = 10
+				cm.rings = 1
+				return cm)
+			_add_fx_mesh(l9, _fx_mat(color, 0.4), Vector3(pos.x, 8.0, pos.z), 0.9, 0.4, 1.05,
+				Vector3(0, 10, 0), Vector3.ZERO)
+			var vl := _box_mesh("sig_vine_leaf", 9, 3, 14)
+			for i in range(5):
+				var ang := TAU * float(i) / 5.0
+				_add_fx_mesh(vl, mat, Vector3(pos.x + cos(ang) * 26.0, 12.0, pos.z + sin(ang) * 26.0),
+					0.8, 0.4, 1.1, Vector3(0, 56, 0), Vector3(1, 4, 1), Vector3(0.3, ang, 0.4))
+		"sleep_bubbles":
+			var l10 := _fx_mesh("sig_sleep_bub", func():
+				var sm := SphereMesh.new()
+				sm.radius = 8.0
+				sm.height = 15.0
+				sm.radial_segments = 8
+				sm.rings = 4
+				return sm)
+			for i in range(5):
+				var ang := TAU * float(i) / 5.0
+				_add_fx_mesh(l10, _fx_mat(Color(0.72, 0.88, 1.0), 0.55),
+					Vector3(pos.x + cos(ang) * 22.0, 62.0, pos.z + sin(ang) * 22.0), 0.9, 0.5, 1.15,
+					Vector3(0, -30, 0), Vector3.ZERO)
+		# ---------- 震地 5 形 ----------
+		"quake_lotus":
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 150.0), 0.6)
+			var q1 := _box_mesh("sig_lotus", 34, 3, 40)
+			for i in range(3):
+				var ang := -0.7 + 0.7 * float(i)
+				_add_fx_mesh(q1, mat, Vector3(pos.x, 10.0, pos.z), 0.55, 0.5, 1.2,
+					Vector3(sin(ang) * 60.0, 6.0, cos(ang) * 60.0), Vector3.ZERO, Vector3(0.5, ang, 0))
+		"quake_palm":
+			var q2 := _box_mesh("sig_palm", 12, 4, 26)
+			for i in range(5):
+				var ang := -0.6 + 0.3 * float(i)
+				_add_fx_mesh(q2, mat, Vector3(pos.x + sin(ang) * 46.0, 8.0, pos.z + cos(ang) * 46.0),
+					0.5, 0.6, 0.8, Vector3(-sin(ang) * 80.0, 0, -cos(ang) * 80.0),
+					Vector3.ZERO, Vector3(0, ang, 0))
+		"quake_shell":
+			var q3 := _box_mesh("sig_shell", 30, 4, 8)
+			for layer in range(2):
+				for i in range(6):
+					var ang := TAU * float(i) / 6.0
+					_add_fx_mesh(q3, mat, Vector3(pos.x + cos(ang) * (26.0 + 18.0 * float(layer)), 8.0,
+						pos.z + sin(ang) * (26.0 + 18.0 * float(layer))), 0.55, 0.5, 1.15,
+						Vector3(cos(ang) * 30.0, 0, sin(ang) * 30.0), Vector3.ZERO, Vector3(0, -ang, 0))
+		"quake_dust":
+			var q4 := _box_mesh("sig_dust", 16, 6, 70)
+			for i in range(3):
+				_add_fx_mesh(q4, mat, Vector3(pos.x + (float(i) - 1.0) * 18.0, 10.0, pos.z),
+					0.5, 0.6, 1.1, Vector3(0, 6, 110), Vector3.ZERO, Vector3(0, 0.25 * float(i) - 0.25, 0))
+		"quake_swirl":
+			var q5 := _box_mesh("sig_swirl", 8, 4, 34)
+			for i in range(8):
+				var ang := TAU * float(i) / 8.0
+				_add_fx_mesh(q5, mat, Vector3(pos.x + cos(ang) * 20.0, 8.0, pos.z + sin(ang) * 20.0),
+					0.55, 0.5, 1.1, Vector3(-sin(ang) * 90.0, 0, cos(ang) * 90.0),
+					Vector3(0, 5, 0), Vector3(0, ang, 0))
+		# ---------- 尖刺 / 盾 5 形 ----------
+		"spike_burst":
+			var s1 := _box_mesh("sig_spike", 8, 34, 8)
+			for i in range(10):
+				var ang := TAU * float(i) / 10.0
+				var tilt := 0.6 + 0.3 * float(i % 3)
+				_add_fx_mesh(s1, mat, c, 0.4, 0.5, 1.2,
+					Vector3(cos(ang) * 50.0, 26.0, sin(ang) * 50.0), Vector3(3, 4, 3),
+					Vector3(tilt, -ang, 0))
+		"spike_ring":
+			var s2 := _box_mesh("sig_spike_ring", 8, 26, 8)
+			for i in range(10):
+				var ang := TAU * float(i) / 10.0
+				_add_fx_mesh(s2, mat, Vector3(pos.x + cos(ang) * 34.0, 12.0, pos.z + sin(ang) * 34.0),
+					0.5, 0.5, 1.1, Vector3(-sin(ang) * 80.0, 0, cos(ang) * 80.0),
+					Vector3(0, 6, 0), Vector3(0.15, -ang, 0))
+		"spike_thrust":
+			var s3 := _box_mesh("sig_spike_big", 14, 56, 14)
+			_add_fx_mesh(s3, mat, Vector3(pos.x, 6.0, pos.z), 0.35, 0.5, 1.3,
+				Vector3(0, 90, 0), Vector3(4, 0, 4))
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, 70.0, 0.4)
+		"trap_bamboo":
+			var s4 := _box_mesh("sig_bamboo", 9, 48, 9)
+			for i in range(4):
+				var ang := TAU * float(i) / 4.0 + 0.3
+				_add_fx_mesh(s4, _fx_mat(Color(0.52, 0.82, 0.42), 0.9),
+					Vector3(pos.x + cos(ang) * 18.0, 6.0, pos.z + sin(ang) * 18.0),
+					0.45, 0.4, 1.2, Vector3(0, 60, 0), Vector3.ZERO, Vector3(0.1, ang, 0))
+		"shell_shield":
+			_spawn_ring(Vector3(pos.x, 8.0, pos.z), Color(1.0, 0.9, 0.55), 60.0, 0.5)
+			var s5 := _box_mesh("sig_shield_hex", 22, 5, 7)
+			for i in range(6):
+				var ang := TAU * float(i) / 6.0 + PI / 6.0
+				_add_fx_mesh(s5, mat, Vector3(pos.x + cos(ang) * 34.0, 22.0, pos.z + sin(ang) * 34.0),
+					0.6, 0.5, 1.05, Vector3(0, 18, 0), Vector3.ZERO, Vector3(0, -ang, 0))
+		# ---------- 羽刃 5 形 ----------
+		"feather_line":
+			var f1 := _box_mesh("sig_feather_line", 8, 3, 26)
+			for i in range(5):
+				_add_fx_mesh(f1, mat, Vector3(pos.x, 24.0 + float(i) * 4.0, pos.z),
+					0.35, 0.5, 1.2, Vector3(0, 4, 150), Vector3.ZERO, Vector3(0.2, 0, 0))
+		"feather_spiral":
+			var f2 := _box_mesh("sig_feather_spiral", 9, 3, 22)
+			for i in range(8):
+				var ang := TAU * float(i) / 8.0
+				_add_fx_mesh(f2, mat, Vector3(pos.x + cos(ang) * 20.0, 10.0, pos.z + sin(ang) * 20.0),
+					0.7, 0.45, 1.1, Vector3(-sin(ang) * 40.0, 52.0, cos(ang) * 40.0),
+					Vector3(2, 4, 2), Vector3(0.3, ang, 0.2))
+		"feather_fan":
+			var f3 := _box_mesh("sig_feather_fan", 9, 3, 24)
+			for i in range(7):
+				var ang := -0.75 + 0.25 * float(i)
+				_add_fx_mesh(f3, mat, Vector3(pos.x, 22.0, pos.z), 0.4, 0.5, 1.2,
+					Vector3(sin(ang) * 90.0, 6, cos(ang) * 90.0), Vector3.ZERO, Vector3(0.4, ang, 0))
+		"peacock_fan":
+			var f4 := _box_mesh("sig_peacock", 11, 3, 26)
+			var mat2 := _fx_mat(Color(0.55, 0.9, 0.85), 0.9)
+			for i in range(11):
+				var ang := -0.9 + 0.18 * float(i)
+				_add_fx_mesh(f4, mat if i % 2 == 0 else mat2, Vector3(pos.x, 20.0, pos.z),
+					0.5, 0.45, 1.15, Vector3(sin(ang) * 100.0, 10, cos(ang) * 100.0),
+					Vector3.ZERO, Vector3(0.5, ang, 0))
+		"feather_flame":
+			var f5 := _box_mesh("sig_feather_flame", 10, 4, 24)
+			var mat_fl := _fx_mat(Color(1.0, 0.55, 0.25), 0.95)
+			for i in range(6):
+				var ang := -0.5 + 0.2 * float(i)
+				_add_fx_mesh(f5, mat_fl, Vector3(pos.x, 24.0, pos.z), 0.4, 0.5, 1.25,
+					Vector3(sin(ang) * 100.0, 8, cos(ang) * 100.0), Vector3(2, 3, 2), Vector3(0.45, ang, 0))
+		# ---------- 冲天震 4 形 ----------
+		"ult_debris":
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 180.0), 0.7)
+			_spawn_debris(Vector3(pos.x, 30.0, pos.z), color, 14)
+		"ult_shell":
+			var u1 := _box_mesh("sig_ult_shell", 34, 5, 9)
+			for layer in range(3):
+				var ang0 := PI / 6.0 * float(layer)
+				for i in range(6):
+					var ang := TAU * float(i) / 6.0 + ang0
+					_add_fx_mesh(u1, mat, Vector3(pos.x + cos(ang) * (40.0 + 26.0 * float(layer)), 8.0,
+						pos.z + sin(ang) * (40.0 + 26.0 * float(layer))), 0.6, 0.5, 1.2,
+						Vector3(cos(ang) * 60.0, 0, sin(ang) * 60.0), Vector3.ZERO, Vector3(0, -ang, 0))
+		"ult_geyser":
+			var u2 := _fx_mesh("sig_geyser", func():
+				var cm := CylinderMesh.new()
+				cm.top_radius = 34.0
+				cm.bottom_radius = 46.0
+				cm.height = 130.0
+				cm.radial_segments = 12
+				cm.rings = 1
+				return cm)
+			_add_fx_mesh(u2, _fx_mat(color, 0.5), Vector3(pos.x, 10.0, pos.z), 0.8, 0.4, 1.1)
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 170.0), 0.6)
+		"ult_mountain":
+			var u3 := _box_mesh("sig_ult_mtn", 56, 40, 20)
+			var mat_gd := _fx_mat(Color(1.0, 0.9, 0.5), 0.95)
+			for i in range(3):
+				var ang := TAU * float(i) / 3.0
+				_add_fx_mesh(u3, mat_gd, Vector3(pos.x + cos(ang) * 26.0, 120.0,
+					pos.z + sin(ang) * 26.0), 0.55, 0.5, 1.1, Vector3(0, -160, 0),
+					Vector3.ZERO, Vector3(0.15, ang, 0))
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), Color(1.0, 0.92, 0.6), maxf(radius, 180.0), 0.65)
+		# ---------- 嘲讽 4 形（之前完全相同，彻底拆分） ----------
+		"taunt_tide":
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 130.0), 0.5)
+			var t1 := _fx_mesh("sig_taunt_bub", func():
+				var sm := SphereMesh.new()
+				sm.radius = 8.0
+				sm.height = 15.0
+				sm.radial_segments = 8
+				sm.rings = 4
+				return sm)
+			for i in range(6):
+				var ang := TAU * float(i) / 6.0
+				_add_fx_mesh(t1, _fx_mat(Color(0.62, 0.95, 0.92), 0.6),
+					Vector3(pos.x + cos(ang) * 34.0, 10.0, pos.z + sin(ang) * 34.0), 0.8, 0.5, 1.1,
+					Vector3(0, 46, 0), Vector3.ZERO)
+		"taunt_wave":
+			for i in range(2):
+				var torus := TorusMesh.new()
+				torus.inner_radius = 60.0 + 34.0 * float(i)
+				torus.outer_radius = 68.0 + 34.0 * float(i)
+				torus.rings = 32
+				torus.ring_segments = 4
+				_add_fx_mesh(torus, _fx_mat(color, 0.5), Vector3(pos.x, 6.0, pos.z),
+					0.8 + 0.3 * float(i), 0.6, 1.6)
+		"taunt_fan":
+			var t2 := _box_mesh("sig_taunt_fan", 10, 3, 28)
+			for i in range(9):
+				var ang := -0.8 + 0.2 * float(i)
+				_add_fx_mesh(t2, mat, Vector3(pos.x, 22.0, pos.z), 0.55, 0.45, 1.15,
+					Vector3(sin(ang) * 70.0, 8, cos(ang) * 70.0), Vector3.ZERO, Vector3(0.5, ang, 0))
+		"taunt_pillar":
+			var t3 := _fx_mesh("sig_taunt_pillar", func():
+				var cm := CylinderMesh.new()
+				cm.top_radius = 30.0
+				cm.bottom_radius = 38.0
+				cm.height = 120.0
+				cm.radial_segments = 12
+				cm.rings = 1
+				return cm)
+			_add_fx_mesh(t3, _fx_mat(Color(1.0, 0.88, 0.5), 0.42), Vector3(pos.x, 10.0, pos.z), 0.9, 0.4, 1.05)
+			_spawn_ring(Vector3(pos.x, 8.0, pos.z), Color(1.0, 0.9, 0.55), 90.0, 0.6)
+		# ---------- 星 / 回旋 / 声波 / 水 细化 ----------
+		"star_river":
+			var r1 := _box_mesh("sig_star_river", 13, 13, 5)
+			for i in range(9):
+				_add_fx_mesh(r1, mat, Vector3(pos.x + rng.randf_range(-30, 30), 130.0 + float(i) * 12.0,
+					pos.z + rng.randf_range(-30, 30)), 0.55, 0.5, 1.2,
+					Vector3(0, -220, 0), Vector3(6, 8, 6), Vector3(0.4, float(i), 0.3))
+		"boomerang_box":
+			var r2 := _box_mesh("sig_boom_box", 20, 6, 20)
+			for i in range(3):
+				var ang := TAU * float(i) / 3.0
+				_add_fx_mesh(r2, mat, c, 0.5, 0.5, 1.1, Vector3(cos(ang) * 90.0, 30.0, sin(ang) * 90.0),
+					Vector3(9, 12, 9), Vector3(0, ang, 0.3))
+		"star_flame":
+			var r3 := _box_mesh("sig_star_flame", 13, 13, 5)
+			var mat_of := _fx_mat(Color(1.0, 0.6, 0.3), 0.95)
+			for i in range(6):
+				var ang := TAU * float(i) / 6.0
+				_add_fx_mesh(r3, mat_of, Vector3(pos.x + cos(ang) * 18.0, 26.0, pos.z + sin(ang) * 18.0),
+					0.6, 0.5, 1.2, Vector3(cos(ang) * 30.0, 60.0, sin(ang) * 30.0),
+					Vector3(6, 8, 6), Vector3(0, ang, PI * 0.25))
+		"mark_crescent":
+			var v1 := _box_mesh("sig_mark_crescent", 26, 5, 6)
+			for i in range(3):
+				var yaw := -0.5 + 0.5 * float(i)
+				_add_fx_mesh(v1, mat, c, 0.45, 0.5, 1.2, Vector3(sin(yaw) * 40.0, 6, cos(yaw) * 40.0),
+					Vector3.ZERO, Vector3(0, yaw, 0.35))
+		"mark_x":
+			var v2 := _box_mesh("sig_mark_x", 66, 4, 7)
+			var mat_w := _fx_mat(Color(1.0, 0.98, 0.95), 0.95)
+			_add_fx_mesh(v2, mat_w, c, 0.4, 0.55, 1.3, Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, 0.75))
+			_add_fx_mesh(v2, mat_w, c, 0.4, 0.55, 1.3, Vector3.ZERO, Vector3.ZERO, Vector3(0, 0, -0.75))
+		"water_mire":
+			var w1 := _fx_mesh("sig_mire", func():
+				var torus := TorusMesh.new()
+				torus.inner_radius = 46.0
+				torus.outer_radius = 54.0
+				torus.rings = 32
+				torus.ring_segments = 4
+				return torus)
+			_add_fx_mesh(w1, _fx_mat(Color(0.28, 0.55, 0.42), 0.6), Vector3(pos.x, 6.0, pos.z), 0.8, 0.6, 1.3)
+			var w2 := _fx_mesh("sig_mire_bub", func():
+				var sm := SphereMesh.new()
+				sm.radius = 7.0
+				sm.height = 13.0
+				sm.radial_segments = 8
+				sm.rings = 4
+				return sm)
+			for i in range(4):
+				var ang := TAU * float(i) / 4.0
+				_add_fx_mesh(w2, _fx_mat(Color(0.32, 0.6, 0.45), 0.5),
+					Vector3(pos.x + cos(ang) * 28.0, 44.0, pos.z + sin(ang) * 28.0), 0.7, 0.5, 1.0,
+					Vector3(-cos(ang) * 30.0, -40, -sin(ang) * 30.0), Vector3.ZERO)
+		"wave_tide":
+			for i in range(2):
+				var torus := TorusMesh.new()
+				torus.inner_radius = 52.0 + 30.0 * float(i)
+				torus.outer_radius = 58.0 + 30.0 * float(i)
+				torus.rings = 32
+				torus.ring_segments = 4
+				_add_fx_mesh(torus, _fx_mat(color, 0.6), Vector3(pos.x, 6.0, pos.z),
+					0.7 + 0.2 * float(i), 0.6, 1.5)
+		"water_spring":
+			var w3 := _fx_mesh("sig_spring", func():
+				var cm := CylinderMesh.new()
+				cm.top_radius = 30.0
+				cm.bottom_radius = 40.0
+				cm.height = 100.0
+				cm.radial_segments = 12
+				cm.rings = 1
+				return cm)
+			_add_fx_mesh(w3, _fx_mat(Color(0.55, 0.95, 0.88), 0.4), Vector3(pos.x, 8.0, pos.z), 0.9, 0.4, 1.05)
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), Color(0.6, 0.95, 0.9), maxf(radius, 140.0), 0.6)
+		_:
+			return false
+	return true
+
+
 func _spawn_style(style: String, pos: Vector3, color: Color, radius: float) -> void:
+	# 4.50 细粒度技能签名优先（撞脸组拆分的专属形状）。
+	if _spawn_signature(style, pos, color, radius):
+		return
 	# 每个英雄的施法形状不同：爪痕 / 星星 / 叶子 / 竹子 / 水泡 / 月光 / 羽刃…
 	match style:
 		"claw", "clawstorm":

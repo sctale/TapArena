@@ -250,11 +250,17 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 					var hi: float = float(sim.xp_levels[want_lv - 1])
 					target_xp = (lo + hi) * 0.5
 				sim.add_xp(sim.player, maxf(0.1, target_xp - sim.player.xp))
-	# 调试：以玩家为中心直接播放指定大招特效（--fx=waterfall_ult），用于逐个核对演出。
-	if "--fx" in OS.get_cmdline_user_args():
-		var s: Dictionary = sim.player.skills[2]
-		view._spawn_style(str(s.get("fx", "")), Vector3(sim.player.pos.x, 0.0, sim.player.pos.y),
-			s.get("color_c", Color.WHITE), float(s.get("radius", 180.0)))
+	# 调试：--fx=<style> 直接播放指定特效（不带值则用玩家大招），用于逐个核对演出。
+	var fx_style := ""
+	for a in OS.get_cmdline_user_args():
+		if str(a).begins_with("--fx="):
+			fx_style = str(a).substr(5)
+	if "--fx" in OS.get_cmdline_user_args() or fx_style != "":
+		if fx_style == "":
+			var s: Dictionary = sim.player.skills[2]
+			fx_style = str(s.get("fx", ""))
+		view._spawn_style(fx_style, Vector3(sim.player.pos.x, 0.0, sim.player.pos.y),
+			sim.player.accent, 180.0)
 	if "--top" in OS.get_cmdline_user_args():
 		camera_follow = false
 		cam.frozen = true
