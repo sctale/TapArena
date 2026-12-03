@@ -63,6 +63,9 @@ class Unit:
 	# 4.48 连续击败：上次击败时刻与本窗口计数；窗口 8 秒，自身被击败清零。
 	var multi_t: float = -999.0
 	var multi_count: int = 0
+	# 4.49 河道增益：炎龙之力三环普攻计数 / 沧海守护回血飘字节流。
+	var flame_hits: int = 0
+	var tide_tick: float = 0.0
 
 	var stun_t: float = 0.0
 	var slow_t: float = 0.0
@@ -1242,6 +1245,7 @@ func _grant_river_buff(team: int, kind: String) -> void:
 			if a.is_alive() and a.team == team:
 				a.shield = maxf(a.shield, a.max_hp * float(cfg.get("shield_pct", 0.20)))
 				a.shield_t = maxf(a.shield_t, dur)
+				a.tide_tick = 0.0
 				float_text.emit(Vector3(a.pos.x, a.height + 28.0, a.pos.y), "沧海守护！", col)
 		banner.emit("%s击败潮汐玄龟！全队获得沧海守护（%d 秒）" % [
 			"蓝方" if team == BLUE else "红方", int(dur)], 3.8)
@@ -1249,8 +1253,9 @@ func _grant_river_buff(team: int, kind: String) -> void:
 		flame_buff_t[team] = maxf(float(flame_buff_t[team]), dur)
 		for a in heroes:
 			if a.is_alive() and a.team == team:
+				a.flame_hits = 0
 				float_text.emit(Vector3(a.pos.x, a.height + 28.0, a.pos.y), "炎龙之力！", col)
-		banner.emit("%s击败烈焰锦鲤！全队伤害 +%d%%（%d 秒）" % [
+		banner.emit("%s击败烈焰锦鲤！全队伤害 +%d%% · 普攻三连附加炎爆（%d 秒）" % [
 			"蓝方" if team == BLUE else "红方",
 			int(round(float(cfg.get("damage_pct", 0.12)) * 100.0)), int(dur)], 3.8)
 	fx.emit("ring", Vector3(base_pos(team).x, 6.0, base_pos(team).y), col, 240.0)
@@ -2000,10 +2005,17 @@ func step_unit(u, dt: float) -> void:
 		var home = base_blue if u.team == BLUE else base_red
 		if home != null and u.pos.distance_to(home.pos) <= home.radius + 90.0:
 			u.hp = minf(u.max_hp, u.hp + u.max_hp * base_heal_per_sec * dt)
-		# 潮汐玄龟·沧海守护：全队每秒回复 2% 最大生命。
+		# 4.49 潮汐玄龟·沧海守护：回血保持 2%/秒（与锦鲤三环增强对等，不削弱），
+		# 新增每 3 秒一次回血飘字做可见化。
 		if int(u.team) >= 0 and int(u.team) < 2 and float(tide_buff_t[u.team]) > 0.0:
 			var tide_cfg: Dictionary = river_boss_cfg.get("kinds", {}).get("tide", {})
-			u.hp = minf(u.max_hp, u.hp + u.max_hp * float(tide_cfg.get("regen_pct", 0.02)) * dt)
+			var regen_pct := float(tide_cfg.get("regen_pct", 0.02))
+			u.hp = minf(u.max_hp, u.hp + u.max_hp * regen_pct * dt)
+			u.tide_tick += dt
+			if u.tide_tick >= 3.0:
+				u.tide_tick = 0.0
+				float_text.emit(Vector3(u.pos.x, u.height + 18.0, u.pos.y),
+					"+%d" % roundi(u.max_hp * regen_pct * 3.0), Color(0.55, 1.0, 0.65))
 
 	if u.stun_t > 0.0:
 		u.moving = false
@@ -2063,6 +2075,7 @@ func step_hero(h, dt: float) -> void:
 		h.atk_anim = 0.34
 		h.facing = 1.0 if target.pos.x >= h.pos.x else -1.0
 		h.face_dir = (target.pos - h.pos).normalized()
+		_maybe_flame_burst(h, target)
 		if h.attack_range > 250.0:
 			shoot(h, target.pos - h.pos, h.dmg, h.accent, 700.0, 0.0, 0.0, 0.0, 0,
 				true, target, hero_shot_style(h.hero_id))
@@ -2811,6 +2824,26 @@ func step_minion(m, dt: float) -> void:
 		slow_k *= 1.0 + float(verdict_cfg.get("push_boost", 0.3))
 	move_to(m, m.pos + to * (m.move_speed * slow_k * dt))
 	m.walk_t += dt
+
+
+func _maybe_flame_burst(h, target) -> void:
+	# 4.49 炎龙之力三环：持有锦鲤增益的英雄每第 3 次普攻附加"炎爆"（对建筑不触发）。
+	if float(flame_buff_t[h.team]) <= 0.0:
+		return
+	if target == null or target.kind == TOWER or target.kind == BASE:
+		return
+	var flame_cfg: Dictionary = river_boss_cfg.get("kinds", {}).get("flame", {})
+	var every := maxi(1, int(flame_cfg.get("third_hit_every", 3)))
+	h.flame_hits += 1
+	if h.flame_hits % every != 0:
+		return
+	var extra: float = h.dmg * float(flame_cfg.get("third_hit_pct", 0.6))
+	deal_damage(target, extra, h, false)
+	fx.emit("burst", Vector3(target.pos.x, target.height * 0.5, target.pos.y),
+		Color("ff9a5a"), 0.0)
+	float_text.emit(Vector3(target.pos.x, target.height + 24.0, target.pos.y), "炎爆！",
+		Color("ff9a5a"))
+	sfx.emit("hit", target.pos)
 
 
 func step_structure(s) -> void:

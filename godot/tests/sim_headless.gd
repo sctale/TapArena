@@ -2611,6 +2611,10 @@ func _river_boss_checks() -> Array:
 	var regen_got: float = h0.hp - regen_before
 	if absf(regen_got - h0.max_hp * 0.02) > h0.max_hp * 0.004:
 		issues.append("沧海守护每秒回血不是 2%%：%.1f" % regen_got)
+	# 4.49：回血飘字节流每 3 秒一个周期（回血速率本身保持 2%/秒不削弱）。
+	sim.step_unit(h0, 3.0)
+	if h0.tide_tick > 0.1:
+		issues.append("沧海守护回血飘字周期异常 tick=%.2f" % h0.tide_tick)
 	h0.shield = 0.0
 	h0.hp = 0.0
 	sim.respawn(h0)
@@ -2656,6 +2660,38 @@ func _river_boss_checks() -> Array:
 	sim.deal_damage(flame, 99999.0, killer)
 	if absf(float(sim.flame_buff_t[BattleSimScript.BLUE]) - 60.0) > 0.05:
 		issues.append("重复击杀后炎龙之力没有回到 60 秒：%.2f" % sim.flame_buff_t[BattleSimScript.BLUE])
+
+	# 4.49 炎龙之力三环：每第 3 次普攻附加 60% 普攻伤害的"炎爆"；对塔不触发；获得时清零。
+	if red != null:
+		killer.flame_hits = 0
+		killer.dmg = 50.0
+		red.hp = red.max_hp
+		red.invuln_t = 0.0
+		sim._maybe_flame_burst(killer, red)
+		sim._maybe_flame_burst(killer, red)
+		if killer.flame_hits != 2:
+			issues.append("炎龙三环计数异常 %d" % killer.flame_hits)
+		var hp0: float = red.hp
+		sim._maybe_flame_burst(killer, red)
+		var burst_got: float = hp0 - red.hp
+		# 额外伤害 60% × 锦鲤 1.12 加成 ≈ 33.6。
+		if absf(burst_got - 50.0 * 0.6 * 1.12) > 1.5:
+			issues.append("炎爆伤害异常 %.1f" % burst_got)
+		var tower = null
+		for t in sim.towers_red:
+			if t.is_alive():
+				tower = t
+				break
+		if tower != null:
+			var thp0: float = tower.hp
+			var hits_before: int = killer.flame_hits
+			sim._maybe_flame_burst(killer, tower)
+			if killer.flame_hits != hits_before or absf(tower.hp - thp0) > 0.01:
+				issues.append("炎爆对塔触发了")
+		killer.flame_hits = 5
+		sim._grant_river_buff(BattleSimScript.BLUE, "flame")
+		if killer.flame_hits != 0:
+			issues.append("获得炎龙之力没有清零三环计数")
 
 	# 6) 玩家普攻 / AI 都能选中；技能 0.8 秒前摇命中并减速；守护范围不可拖远。
 	var simK = BattleSimScript.new()

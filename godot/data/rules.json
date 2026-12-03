@@ -160,6 +160,8 @@
         "color": "#FF9A5A",
         "buff_time": 60.0,
         "damage_pct": 0.12,
+        "third_hit_every": 3,
+        "third_hit_pct": 0.6,
         "xp": 120
       }
     }
