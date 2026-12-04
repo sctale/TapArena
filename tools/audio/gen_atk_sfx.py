@@ -153,6 +153,12 @@ RECIPES = {
     "white_tiger": ("slash", dict(lo=2800, hi=10000, tone=0.32)),
     "vermilion_bird": ("fire", {}),
     "black_tortoise": ("thud", dict(f0=64.0)),
+    # 4.52 新英雄：蜂针高频刺击 / 弹弓木响 / 舌头细刺 / 萤光铃弹 / 犀牛重踏。
+    "hummingbird": ("stab", dict(dur=0.14)),
+    "squirrel": ("bow", dict(f0=420.0)),
+    "chameleon": ("stab", dict(dur=0.20)),
+    "firefly": ("magic", dict(base=1300.0)),
+    "rhino": ("thud", dict(f0=70.0)),
 }
 
 FUNCS = {"slash": slash, "thud": thud, "wood": wood, "magic": magic,

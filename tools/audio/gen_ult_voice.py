@@ -53,6 +53,12 @@ LINES = [
     ("white_tiger", "白虎", "girl", "百虎啸", "female-shaonv-jingpin",                    1.06,  0, "霜林之中，白虎现身！"),
     ("vermilion_bird", "朱雀", "girl", "凤凰火羽", "Chinese (Mandarin)_Sweet_Lady",       1.00,  0, "南明离火，焚尽长夜！"),
     ("black_tortoise", "玄武", "boy", "山河镇压", "Chinese (Mandarin)_Sincere_Adult",     0.94, -1, "玄甲镇岳，山河不动！"),
+    # 4.52 新英雄：音色与现有 30 条互不重复（新 3 女 2 男 → 总 18 女 17 男）。
+    ("hummingbird", "蜂蜂", "girl", "万蜂风暴", "diadia_xuemei",                          1.06,  1, "蜂群听令，嗡嗡上！"),
+    ("squirrel", "松松", "boy", "松果雨", "cute_boy",                                     1.05,  0, "松果雨，下满整条路！"),
+    ("chameleon", "变变", "girl", "变色漩涡", "tianxin_xiaoling",                         0.98,  0, "舌头一弹，躲不掉的。"),
+    ("firefly", "闪闪", "girl", "萤火风暴", "female-chengshu",                            1.02,  1, "萤火亮起来，照着他！"),
+    ("rhino", "壮壮", "boy", "大地践踏", "clever_boy",                                    0.96, -2, "低头——冲过去！"),
 ]
 
 

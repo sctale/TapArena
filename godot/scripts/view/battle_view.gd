@@ -16,6 +16,7 @@ const HERO_DESIGN_H := {
 	"croc": 88.0, "giraffe": 118.0, "raccoon": 88.0, "koala": 88.0, "peacock": 88.0,
 	"monkey": 88.0, "elephant": 88.0, "penguin": 88.0, "sheep": 88.0, "bat": 88.0,
 	"qilin": 89.0, "azure_dragon": 89.0, "white_tiger": 88.0,
+	"hummingbird": 88.0, "squirrel": 88.0, "chameleon": 88.0, "firefly": 88.0, "rhino": 90.0,
 	"vermilion_bird": 90.0, "black_tortoise": 88.0,
 }
 
@@ -616,6 +617,14 @@ func cast_action_for(hero_id: String, index: int, kind: String) -> String:
 			"vermilion_bird":
 				return "twirl"
 			"black_tortoise":
+				return "slam"
+			"hummingbird", "firefly":
+				return "twirl"
+			"squirrel":
+				return "slam"
+			"chameleon":
+				return "spin"
+			"rhino":
 				return "slam"
 	match kind:
 		"aoe":
@@ -2950,6 +2959,146 @@ func _spawn_signature(style: String, pos: Vector3, color: Color, radius: float) 
 				return cm)
 			_add_fx_mesh(w3, _fx_mat(Color(0.55, 0.95, 0.88), 0.4), Vector3(pos.x, 8.0, pos.z), 0.9, 0.4, 1.05)
 			_spawn_ring(Vector3(pos.x, 6.0, pos.z), Color(0.6, 0.95, 0.9), maxf(radius, 140.0), 0.6)
+		# ---------- 4.52 新英雄 15 个签名 ----------
+		"bee_dash":
+			var b1 := _box_mesh("sig_bee_dot", 6, 6, 6)
+			for i in range(8):
+				var ang := TAU * float(i) / 8.0
+				_add_fx_mesh(b1, _fx_mat(Color(0.95, 0.8, 0.3), 0.9),
+					Vector3(pos.x - cos(ang) * 20.0, 26.0 + float(i % 3) * 6.0, pos.z - sin(ang) * 20.0),
+					0.35, 0.6, 0.8, Vector3(-cos(ang) * 50.0, 16.0, -sin(ang) * 50.0),
+					Vector3(4, 6, 4))
+		"bee_sting":
+			var bs := _box_mesh("sig_bee_sting", 34, 2.4, 2.4)
+			_add_fx_mesh(bs, _fx_mat(Color(1.0, 0.9, 0.5), 0.95), Vector3(pos.x, 30.0, pos.z),
+				0.3, 0.6, 1.2, Vector3(0, 0, 150), Vector3.ZERO, Vector3(0.1, 0, 0))
+			var bt := _fx_mesh("sig_bee_tail", func():
+				var sm := SphereMesh.new()
+				sm.radius = 3.5
+				sm.height = 6.0
+				sm.radial_segments = 6
+				sm.rings = 3
+				return sm)
+			_add_fx_mesh(bt, _fx_mat(Color(0.95, 0.8, 0.3), 0.8), Vector3(pos.x, 30.0, pos.z),
+				0.3, 0.6, 1.0, Vector3(0, 8, 60), Vector3.ZERO)
+		"bee_swarm":
+			var b2 := _box_mesh("sig_bee_swarm", 5, 5, 5)
+			for i in range(14):
+				var ang := TAU * float(i) / 14.0
+				_add_fx_mesh(b2, _fx_mat(Color(0.98, 0.85, 0.35), 0.9),
+					c + Vector3(cos(ang) * 14.0, 0, sin(ang) * 14.0), 0.45, 0.55, 0.9,
+					Vector3(cos(ang) * 90.0, 30.0 + float(i % 4) * 8.0, sin(ang) * 90.0),
+					Vector3(6, 8, 6), Vector3(0, ang, 0))
+		"acorn_shot":
+			var a1 := _box_mesh("sig_acorn", 7, 9, 7)
+			for i in range(6):
+				var ang := -0.5 + 0.2 * float(i)
+				_add_fx_mesh(a1, _fx_mat(Color(0.72, 0.48, 0.24), 0.95),
+					Vector3(pos.x, 28.0, pos.z), 0.45, 0.5, 1.1,
+					Vector3(sin(ang) * 110.0, 40.0 + float(i) * 8.0, cos(ang) * 110.0),
+					Vector3(5, 7, 5), Vector3(0.4, ang, 0))
+		"acorn_trap":
+			var a2 := _box_mesh("sig_acorn_trap", 8, 8, 8)
+			for i in range(3):
+				var ang := TAU * float(i) / 3.0
+				_add_fx_mesh(a2, _fx_mat(Color(0.55, 0.75, 0.35), 0.9),
+					Vector3(pos.x + cos(ang) * 16.0, 10.0, pos.z + sin(ang) * 16.0),
+					0.5, 0.4, 1.1, Vector3(0, 60, 0), Vector3(2, 3, 2))
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 110.0), 0.5)
+		"pine_drop":
+			var p1 := _box_mesh("sig_pine", 8, 10, 8)
+			for i in range(6):
+				_add_fx_mesh(p1, _fx_mat(Color(0.62, 0.4, 0.2), 0.95),
+					Vector3(pos.x + rng.randf_range(-26, 26), 130.0 + float(i) * 14.0,
+						pos.z + rng.randf_range(-26, 26)), 0.5, 0.5, 1.15,
+					Vector3(0, -200, 0), Vector3(5, 7, 5), Vector3(0.4, float(i), 0.2))
+		"tongue_beam":
+			var t1 := _box_mesh("sig_tongue", 80, 3, 3)
+			for i in range(3):
+				_add_fx_mesh(t1, _fx_mat(Color(0.6, 0.95, 0.7), 0.9 if i == 1 else 0.6),
+					Vector3(pos.x, 30.0 + float(i) * 4.0, pos.z), 0.35, 0.5, 1.25,
+					Vector3(0, 6, 170), Vector3.ZERO, Vector3(0, 0.03 * float(i), 0))
+		"chameleon_veil":
+			var ch1 := _fx_mesh("sig_veil_dot", func():
+				var sm := SphereMesh.new()
+				sm.radius = 5.0
+				sm.height = 9.0
+				sm.radial_segments = 6
+				sm.rings = 3
+				return sm)
+			for i in range(8):
+				var ang := TAU * float(i) / 8.0
+				_add_fx_mesh(ch1, _fx_mat(Color(0.7, 0.85, 0.5) if i % 2 == 0 else Color(0.8, 0.65, 1.0), 0.55),
+					pos + Vector3(cos(ang) * 14.0, 16.0 + float(i % 3) * 8.0, sin(ang) * 14.0),
+					0.6, 0.5, 0.8, Vector3(cos(ang) * 30.0, 24.0, sin(ang) * 30.0), Vector3.ZERO)
+		"chameleon_ult":
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), Color(0.8, 0.65, 1.0), maxf(radius, 160.0), 0.6)
+			_spawn_ring(Vector3(pos.x, 10.0, pos.z), Color(0.45, 0.85, 0.6), maxf(radius * 0.6, 100.0), 0.5)
+			var ch2 := _box_mesh("sig_ch_ult", 6, 6, 6)
+			for i in range(8):
+				var ang := TAU * float(i) / 8.0
+				_add_fx_mesh(ch2, _fx_mat(Color(0.8, 0.65, 1.0) if i % 2 == 0 else Color(0.45, 0.85, 0.6), 0.85),
+					c + Vector3(cos(ang) * 20.0, 0, sin(ang) * 20.0), 0.45, 0.5, 1.0,
+					Vector3(-sin(ang) * 60.0, 10, cos(ang) * 60.0), Vector3.ZERO, Vector3(0, ang, 0))
+		"glow_bolt":
+			var g1 := _fx_mesh("sig_glow_core", func():
+				var sm := SphereMesh.new()
+				sm.radius = 5.0
+				sm.height = 10.0
+				sm.radial_segments = 8
+				sm.rings = 4
+				return sm)
+			_add_fx_mesh(g1, _fx_mat(Color(1.0, 0.95, 0.5), 0.95), Vector3(pos.x, 28.0, pos.z),
+				0.35, 0.6, 1.15, Vector3(0, 6, 150), Vector3.ZERO)
+			var g2 := _box_mesh("sig_glow_dot", 4, 4, 4)
+			for i in range(4):
+				_add_fx_mesh(g2, _fx_mat(Color(0.95, 0.9, 0.4), 0.8),
+					Vector3(pos.x, 26.0 + float(i) * 3.0, pos.z - float(i) * 6.0),
+					0.3, 0.6, 0.8, Vector3(0, 4, 120), Vector3.ZERO)
+		"glow_mark":
+			var g3 := _box_mesh("sig_glow_mark", 4, 4, 4)
+			for i in range(6):
+				var ang := TAU * float(i) / 6.0
+				_add_fx_mesh(g3, _fx_mat(Color(1.0, 0.97, 0.6), 0.85),
+					pos + Vector3(cos(ang) * 26.0, 12.0, sin(ang) * 26.0), 0.6, 0.5, 1.0,
+					Vector3(-sin(ang) * 40.0, 40.0, cos(ang) * 40.0), Vector3.ZERO)
+		"glow_storm":
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), Color(1.0, 0.95, 0.5), maxf(radius, 170.0), 0.6)
+			var g4 := _box_mesh("sig_glow_storm", 5, 5, 5)
+			for i in range(12):
+				var ang := TAU * float(i) / 12.0
+				_add_fx_mesh(g4, _fx_mat(Color(1.0, 0.92, 0.45), 0.9),
+					c + Vector3(cos(ang) * 16.0, 0, sin(ang) * 16.0), 0.45, 0.55, 0.95,
+					Vector3(cos(ang) * 80.0, 34.0 + float(i % 3) * 10.0, sin(ang) * 80.0),
+					Vector3(4, 6, 4), Vector3(0, ang, 0))
+		"horn_charge":
+			var h1 := _box_mesh("sig_horn_dust", 12, 5, 40)
+			for i in range(4):
+				_add_fx_mesh(h1, _fx_mat(Color(0.75, 0.7, 0.6), 0.75),
+					Vector3(pos.x + (float(i) - 1.5) * 12.0, 8.0, pos.z - 10.0), 0.4, 0.6, 1.1,
+					Vector3(0, 8, 130), Vector3.ZERO, Vector3(0, 0.15 * float(i) - 0.2, 0))
+			var h2 := _box_mesh("sig_horn_tip", 6, 6, 14)
+			_add_fx_mesh(h2, _fx_mat(Color(0.95, 0.85, 0.5), 0.95), Vector3(pos.x, 30.0, pos.z),
+				0.35, 0.6, 1.2, Vector3(0, 6, 140), Vector3.ZERO, Vector3(-0.15, 0, 0))
+		"rhino_guard":
+			_spawn_ring(Vector3(pos.x, 8.0, pos.z), Color(0.95, 0.85, 0.5), 52.0, 0.55)
+			_spawn_ring(Vector3(pos.x, 12.0, pos.z), Color(0.85, 0.7, 0.35), 40.0, 0.45)
+			var h3 := _box_mesh("sig_guard_pad", 10, 4, 4)
+			for i in range(4):
+				var ang := TAU * float(i) / 4.0 + PI / 4.0
+				_add_fx_mesh(h3, _fx_mat(Color(0.95, 0.85, 0.5), 0.8),
+					Vector3(pos.x + cos(ang) * 40.0, 22.0, pos.z + sin(ang) * 40.0),
+					0.5, 0.5, 1.0, Vector3(0, 12, 0), Vector3.ZERO, Vector3(0, -ang, 0))
+		"rhino_quake":
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 180.0), 0.65)
+			_spawn_debris(Vector3(pos.x, 26.0, pos.z), color, 10)
+			var h4 := _box_mesh("sig_quake_crack", 4, 3, 26)
+			for i in range(8):
+				var ang := TAU * float(i) / 8.0
+				_add_fx_mesh(h4, _fx_mat(Color(0.55, 0.5, 0.42), 0.8),
+					Vector3(pos.x + cos(ang) * 26.0, 6.0, pos.z + sin(ang) * 26.0),
+					0.5, 0.6, 1.1, Vector3(cos(ang) * 46.0, 0, sin(ang) * 46.0), Vector3.ZERO,
+					Vector3(0, -ang, 0))
 		_:
 			return false
 	return true

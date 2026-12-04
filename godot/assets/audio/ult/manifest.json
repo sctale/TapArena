@@ -300,6 +300,56 @@
       "line": "玄甲镇岳，山河不动！",
       "dur": 2.22,
       "lead": 0.01
+    },
+    {
+      "hero": "hummingbird",
+      "name": "蜂蜂",
+      "gender": "girl",
+      "ult": "万蜂风暴",
+      "voice": "diadia_xuemei",
+      "line": "蜂群听令，嗡嗡上！",
+      "dur": 1.85,
+      "lead": 0.01
+    },
+    {
+      "hero": "squirrel",
+      "name": "松松",
+      "gender": "boy",
+      "ult": "松果雨",
+      "voice": "cute_boy",
+      "line": "松果雨，下满整条路！",
+      "dur": 3.38,
+      "lead": 0.0
+    },
+    {
+      "hero": "chameleon",
+      "name": "变变",
+      "gender": "girl",
+      "ult": "变色漩涡",
+      "voice": "tianxin_xiaoling",
+      "line": "舌头一弹，躲不掉的。",
+      "dur": 2.28,
+      "lead": 0.01
+    },
+    {
+      "hero": "firefly",
+      "name": "闪闪",
+      "gender": "girl",
+      "ult": "萤火风暴",
+      "voice": "female-chengshu",
+      "line": "萤火亮起来，照着他！",
+      "dur": 2.4,
+      "lead": 0.0
+    },
+    {
+      "hero": "rhino",
+      "name": "壮壮",
+      "gender": "boy",
+      "ult": "大地践踏",
+      "voice": "clever_boy",
+      "line": "低头——冲过去！",
+      "dur": 1.68,
+      "lead": 0.01
     }
   ],
   "failed": []

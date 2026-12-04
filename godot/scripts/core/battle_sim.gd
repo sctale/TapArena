@@ -632,7 +632,7 @@ func pick_allies_5v5(pool: Array, count: int) -> Array:
 		var role := str(defs_by_id.get(id, {}).get("role", ""))
 		if role == "坦克" or role == "战士":
 			front.append(id)
-		elif role == "辅助" or role == "控制" or role == "法坦":
+		elif role == "辅助":
 			support.append(id)
 		else:
 			rest.append(id)
@@ -660,14 +660,9 @@ func assign_lanes_5v5(ids: Array, protect_player: bool) -> Array:
 		lanes.append(1)
 	var jungler := -1
 	for i in range(ids.size()):
-		if str(defs_by_id.get(str(ids[i]), {}).get("role", "")) == "打野":
+		if str(defs_by_id.get(str(ids[i]), {}).get("role", "")) == "刺客":
 			jungler = i
 			break
-	if jungler < 0:
-		for i in range(ids.size()):
-			if str(defs_by_id.get(str(ids[i]), {}).get("role", "")) == "刺客":
-				jungler = i
-				break
 	if jungler >= 0:
 		lanes[jungler] = -2
 	var front := -1

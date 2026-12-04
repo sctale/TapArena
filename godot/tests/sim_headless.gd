@@ -212,7 +212,7 @@ func _init() -> void:
 
 	var roster_issues := _roster_checks()
 	if roster_issues.is_empty():
-		print("HEROES_OK roster=30 skills=3 range<=500")
+		print("HEROES_OK roster=35 skills=3 range<=500")
 	else:
 		failures += 1
 		for issue in roster_issues:

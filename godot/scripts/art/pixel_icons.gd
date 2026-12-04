@@ -810,6 +810,42 @@ func ult_icon(hero_id: String) -> ImageTexture:
 				Vector2(8, 15), Vector2(2, 11), Vector2(2, 5)]), Color("46556B"))
 			_add(ops, _poly_mask([Vector2(8, 5), Vector2(11, 6.5), Vector2(11, 9.5),
 				Vector2(8, 11), Vector2(5, 9.5), Vector2(5, 6.5)]), YELLOW)
+		"hummingbird":
+			# 万蜂风暴：中央蜂巢 + 四周蜂点。
+			_add(ops, _poly_mask([Vector2(8, 2), Vector2(12, 5), Vector2(12, 10),
+				Vector2(8, 13), Vector2(4, 10), Vector2(4, 5)]), Color("b8862a"))
+			_add(ops, _rect_mask(6, 5, 5, 5), YELLOW)
+			for d in [Vector2(2, 3), Vector2(13, 3), Vector2(1, 9), Vector2(14, 9), Vector2(5, 14), Vector2(11, 14)]:
+				_add(ops, _diamond_mask(int(d.x), int(d.y), 0), Color("f2e14e"))
+		"squirrel":
+			# 松果雨：三颗松果。
+			for c in [Vector2(4, 5), Vector2(10, 3), Vector2(8, 10)]:
+				_add(ops, _disc_mask(c.x, c.y, 2.0), Color("8a5a32"))
+				_add(ops, _rect_mask(int(c.x) - 1, int(c.y) - 2, 3, 1), Color("5a3a22"))
+			_add(ops, _line_mask(Vector2(2, 13), Vector2(13, 13), 1.0), Color("6fae4a"))
+		"chameleon":
+			# 变色漩涡：右侧螺旋 + 中心眼。
+			_add(ops, _disc_mask(8.0, 8.0, 3.2), Color("5fbf8a"))
+			_add(ops, _ring_mask(8.0, 8.0, 4.8, 4.0), Color("c9a6ff"))
+			_add(ops, _ring_mask(8.0, 8.0, 6.2, 5.4), Color("5fbf8a"))
+			_add(ops, _rect_mask(7, 7, 3, 3), INK)
+			_add(ops, _rect_mask(8, 8, 1, 1), Color.WHITE)
+		"firefly":
+			# 萤火风暴：中心亮核 + 八向光点。
+			_add(ops, _disc_mask(8.0, 8.0, 2.4), Color("fff3a0"))
+			_add(ops, _disc_mask(8.0, 8.0, 1.2), Color.WHITE)
+			for i in range(8):
+				var a := TAU * float(i) / 8.0
+				var dx := int(8.0 + cos(a) * 5.2)
+				var dy := int(8.0 + sin(a) * 5.2)
+				_add(ops, _diamond_mask(dx, dy, 0), Color("f2e14e"))
+		"rhino":
+			# 大地践踏：地面线 + 裂纹 + 金角。
+			_add(ops, _rect_mask(2, 10, 12, 2), BROWN)
+			_add(ops, _line_mask(Vector2(7, 10), Vector2(5, 14), 1.0), INK)
+			_add(ops, _line_mask(Vector2(9, 10), Vector2(11, 14), 1.0), INK)
+			_add(ops, _poly_mask([Vector2(8, 2), Vector2(5, 8), Vector2(11, 8)]), YELLOW)
+			_add(ops, _poly_mask([Vector2(8, 4), Vector2(6.5, 7.5), Vector2(9.5, 7.5)]), Color("fff2c8"))
 		_:
 			_add(ops, _diamond_mask(8, 8, 4), YELLOW)
 	var t := _compose(ops)

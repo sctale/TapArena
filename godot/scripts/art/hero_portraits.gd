@@ -488,6 +488,53 @@ func _bust(ops: Array, id: String, fur: Color, cream: Color, dark: Color, accent
 			_add(ops, _rect(7, 24, 18, 3), dark)
 			_add(ops, _rect(10, 21, 12, 3), accent)
 			_add(ops, _rect(14, 20, 4, 2), cream)
+		"hummingbird":
+			# 蜂蜂：长喙 + 红喉 + 冠羽 + 侧翅。
+			_add(ops, _rect(15, 16, 2, 7), Color("e8c060"))
+			_add(ops, _rect(12, 19, 8, 3), accent)
+			_add(ops, _rect(14, 1, 4, 4), accent)
+			_add(ops, _rect(4, 12, 3, 8), Color("bfe8a8"))
+			_add(ops, _rect(25, 12, 3, 8), Color("bfe8a8"))
+		"squirrel":
+			# 松松：大蓬尾（右侧）+ 腮帮 + 门牙 + 耳尖毛。
+			_add(ops, _disc(26, 8, 4.2), fur)
+			_add(ops, _disc(27.5, 14, 3.6), _darker(fur, 0.92))
+			_add(ops, _rect(5, 17, 4, 4), cream)
+			_add(ops, _rect(23, 17, 4, 4), cream)
+			_add(ops, _rect(13, 19, 2, 3), Color.WHITE)
+			_add(ops, _rect(17, 19, 2, 3), Color.WHITE)
+			_add(ops, _disc(9, 4, 2.4), fur)
+			_add(ops, _disc(23, 4, 2.4), fur)
+			_add(ops, _rect(8, 1, 2, 2), dark)
+			_add(ops, _rect(22, 1, 2, 2), dark)
+		"chameleon":
+			# 变变：头冠三角 + 眼环 + 右侧卷尾点 + 变色斑。
+			_add(ops, _poly([Vector2(16, 0), Vector2(10, 5), Vector2(22, 5)]), accent)
+			_add(ops, _poly([Vector2(16, 2), Vector2(12, 5), Vector2(20, 5)]), _darker(fur, 0.85))
+			_add(ops, _disc(9, 13, 4.2), _lighter(fur, 0.1))
+			_add(ops, _disc(23, 13, 4.2), _lighter(fur, 0.1))
+			_add(ops, _disc(27, 20, 2.2), fur)
+			_add(ops, _disc(26, 24, 1.8), _darker(fur, 0.9))
+			_add(ops, _disc(23, 26, 1.4), accent)
+			_add(ops, _rect(6, 21, 3, 2), accent)
+		"firefly":
+			# 闪闪：触角 + 额头灯 + 腹部亮斑 + 侧边发光尾。
+			_add(ops, _rect(13, 0, 1, 5), Color("f2c14e"))
+			_add(ops, _rect(18, 0, 1, 5), Color("f2c14e"))
+			_add(ops, _disc(16, 7, 1.6), accent)
+			_add(ops, _rect(12, 21, 8, 3), accent)
+			_add(ops, _disc(27, 24, 2.6), accent)
+			_add(ops, _disc(28, 28, 1.6), Color("fff3a0"))
+			_add(ops, _disc(5, 24, 2.2), accent)
+		"rhino":
+			# 壮壮：鼻端金角 + 眉骨 + 圆耳 + 厚肩。
+			_add(ops, _poly([Vector2(16, 20), Vector2(13, 24), Vector2(19, 24)]), Color("f2c14e"))
+			_add(ops, _rect(25, 3, 3, 3), fur)
+			_add(ops, _rect(5, 3, 3, 3), fur)
+			_add(ops, _rect(11, 9, 4, 2), dark)
+			_add(ops, _rect(17, 9, 4, 2), dark)
+			_add(ops, _rect(6, 24, 4, 3), _darker(fur, 0.9))
+			_add(ops, _rect(22, 24, 4, 3), _darker(fur, 0.9))
 
 	# 重装备层：主武器/披风/盾画在左右空白列，不压脸。
 	var steel32 := Color("dfe8f0")
