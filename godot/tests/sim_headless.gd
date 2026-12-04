@@ -13,6 +13,9 @@ const MAX_SIM_SECONDS := 320.0
 func _init() -> void:
 	var failures := 0
 	var summaries: Array = []
+	# 4.53：综合评分在 draw_epsilon 内判平局（winner=-1）是 4.46 的合法结果；
+	# 回归允许少量平局，但平局偏多说明节奏或平衡崩坏。
+	var draws := 0
 
 	for i in range(MATCHES):
 		var hero_id: String = HERO_IDS[i % HERO_IDS.size()]
@@ -62,7 +65,11 @@ func _init() -> void:
 			issues.append("对局没有结束")
 		if sim.clock > sim.match_cap + 0.05:
 			issues.append("超过对局上限 clock=%.2f cap=%.1f" % [sim.clock, sim.match_cap])
-		if sim.winner != BattleSimScript.BLUE and sim.winner != BattleSimScript.RED:
+		if sim.winner == -1:
+			draws += 1
+			if draws > 1:
+				issues.append("平局过多（第 %d 局）" % draws)
+		elif sim.winner != BattleSimScript.BLUE and sim.winner != BattleSimScript.RED:
 			issues.append("胜者无效 winner=%d" % sim.winner)
 		if sim.heroes.size() != 6:
 			issues.append("英雄数量不是 6，实际 %d" % sim.heroes.size())
@@ -1705,6 +1712,79 @@ func _fix_checks() -> Array:
 	if str(hedge_def.get("skills", [])[1].get("kind", "")) != "vanish":
 		issues.append("刺刺二技能不是尖刺伏击")
 	issues += _targeting_checks()
+	issues += _role_skill_checks()
+	return issues
+
+
+func _role_skill_checks() -> Array:
+	# 4.53 技能职业匹配：射手补位移、法师改远程后的机制真效校验。
+	var issues: Array = []
+	# 尖尖猫扑：冲刺位移，结束时确实朝面向方向带出一截。
+	var s1 = BattleSimScript.new()
+	s1.setup("cat", 0, 9400)
+	var p1 = s1.player
+	var x1: float = p1.pos.x
+	s1.player_move = Vector2.RIGHT
+	p1.move_dir = Vector2.RIGHT
+	s1.try_cast(p1, 1)
+	for k in range(140):
+		s1.step_hero(p1, DT)
+		if p1.cds[1] > 0.0 and p1.move_skill_t <= 0.0:
+			break
+	if p1.pos.x <= x1 + 80.0:
+		issues.append("尖尖猫扑没有朝面向冲刺")
+	# 变变隐身伏击：释放即前窜一截并进入无敌。
+	var s2 = BattleSimScript.new()
+	s2.setup("chameleon", 0, 9401)
+	var p2 = s2.player
+	var x2: float = p2.pos.x
+	s2.player_move = Vector2.RIGHT
+	p2.move_dir = Vector2.RIGHT
+	s2.try_cast(p2, 1)
+	for k in range(140):
+		s2.step_hero(p2, DT)
+		if p2.cds[1] > 0.0:
+			break
+	if p2.pos.x <= x2 + 100.0:
+		issues.append("变变隐身伏击没有前冲")
+	if p2.invuln_t <= 0.0:
+		issues.append("变变隐身伏击没有无敌")
+	# 闪闪萤光闪：一步换位的瞬移距离。
+	var s3 = BattleSimScript.new()
+	s3.setup("firefly", 0, 9402)
+	var p3 = s3.player
+	var x3: float = p3.pos.x
+	s3.player_move = Vector2.RIGHT
+	p3.move_dir = Vector2.RIGHT
+	s3.try_cast(p3, 1)
+	for k in range(140):
+		s3.step_hero(p3, DT)
+		if p3.cds[1] > 0.0:
+			break
+	if absf(p3.pos.x - x3) < 150.0:
+		issues.append("闪闪萤光闪没有瞬间换位")
+	# 冰冰暴风雪：落点型 multi，施法后排出多个待落点。
+	var s4 = BattleSimScript.new()
+	s4.setup("penguin", 0, 9403)
+	var p4 = s4.player
+	p4.level = 2
+	var foe4 = s4.heroes[3]
+	foe4.pos = p4.pos + Vector2(220, 0)
+	foe4.prev_pos = foe4.pos
+	s4.try_cast(p4, 2)
+	for k in range(100):
+		s4.step_hero(p4, DT)
+		if s4.pending.size() > 0:
+			break
+	if s4.pending.size() < 3:
+		issues.append("冰冰暴风雪不是多段落点（%d）" % s4.pending.size())
+	# 阿翎开屏：护盾与反伤即时生效。
+	var s5 = BattleSimScript.new()
+	s5.setup("peacock", 0, 9404)
+	var p5 = s5.player
+	s5.try_cast(p5, 1)
+	if p5.shield <= 0.0:
+		issues.append("阿翎开屏没有护盾")
 	return issues
 
 
@@ -1934,7 +2014,8 @@ func _roster_checks() -> Array:
 		"deer", "turtle", "hedgehog", "redpanda", "wolf", "crane",
 		"monkey", "elephant", "penguin", "sheep", "bat",
 		"croc", "giraffe", "raccoon", "koala", "peacock",
-		"qilin", "azure_dragon", "white_tiger", "vermilion_bird", "black_tortoise"]
+		"qilin", "azure_dragon", "white_tiger", "vermilion_bird", "black_tortoise",
+		"hummingbird", "squirrel", "chameleon", "firefly", "rhino"]
 	for id in ids:
 		var sim = BattleSimScript.new()
 		sim.setup(id, 0, 660)

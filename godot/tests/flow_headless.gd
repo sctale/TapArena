@@ -366,6 +366,21 @@ func _check_roster_art() -> void:
 		for sk in skills:
 			if str(sk.get("name", "")) == "" or str(sk.get("kind", "")) == "":
 				failures.append(str(id) + " 技能缺名称/类型")
+		# 4.53 职业规则：远程职业（射手/法师/辅助）持有自中心攻击/控场技能时，
+		# 必须配位移手段进场（dash/backstep/blink/leap，或带 dash_dist 前冲的 vanish）。
+		if str(d.get("role", "")) in ["射手", "法师", "辅助"]:
+			var self_attack := false
+			var can_engage := false
+			for sk2 in skills:
+				var kind2 := str(sk2.get("kind", ""))
+				if kind2 in ["aoe", "radial", "spin", "taunt", "fear"]:
+					self_attack = true
+				if kind2 in ["dash", "backstep", "blink", "leap"]:
+					can_engage = true
+				if kind2 == "vanish" and float(sk2.get("dash_dist", 0.0)) > 0.0:
+					can_engage = true
+			if self_attack and not can_engage:
+				failures.append(str(id) + " 有自中心技能却没有位移进场")
 		var parts = BlockModels.hero_parts(str(id), atlas, fur, cream, dark, accent, pants)
 		for part in parts["mesh"].keys():
 			var mesh = parts["mesh"][part]
@@ -399,9 +414,7 @@ func _check_roster_art() -> void:
 		var limits := {
 			"坦克": Vector2(72.0, 110.0), "战士": Vector2(65.0, 96.0),
 			"法师": Vector2(55.0, 90.0), "辅助": Vector2(55.0, 108.0),
-			"控制": Vector2(55.0, 80.0), "射手": Vector2(50.0, 82.0),
-			"刺客": Vector2(55.0, 82.0), "打野": Vector2(60.0, 88.0),
-			"法坦": Vector2(60.0, 88.0),
+			"射手": Vector2(50.0, 82.0), "刺客": Vector2(55.0, 82.0),
 		}
 		var lim: Vector2 = limits.get(str(d.get("role", "")), Vector2(50.0, 110.0))
 		if visual < lim.x or visual > lim.y:

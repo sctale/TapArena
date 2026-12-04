@@ -572,79 +572,137 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(5, 26, -33), Vector3(7, 7, 12), "flat", cream)
 			_b(boxes, Vector3(9, 24, -41), Vector3(5, 5, 7), "flat", accent)
 		"hummingbird":
-			# 蜂蜂：长细喙 + 翠绿快翅 + 红喉斑 + 扇形尾羽 + 头顶冠羽。
+			# 蜂蜂：蜂鸟。超长针喙 + 上扬 V 形快翅（随手臂振翅）+ 红喉围兜 + 扇形尾羽 + 头顶凤头。
 			for sx in [-1, 1]:
 				_b(boxes, Vector3(5.8 * sx, 69, 12.7), Vector3(3.4, 3.4, 2), "flat", dark)
-				_b(boxes, Vector3(19.0 * sx, 42, -3), Vector3(4, 9, 16), "leaves", Color("BFE8A8"))
-				_b(boxes, Vector3(23.0 * sx, 38, -8), Vector3(3, 7, 12), "leaves", Color("DFF5C8"))
-			_b(boxes, Vector3(0, 60, 16), Vector3(3, 3, 9), "flat", Color("E8C060"))
-			_b(boxes, Vector3(0, 61.5, 14.5), Vector3(5, 2, 2), "flat", _darker(fur, 0.85))
-			_b(boxes, Vector3(0, 44, 10.4), Vector3(9, 8, 1), "flat", accent)
-			_b(boxes, Vector3(0, 78, 0), Vector3(4, 4, 6), "flat", accent)
-			_b(boxes, Vector3(0, 30, -12), Vector3(9, 2.5, 10), "leaves", Color("9CCB78"))
+				# 上扬 V 形快翅：三段阶梯向外上抬，显式 arm 归属让振翅跟随挥臂。
+				var wing_part := "arm_l" if sx < 0 else "arm_r"
+				_b(boxes, Vector3(9.0 * sx, 59, -3), Vector3(11, 3, 10), "leaves", Color("BFE8A8"), {}, wing_part)
+				_b(boxes, Vector3(17.0 * sx, 62.5, -2), Vector3(9, 2.6, 8), "leaves", Color("DFF5C8"), {}, wing_part)
+				_b(boxes, Vector3(23.5 * sx, 66, -1), Vector3(6, 2.2, 6), "leaves", Color("BFE8A8"), {}, wing_part)
+				# 后掠小翅
+				_b(boxes, Vector3(13.0 * sx, 53, -8), Vector3(8, 2, 7), "leaves", Color("DFF5C8"), {}, wing_part)
+			# 超长针喙：根段粗金 + 中段亮金 + 针尖，从脸前伸出约 22，正面也一眼可辨。
+			_b(boxes, Vector3(0, 59.8, 14.6), Vector3(5, 5, 10), "flat", Color("F2C14E"))
+			_b(boxes, Vector3(0, 60.6, 24.6), Vector3(3.4, 3.4, 8), "flat", Color("F6D98A"))
+			_b(boxes, Vector3(0, 61.2, 32.6), Vector3(2, 2, 5), "flat", Color("E8C060"))
+			_b(boxes, Vector3(0, 61.4, 13.0), Vector3(6, 1.6, 2), "flat", _darker(fur, 0.85))
+			# 红喉大围兜（两层倒三角）
+			_b(boxes, Vector3(0, 43, 10.2), Vector3(12, 9, 1.5), "flat", accent)
+			_b(boxes, Vector3(0, 39.5, 10.2), Vector3(6, 5, 1.5), "flat", accent)
+			# 头顶凤头三根细羽
+			_b(boxes, Vector3(0, 78, 2), Vector3(2, 7, 2), "flat", Color("9CCB78"))
 			for sx in [-1, 1]:
-				_b(boxes, Vector3(4.5 * sx, 31, -10), Vector3(6, 2, 8), "leaves", Color("BFE8A8"))
+				_b(boxes, Vector3(2.6 * sx, 77, 3.5), Vector3(1.8, 5, 1.8), "flat", accent)
+			# 扇形尾羽三片（显式 tail）
+			_b(boxes, Vector3(0, 23, -16), Vector3(5, 3, 12), "leaves", Color("9CCB78"), {}, "tail")
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(5.5 * sx, 24, -14), Vector3(4.5, 2.6, 10), "leaves", Color("BFE8A8"), {}, "tail")
 		"squirrel":
-			# 松松：大蓬尾（显式 tail 归属）+ 腮帮 + 小门牙 + 耳尖毛簇。
+			# 松松：松鼠。S 形大蓬尾卷到头顶 + 大圆耳 + 大门牙 + 颊囊 + 浅肚皮。
 			for sx in [-1, 1]:
-				_b(boxes, Vector3(10.0 * sx, 60, 10), Vector3(5, 5, 4), "fur", cream)
-				_b(boxes, Vector3(5.5 * sx, 68, 12.7), Vector3(4, 4, 2), "flat", dark)
-				_b(boxes, Vector3(1.5 * sx, 58.5, 13.0), Vector3(2.2, 3.2, 1.2), "flat", Color.WHITE)
-				_b(boxes, Vector3(8.5 * sx, 78, 0), Vector3(4, 5, 4), "fur", fur)
-				_b(boxes, Vector3(8.5 * sx, 82.5, 0), Vector3(2.6, 4, 2.6), "fur", dark)
-			_b(boxes, Vector3(0, 59, 12.7), Vector3(16, 6, 2), "flat", cream)
-			_b(boxes, Vector3(0, 61, 13.3), Vector3(4, 2.6, 1), "flat", dark)
-			_b(boxes, Vector3(0, 30, -13), Vector3(11, 10, 12), "fur", fur, {}, "tail")
-			_b(boxes, Vector3(0, 38, -19), Vector3(10, 12, 10), "fur", _darker(fur, 0.95), {}, "tail")
-			_b(boxes, Vector3(0, 48, -21), Vector3(9, 12, 8), "fur", fur, {}, "tail")
-			_b(boxes, Vector3(0, 57, -19), Vector3(8, 10, 7), "fur", _lighter(fur, 0.06), {}, "tail")
+				# 大圆耳 + 内耳 + 耳尖毛簇
+				_b(boxes, Vector3(8.0 * sx, 75, 0), Vector3(8, 9, 6), "fur", fur)
+				_b(boxes, Vector3(9.4 * sx, 77, 4.4), Vector3(4, 5, 2), "flat", cream)
+				_b(boxes, Vector3(6.6 * sx, 83, 0.5), Vector3(2.6, 4, 2.6), "fur", _darker(fur, 0.9))
+				# 大门牙两颗
+				_b(boxes, Vector3(1.5 * sx, 56.2, 14.0), Vector3(2.4, 5, 1.6), "flat", Color.WHITE)
+				# 大颊囊
+				_b(boxes, Vector3(10.0 * sx, 58, 7.5), Vector3(5.5, 6.5, 5.5), "fur", cream)
+			_b(boxes, Vector3(0, 58.8, 13.2), Vector3(3.4, 2.6, 1.2), "flat", dark)
+			# 浅色肚皮
+			_b(boxes, Vector3(0, 28, 10.2), Vector3(14, 12, 1), "flat", cream)
+			# S 形大蓬尾：从臀后卷到头顶高度，浅深交替出蓬松层次（显式 tail）。
+			_b(boxes, Vector3(0, 22, -17), Vector3(11, 10, 12), "fur", fur, {}, "tail")
+			_b(boxes, Vector3(0, 30, -23), Vector3(10, 10, 10), "fur", _lighter(fur, 0.08), {}, "tail")
+			_b(boxes, Vector3(0, 39, -25), Vector3(9, 10, 9), "fur", fur, {}, "tail")
+			_b(boxes, Vector3(0, 48, -24), Vector3(8, 10, 8), "fur", _lighter(fur, 0.08), {}, "tail")
+			_b(boxes, Vector3(0, 57, -20), Vector3(7, 9, 7), "fur", fur, {}, "tail")
+			_b(boxes, Vector3(0, 65, -15), Vector3(6, 8, 6), "fur", cream, {}, "tail")
+			_b(boxes, Vector3(0, 72, -12), Vector3(4, 5, 4), "flat", cream, {}, "tail")
 		"chameleon":
-			# 变变：锥形头冠 + 旋转大眼 + 螺旋卷尾 + 变色斑块。
-			_b(boxes, Vector3(0, 74, 9), Vector3(9, 8, 5), "flat", _darker(fur, 0.9))
-			_b(boxes, Vector3(0, 80, 7), Vector3(7, 6, 4), "flat", fur)
-			_b(boxes, Vector3(0, 84.5, 5.5), Vector3(4.5, 4, 3), "flat", accent)
+			# 变变：变色龙。炮塔大眼 + 锥形三段头冠 + 宽扁嘴 + 体侧变色斑 + 螺旋卷尾（显式 tail）。
+			# 面甲：盖住基础人形眼（变色龙只该有炮塔眼），保留嘴/腮红位置。
+			_b(boxes, Vector3(0, 66, 12.4), Vector3(24, 10, 3.4), "flat", fur)
 			for sx in [-1, 1]:
-				_b(boxes, Vector3(9.5 * sx, 66, 11.6), Vector3(8, 8, 3), "flat", _lighter(fur, 0.1))
-				_b(boxes, Vector3(9.5 * sx, 66.5, 13.2), Vector3(5.6, 5.6, 2), "flat", Color("2A3430"))
-				_b(boxes, Vector3(10.2 * sx, 67.4, 14.4), Vector3(1.8, 1.8, 0.8), "glow", Color.WHITE)
-				_b(boxes, Vector3(6.0 * sx, 58, 12.7), Vector3(3.6, 2, 2), "flat", _darker(fur, 0.75))
-			_b(boxes, Vector3(0, 59, 12.7), Vector3(14, 4, 2), "flat", cream)
-			_b(boxes, Vector3(12, 48, 8), Vector3(5, 4, 1), "flat", accent)
-			_b(boxes, Vector3(-13, 38, 9), Vector3(4, 4, 1), "flat", accent)
-			_b(boxes, Vector3(6, 70, 13.2), Vector3(3, 3, 1), "flat", accent)
-			_b(boxes, Vector3(0, 30, -13), Vector3(7, 7, 7), "fur", fur, {}, "tail")
-			_b(boxes, Vector3(6, 29, -16), Vector3(6, 6, 6), "fur", _darker(fur, 0.95), {}, "tail")
-			_b(boxes, Vector3(11, 31, -17), Vector3(5, 5, 5), "fur", fur, {}, "tail")
-			_b(boxes, Vector3(14, 35, -15), Vector3(4, 4, 4), "fur", _darker(fur, 0.9), {}, "tail")
-			_b(boxes, Vector3(15, 39, -12), Vector3(3, 3, 3), "fur", accent, {}, "tail")
+				# 炮塔眼：凸出头侧的基座环 + 大眼球 + 深瞳 + 高光
+				_b(boxes, Vector3(13.0 * sx, 62, 9), Vector3(5, 10, 10), "flat", _darker(fur, 0.9))
+				_b(boxes, Vector3(14.5 * sx, 63, 11.5), Vector3(10, 9, 9), "flat", Color("2F5A3C"))
+				_b(boxes, Vector3(15.0 * sx, 64.2, 19.0), Vector3(5.5, 6, 2), "flat", Color("2A3430"))
+				_b(boxes, Vector3(16.2 * sx, 67.5, 20.6), Vector3(2, 2, 0.8), "glow", Color.WHITE)
+				_b(boxes, Vector3(6.5 * sx, 57.5, 12.7), Vector3(3.6, 2, 2), "flat", _darker(fur, 0.75))
+			# 锥形头冠三段（向后斜收）
+			_b(boxes, Vector3(0, 77, 2), Vector3(9, 4, 9), "flat", fur)
+			_b(boxes, Vector3(0, 81, -1), Vector3(7, 3.5, 8), "flat", _darker(fur, 0.85))
+			_b(boxes, Vector3(0, 84, -4), Vector3(4.5, 3, 6), "flat", accent)
+			# 宽扁嘴
+			_b(boxes, Vector3(0, 58.4, 13.0), Vector3(19, 3.2, 1.6), "flat", cream)
+			# 体侧变色斑块
+			_b(boxes, Vector3(9, 44, 10.3), Vector3(5, 4, 0.8), "flat", accent)
+			_b(boxes, Vector3(-13, 35, 10.3), Vector3(4, 4, 0.8), "flat", accent)
+			_b(boxes, Vector3(5, 68, 15.9), Vector3(3, 3, 0.8), "flat", accent)
+			# 螺旋卷尾：臀后向下再向右上打卷（显式 tail）
+			_b(boxes, Vector3(0, 23, -16), Vector3(7, 7, 8), "fur", fur, {}, "tail")
+			_b(boxes, Vector3(3, 19, -19), Vector3(6, 6, 7), "fur", _darker(fur, 0.95), {}, "tail")
+			_b(boxes, Vector3(8, 17, -20), Vector3(5.5, 5.5, 6), "fur", fur, {}, "tail")
+			_b(boxes, Vector3(12, 19, -19), Vector3(5, 5, 5), "fur", _darker(fur, 0.9), {}, "tail")
+			_b(boxes, Vector3(14.5, 24, -16), Vector3(4.5, 4.5, 4.5), "fur", fur, {}, "tail")
+			_b(boxes, Vector3(12.5, 29, -13), Vector3(4, 4, 4), "fur", _darker(fur, 0.85), {}, "tail")
+			_b(boxes, Vector3(9.5, 32.5, -11), Vector3(3, 3, 3), "flat", accent, {}, "tail")
 		"firefly":
-			# 闪闪：深蓝小身板 + 发光尾节 + 双翅 + 触角 + 额头小灯。
+			# 闪闪：萤火虫。臀后巨型发光灯笼腹（显式 body）+ 深色鞘翅 + 浅色膜翅 + 长触角 + 额头小灯。
 			for sx in [-1, 1]:
-				_b(boxes, Vector3(2.8 * sx, 78, 7), Vector3(1.4, 6, 1.4), "gold", Color.WHITE)
-				_b(boxes, Vector3(14.5 * sx, 46, -4), Vector3(2.2, 7, 11), "leaves", Color("E8F0C8"))
+				# 长触角 + 圆头
+				_b(boxes, Vector3(2.4 * sx, 78, 6), Vector3(1.6, 8, 1.6), "gold", Color("F2E14E"))
+				_b(boxes, Vector3(1.9 * sx, 85, 6.5), Vector3(2.6, 2.6, 2.6), "glow", Color("F2E14E"))
+				# 深色鞘翅两段向后上翘（显式 body，硬壳不随手臂）
+				_b(boxes, Vector3(9.0 * sx, 50, -13), Vector3(4, 4, 16), "flat", Color("1E2638"), {}, "body")
+				_b(boxes, Vector3(10.5 * sx, 55, -19), Vector3(3, 3, 9), "flat", Color("2A3350"), {}, "body")
+				# 浅色膜翅展开（随手臂）
+				var mem_part := "arm_l" if sx < 0 else "arm_r"
+				_b(boxes, Vector3(13.5 * sx, 45, -7), Vector3(3, 9, 11), "leaves", Color("E8F0C8"), {}, mem_part)
 				_b(boxes, Vector3(5.8 * sx, 68, 12.7), Vector3(4, 4, 2), "flat", Color("1E2638"))
 				_b(boxes, Vector3(6.4 * sx, 69.4, 14.6), Vector3(1.6, 1.6, 0.6), "glow", Color.WHITE)
 			_b(boxes, Vector3(0, 59, 12.7), Vector3(14, 5, 2), "flat", cream)
 			_b(boxes, Vector3(0, 46, 10.4), Vector3(10, 8, 1), "flat", accent)
 			_b(boxes, Vector3(0, 76, 3), Vector3(3, 3, 2), "glow", accent)
-			_b(boxes, Vector3(0, 26, -12), Vector3(8, 6, 8), "glow", accent, {}, "tail")
-			_b(boxes, Vector3(0, 30, -17), Vector3(5.5, 5, 5.5), "glow", Color("FFF3A0"), {}, "tail")
-		"rhino":
-			# 壮壮：宽厚身板 + 鼻端大金角 + 小圆耳 + 眉骨 + 脚趾。
+			# 巨型发光灯笼腹：连接段 + 主灯 + 亮核 + 底环 + 腰侧灯珠（正面也露黄光）
+			_b(boxes, Vector3(0, 24, -12), Vector3(8, 6, 7), "fur", Color("1E2638"), {}, "body")
+			_b(boxes, Vector3(0, 9, -17), Vector3(16, 16, 10), "glow", accent, {}, "body")
+			_b(boxes, Vector3(0, 12, -22), Vector3(10, 10, 5), "glow", Color("FFF3A0"), {}, "body")
+			_b(boxes, Vector3(0, 6, -17), Vector3(11, 3, 7), "glow", _darker(accent, 0.85), {}, "body")
 			for sx in [-1, 1]:
-				_b(boxes, Vector3(8.5 * sx, 78, 0), Vector3(4.5, 4.5, 4.5), "fur", fur)
-				_b(boxes, Vector3(8.5 * sx, 79.5, 2.4), Vector3(2.4, 2.4, 1.2), "flat", _darker(fur, 0.8))
-				_b(boxes, Vector3(6.0 * sx, 72.5, 12.9), Vector3(5, 2.2, 1.6), "flat", _darker(dark, 0.9))
-				_b(boxes, Vector3(8.0 * sx, 67, 12.7), Vector3(4.4, 4.4, 2), "flat", dark)
-				_b(boxes, Vector3(8.6 * sx, 68.4, 14.2), Vector3(1.8, 1.8, 0.8), "glow", Color.WHITE)
+				_b(boxes, Vector3(12.0 * sx, 26, -10), Vector3(4, 5, 5), "glow", Color("FFF3A0"), {}, "body")
+		"rhino":
+			# 壮壮：犀牛。鼻端三段大金角 + 第二小角 + 宽吻大鼻头 + 小圆耳 + 粗眉压眼 + 肩背厚皮褶。
+			for sx in [-1, 1]:
+				# 小圆耳 + 内耳
+				_b(boxes, Vector3(7.5 * sx, 76, 0), Vector3(5, 5, 4), "fur", _darker(fur, 0.9))
+				_b(boxes, Vector3(8.2 * sx, 77.5, 3.4), Vector3(2.6, 2.6, 1), "flat", dark)
+				# 粗眉压小眼睛（盖住眼高光，留出下半）
+				_b(boxes, Vector3(4.2 * sx, 70.2, 12.6), Vector3(7, 2.6, 3.4), "flat", _darker(dark, 0.9))
+				# 鼻孔
+				_b(boxes, Vector3(3.4 * sx, 59.5, 19.6), Vector3(2.2, 2.6, 1.2), "flat", _darker(dark, 0.8))
+				# 脚趾三颗
 				for k in range(3):
 					_b(boxes, Vector3((4.5 + float(k) * 3.4) * sx, 0.5, 8.2), Vector3(2.8, 2.2, 4),
 						"flat", _darker(SHOE, 0.85))
-			_b(boxes, Vector3(0, 58, 13.2), Vector3(17, 8, 2), "flat", cream)
-			_b(boxes, Vector3(0, 62, 15.5), Vector3(7, 4, 3), "flat", _darker(cream, 0.9))
-			_b(boxes, Vector3(0, 66, 16.5), Vector3(5.5, 6, 5.5), "gold", Color.WHITE)
-			_b(boxes, Vector3(0, 71.5, 17.5), Vector3(3.4, 4.5, 3.4), "gold", Color("F2D88A"))
-			_b(boxes, Vector3(0, 50, -9), Vector3(31, 9, 20), "fur", _darker(fur, 0.92))
+			# 宽吻大鼻头（奶油色）+ 鼻梁基座
+			_b(boxes, Vector3(0, 55, 13.5), Vector3(17, 7, 6), "flat", cream)
+			# 主角四段锥形金角：从鼻头上方向前上挑，整根从正面都露在脸前
+			_b(boxes, Vector3(0, 61.5, 18), Vector3(8, 10, 8), "gold", Color("F2D88A"))
+			_b(boxes, Vector3(0, 69.5, 19), Vector3(6, 8, 6), "gold", Color("F6E4A8"))
+			_b(boxes, Vector3(0, 76, 20), Vector3(4, 7, 4), "gold", Color("FFF2C8"))
+			_b(boxes, Vector3(0, 81.5, 20.5), Vector3(2.2, 3, 2.2), "gold", Color("FFFAE8"))
+			# 鼻尖高光
+			_b(boxes, Vector3(0, 60.5, 19.4), Vector3(4, 3, 1), "flat", Color("FFF6E0"))
+			# 第二小角
+			_b(boxes, Vector3(0, 59, 12), Vector3(4, 4, 4), "gold", Color("E8C878"))
+			# 肩背厚皮褶两条
+			_b(boxes, Vector3(0, 48, -11.5), Vector3(31, 8, 4), "fur", _darker(fur, 0.92))
+			_b(boxes, Vector3(0, 42, -11), Vector3(24, 5, 2), "flat", _darker(fur, 0.8))
+			# 下颚厚皮
+			_b(boxes, Vector3(0, 53, 10.5), Vector3(19, 5, 2), "flat", _darker(cream, 0.9))
 		_:
 			pass
 	_gear_boxes(boxes, id, cream, dark)

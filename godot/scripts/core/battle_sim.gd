@@ -3941,6 +3941,7 @@ func cast(h, s: Dictionary, index: int) -> void:
 				float_text.emit(Vector3(a.pos.x, a.height + 24.0, a.pos.y), "+" + str(roundi(a.max_hp * heal_pct * 0.7)), color)
 		"vanish":
 			# 尖刺伏击：短暂隐身无敌并加速，结束后下一击强化。
+			# 4.53：可选 dash_dist 前冲——变色狙击手用它进场释放自中心的变色漩涡。
 			var vanish_time := float(s.get("invuln", 0.8))
 			h.invuln_t = maxf(h.invuln_t, vanish_time)
 			h.vanish_t = vanish_time
@@ -3948,6 +3949,14 @@ func cast(h, s: Dictionary, index: int) -> void:
 			h.ambush_mul = float(s.get("ambush_mul", 1.8))
 			h.buff_speed_pct = float(s.get("speed_pct", 0.3))
 			h.buff_speed_t = maxf(h.buff_speed_t, vanish_time)
+			var vanish_dash := float(s.get("dash_dist", 0.0))
+			if vanish_dash > 0.0:
+				var vanish_to: Vector2 = h.pos + aim_dir * vanish_dash
+				if not h.is_player:
+					vanish_to = clamp_to_front(h, vanish_to)
+				move_to(h, vanish_to)
+				h.prev_pos = vanish_to
+				fx.emit("ring", Vector3(vanish_to.x, 6.0, vanish_to.y), color, 70.0)
 			fx.emit("burst", Vector3(h.pos.x, 24.0, h.pos.y), color, 0.0)
 			fx.emit("ring", Vector3(h.pos.x, 6.0, h.pos.y), color, 90.0)
 			float_text.emit(Vector3(h.pos.x, h.height + 24.0, h.pos.y), "伏击准备！", color)

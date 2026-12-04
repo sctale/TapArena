@@ -2867,7 +2867,8 @@ func _spawn_signature(style: String, pos: Vector3, color: Color, radius: float) 
 					return t)
 				_add_fx_mesh(torus, _fx_mat(color, 0.5), Vector3(pos.x, 6.0, pos.z),
 					0.8 + 0.3 * float(i), 0.6, 1.6)
-		"taunt_fan":
+		"feather_guard":
+			# 开屏羽屏护体：九片彩羽绕身展开。4.53 由 taunt_fan 改名（阿翎二技能改为护盾）。
 			var t2 := _box_mesh("sig_taunt_fan", 10, 3, 28)
 			for i in range(9):
 				var ang := -0.8 + 0.2 * float(i)
@@ -3071,6 +3072,33 @@ func _spawn_signature(style: String, pos: Vector3, color: Color, radius: float) 
 					c + Vector3(cos(ang) * 16.0, 0, sin(ang) * 16.0), 0.45, 0.55, 0.95,
 					Vector3(cos(ang) * 80.0, 34.0 + float(i % 3) * 10.0, sin(ang) * 80.0),
 					Vector3(4, 6, 4), Vector3(0, ang, 0))
+		"claw_dash":
+			# 猫扑：三道错开的爪痕沿冲刺方向扫过 + 小尘环，和站桩爪系区分开。
+			var m8 := _box_mesh("sig_claw_dash", 38, 5, 7)
+			for i in range(3):
+				_add_fx_mesh(m8, mat, c + Vector3((float(i) - 1.0) * 10.0, float(i) * 7.0 - 7.0, -14.0),
+					0.22, 0.45, 1.25, Vector3(0, 6, 130), Vector3.ZERO, Vector3(0, 0, 0.3))
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 90.0), 0.35)
+		"glow_flash":
+			# 萤光闪：起点和落点各亮一颗光核，周围撒一圈光粉。
+			var g5 := _fx_mesh("sig_glow_flash", func():
+				var sm := SphereMesh.new()
+				sm.radius = 6.0
+				sm.height = 12.0
+				sm.radial_segments = 8
+				sm.rings = 4
+				return sm)
+			for i in range(2):
+				_add_fx_mesh(g5, _fx_mat(Color(1.0, 0.96, 0.55), 0.9),
+					Vector3(pos.x, 26.0, pos.z - 30.0 + 60.0 * float(i)), 0.25, 0.55,
+					1.0 + 0.25 * float(i), Vector3(0, 10, 0), Vector3.ZERO)
+			var g6 := _box_mesh("sig_glow_dust", 4, 4, 4)
+			for i in range(6):
+				var ang := TAU * float(i) / 6.0
+				_add_fx_mesh(g6, _fx_mat(Color(0.95, 0.9, 0.45), 0.75),
+					c + Vector3(cos(ang) * 20.0, 0, sin(ang) * 20.0), 0.4, 0.5, 0.8,
+					Vector3(cos(ang) * 50.0, 26.0, sin(ang) * 50.0), Vector3.ZERO)
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 90.0), 0.35)
 		"horn_charge":
 			var h1 := _box_mesh("sig_horn_dust", 12, 5, 40)
 			for i in range(4):

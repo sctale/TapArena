@@ -345,16 +345,17 @@
           "pierce": 1
         },
         {
-          "name": "炸毛护盾",
-          "hint": "护盾 + 反伤，谁打谁被扎",
-          "kind": "shield",
-          "fx": "spike_burst",
-          "cd": 14,
-          "radius": 0,
+          "name": "猫扑",
+          "hint": "向前猛扑，扑击路上的敌人并减速",
+          "kind": "dash",
+          "fx": "claw_dash",
+          "cd": 9,
+          "dmg": 62,
+          "radius": 95,
           "color": "#FFD0A0",
-          "shield_pct": 0.26,
-          "slow": 1,
-          "buff_t": 3.5
+          "range": 250,
+          "speed": 940,
+          "slow": 0.6
         },
         {
           "name": "万爪齐发",
@@ -1111,15 +1112,17 @@
         },
         {
           "name": "暴风雪",
-          "hint": "召来冰风暴，范围减速并短暂眩晕。",
-          "kind": "aoe",
+          "hint": "召唤三片暴风雪砸向敌人，冻得他们走不动",
+          "kind": "multi",
           "fx": "frost_ult",
-          "cd": 25,
-          "dmg": 150,
-          "radius": 235,
+          "cd": 30,
+          "dmg": 60,
+          "radius": 145,
           "color": "#DFF6FF",
-          "slow": 2.0,
-          "stun": 0.35,
+          "count": 3,
+          "range": 520,
+          "delay": 0.4,
+          "slow": 1.2,
           "unlock_at_2": true
         }
       ]
@@ -1533,15 +1536,15 @@
         },
         {
           "name": "开屏",
-          "hint": "开屏吸引敌人，给自己加护盾。",
-          "kind": "taunt",
-          "fx": "taunt_fan",
-          "cd": 12,
-          "radius": 250,
-          "color": "#C0A0F0",
-          "shield_pct": 0.18,
-          "buff_t": 4.0,
-          "taunt_time": 1.5
+          "hint": "展开华丽羽屏护住自己，谁打谁被羽光扎",
+          "kind": "shield",
+          "fx": "feather_guard",
+          "cd": 15,
+          "radius": 0,
+          "color": "#7CE8D0",
+          "shield_pct": 0.24,
+          "slow": 1,
+          "buff_t": 3.5
         },
         {
           "name": "孔雀翎",
@@ -2005,7 +2008,7 @@
       "model_id": "",
       "hp": 820,
       "dmg": 62,
-      "range": 520,
+      "range": 500,
       "atk_interval": 0.95,
       "move_speed": 244,
       "radius": 31,
@@ -2031,7 +2034,7 @@
         },
         {
           "name": "隐身伏击",
-          "hint": "隐去身形短暂无敌并加速，现身后的第一击特别疼",
+          "hint": "隐去身形向前一窜，短暂无敌并加速，现身后的第一击特别疼",
           "kind": "vanish",
           "fx": "chameleon_veil",
           "cd": 14,
@@ -2041,7 +2044,8 @@
           "invuln": 0.8,
           "ambush_time": 2.0,
           "ambush_mul": 1.9,
-          "speed_pct": 0.3
+          "speed_pct": 0.3,
+          "dash_dist": 150
         },
         {
           "name": "变色漩涡",
@@ -2092,17 +2096,16 @@
           "pierce": 1
         },
         {
-          "name": "光粉标记",
-          "hint": "撒下光粉标记周围敌人，被标记时受到的伤害更高",
-          "kind": "mark",
-          "fx": "glow_mark",
-          "cd": 12,
-          "dmg": 30,
-          "radius": 260,
-          "range": 260,
-          "color": "#FFF3A0",
-          "slow": 0.9,
-          "mark_time": 4.0
+          "name": "萤光闪",
+          "hint": "化作光点向前一闪，落地溅开亮亮的光粉",
+          "kind": "blink",
+          "fx": "glow_flash",
+          "cd": 11,
+          "dmg": 46,
+          "radius": 95,
+          "color": "#F2E14E",
+          "range": 230,
+          "slow": 0.5
         },
         {
           "name": "萤火风暴",
