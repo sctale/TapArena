@@ -159,6 +159,7 @@ adb devices   # 必须是 emulator-5554  device
 - 新英雄建模以 88 单位人形模板为基准：长脖子、高冠、尾屏等超出模板的结构，必须在 `HERO_DESIGN_H` 登记**模型实测自然高度**（例：长长 118），`heroes.json.height` 填期望的进游戏身高；两者任一填错都会被 `height/设计身高` 二次放大。登记条目本身不代表尺寸正确，必须用模拟器同屏对比同定位老英雄。
 - 体素模型的「视觉身高」以装配后 AABB 为准（body 的世界高度 + head/tail 等枢轴抬升），不是单个 mesh 的局部包围盒；调尺寸时用 `flow_headless` 的守卫输出核对。
 - 技能视觉签名（4.50 起）：每个技能的 `fx` 必须对应 `_spawn_signature` 的专属形状（形状×运动至少与同组技能两项不同），禁止复用撞脸模板或仅换颜色；新技能用 `--fx=<style>` 逐个播放自检。同类技能的机制差异化原则沿用记忆定案：优先新机制（换位/贯穿/弹跳/标记/嘲讽/恐怖/旋身/陷阱/回旋/治疗区域），不要只改数值。
+- 美术资产生命周期（4.51 起）：`PixelAtlas` / `PixelIcons` / `HeroPortraits` 必须是进程级单例（`shared()`），模型/材质缓存（`model_cache`/`mesh_mats`/`fade_mats`/`tile_mats`）为 static 跨局共享；禁止在视图/首页里 `new()` 这些资产或缓存。详情 3D 展示台必须懒创建（`_ensure_preview_layer`）。
 - GDScript 用 Tab 缩进，注释用中文；数值改 `data/*.json`，不要散落在脚本里。
 - PowerShell 脚本必须保存为 **UTF-8 with BOM**（Windows PowerShell 5.x 否则解析中文报错）。
 

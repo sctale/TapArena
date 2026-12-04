@@ -1,6 +1,15 @@
 class_name HeroPortraits
 extends RefCounted
 
+# 4.51：进程级单例——32×32 头像合成与缓存只保留一份。
+static var _shared: HeroPortraits = null
+
+
+static func shared() -> HeroPortraits:
+	if _shared == null:
+		_shared = HeroPortraits.new()
+	return _shared
+
 # 32×32 英雄半身头像：比 HUD 用的 16×16 图标多一层明暗、耳/角/鳃和围巾细节。
 # 选人卡片、详情弹窗与应用图标共用同一套形状，保持像素风。
 

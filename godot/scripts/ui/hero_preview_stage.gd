@@ -22,7 +22,7 @@ func _init() -> void:
 	transparent_bg = false
 	msaa_3d = Viewport.MSAA_4X
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
-	atlas = PixelAtlas.new()
+	atlas = PixelAtlas.shared()
 	_build_stage()
 
 

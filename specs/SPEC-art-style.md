@@ -10,7 +10,8 @@
 - **奶油石 + 阵营色**：底座/祭坛/塔基为暖奶油石（#D8D2C2 ~ #E8E1D1），蓝方青蓝（#4FC3E8）、红方珊瑚橙（#F0845C）。
 - **明亮粉彩环境**：草地 #6FB84F 系、树冠 #63B44A 系、沙路 #DCC9A4 系；天空为顶部青蓝 → 地平线近白的渐变。
 - **发光水晶**：蓝方青白水晶、红方橙金水晶，顶部保留 glow 方块。
-- **柔和立体感**：体素面光照提亮（顶 1.0 / 正背 0.94 / 左右 0.86 / 底 0.62），不再有死黑侧面。
+- **柔和立体感**：体素面光照提亮（顶 1.0 / 正背 0.97 / 左右 0.93 / 底 0.80），不再有死黑侧面。
+  （2026-12-04 与代码同步：`voxel_model.gd _shade_for` 实际值。）
 - **绿植点缀**：塔基、祭坛周围加亮绿草块，呼应参考图的叶纹与绿植。
 
 **不改**：玩法数值、战斗逻辑、模型拓扑、UI 布局、HUD 可读性、音效。
@@ -27,7 +28,7 @@
 | 树冠 | `#63B44A` `#559F3E` `#75C75B` |
 | 沙路 | `#DCC9A4` `#E8D8B6` |
 | 金色点缀 | `#F2C14E` `#FFD970` |
-| 天空 | 顶 `#79C8EC` → 地平线 `#E6F7FD` |
+| 天空 | 顶 `#4AA8DC` → 地平线 `#B9E4F5`（2026-12-04 与代码同步） |
 
 ## 3. 改动清单与进度
 
@@ -35,11 +36,11 @@
 
 - [x] `godot/scripts/art/pixel_atlas.gd`：grass/stone/stone_brick/sand/path/log/leaves/planks/crystal/mushroom/mushroom_blue/gold/ice/lava/fur 全部换为粉彩新色。
 - [x] `godot/scripts/view/battle_view.gd`：
-  - 天空改为 `ProceduralSkyMaterial` 渐变（顶 `#79C8EC`、地平线 `#E6F7FD`）。
+  - 天空改为 `ProceduralSkyMaterial` 渐变（顶 `#4AA8DC`、地平线 `#B9E4F5`，2026-12-04 与代码同步）。
   - 阵营色 `C_BLUE = #4FC3E8`、`C_RED = #F0845C`。
   - 树冠三档改为 `#63B44A / #559F3E / #75C75B`。
   - 路缘石 tint 提亮为纯白（配合新奶油石图集）。
-- [x] `godot/scripts/art/voxel_model.gd`：面光照柔化（顶 1.0 / 正背 0.94 / 左右 0.86 / 底 0.62）。
+- [x] `godot/scripts/art/voxel_model.gd`：面光照柔化（顶 1.0 / 正背 0.97 / 左右 0.93 / 底 0.80，2026-12-04 与代码同步）。
 - [x] `godot/scripts/art/block_models.gd`：
   - 蘑菇塔：奶油石底座、蓝方奶油菌柄、红方暖木菌柄、塔基加 3 块亮绿草。
   - 祭坛：蓝红双方改为奶油石砖三层台。

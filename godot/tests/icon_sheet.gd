@@ -5,6 +5,7 @@ extends SceneTree
 
 const PixelIconsScript = preload("res://scripts/art/pixel_icons.gd")
 const PixelAtlasScript = preload("res://scripts/art/pixel_atlas.gd")
+const HeroPortraitsScript = preload("res://scripts/art/hero_portraits.gd")
 
 const SKILLS := [
 	"skill_dash", "skill_aoe", "skill_splash", "skill_cone", "skill_shield", "skill_heal",
@@ -13,30 +14,50 @@ const SKILLS := [
 ]
 
 
+func _hero_rows() -> Array:
+	var rows: Array = []
+	for h in heroes_data:
+		rows.append({
+			"id": str(h["id"]),
+			"fur": Color(str(h.get("fur", "#9daabc"))),
+			"cream": Color(str(h.get("cream", "#f2f4f6"))),
+			"dark": Color(str(h.get("dark", "#4a5260"))),
+			"accent": Color(str(h.get("accent", "#7b54c7"))),
+		})
+	return rows
+
+
+var heroes_data: Array = []
+
+
 func _init() -> void:
 	DirAccess.make_dir_recursive_absolute("res://build")
 	var icons = PixelIconsScript.new()
+	var f := FileAccess.open("res://data/heroes.json", FileAccess.READ)
+	heroes_data = JSON.parse_string(f.get_as_text())["heroes"]
+	f.close()
 
-	var hero_colors := {
-		"tiger": ["E8B662", "F8E9C9", "8A5A32", "D9822B"],
-		"fox": ["D96A2B", "F1E6D2", "5B3721", "7B54C7"],
-		"rabbit": ["A89684", "F3EEE4", "6D5747", "EE8FB8"],
-		"bear": ["4A3428", "C9A57D", "191816", "4E9A63"],
-		"frog": ["6FA34B", "E8E3CC", "3F6B33", "4FA88F"],
-		"cat": ["B08A63", "F2E9DA", "6B4A35", "4C8F9E"],
-	}
-
+	# 4.51：全量预览——UI/技能图标 + 30 位英雄 16×16 头像 + 30 位大招图标。
 	var entries: Array = []
 	for k in SKILLS:
 		entries.append({"tex": icons.tex(k), "name": k})
-	for id in hero_colors:
-		var c: Array = hero_colors[id]
+	for row in _hero_rows():
 		entries.append({
-			"tex": icons.hero_portrait(id, Color(c[0]), Color(c[1]), Color(c[2]), Color(c[3])),
-			"name": "hero_" + id,
+			"tex": icons.hero_portrait(row["id"], row["fur"], row["cream"], row["dark"], row["accent"]),
+			"name": "hero16_" + str(row["id"]),
 		})
+		entries.append({"tex": icons.ult_icon(str(row["id"])), "name": "ult_" + str(row["id"])})
+	_sheet(entries, 16, 4, 8, "res://build/icon-sheet.png")
 
-	_sheet(entries, 16, 4, 6, "res://build/icon-sheet.png")
+	# 30 位英雄 32×32 头像（与首页一致），用于人工核对与 16×16 降采样对照。
+	var portraits = HeroPortraitsScript.new()
+	var p32: Array = []
+	for row in _hero_rows():
+		p32.append({
+			"tex": portraits.portrait(row["id"], row["fur"], row["cream"], row["dark"], row["accent"]),
+			"name": "hero32_" + str(row["id"]),
+		})
+	_sheet(p32, 32, 2, 8, "res://build/hero32-sheet.png")
 
 	var atlas = PixelAtlasScript.new()
 	var atlas_entries: Array = []

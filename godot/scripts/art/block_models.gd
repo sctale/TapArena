@@ -12,9 +12,6 @@ const NAVY := Color("485474")
 const GOLD := Color("f2c14e")
 const PINK := Color("f6aebc")
 const BLUSH := Color("f49ea6")
-const MOSS := Color("6c9852")
-const BOSS_STONE := Color("8a867e")
-const BOSS_DARK := Color("5f5b54")
 const BERRY := Color("d8485a")
 
 

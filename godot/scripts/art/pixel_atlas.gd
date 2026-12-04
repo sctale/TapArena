@@ -1,6 +1,15 @@
 class_name PixelAtlas
 extends RefCounted
 
+# 4.51：进程级单例——图集只生成一次（256×256、65536 次 set_pixel），所有视图/首页/预览台共享。
+static var _shared: PixelAtlas = null
+
+
+static func shared() -> PixelAtlas:
+	if _shared == null:
+		_shared = PixelAtlas.new()
+	return _shared
+
 # 16×16 像素瓦片图集：运行时生成，最近邻采样，所有方块模型共用一张贴图。
 # 风格约束：16px、无渐变、最多 3-4 档明暗、纯色像素噪点。
 # 4.14.0 起配方对齐宣传片：整体提亮、每像素微噪、草叶/花朵/亮斑点缀。

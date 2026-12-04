@@ -106,11 +106,11 @@ func _ready() -> void:
 	font = load("res://assets/fonts/TapArenaCJK.ttf")
 	if font == null:
 		font = ThemeDB.fallback_font
-	icons = load("res://scripts/art/pixel_icons.gd").new()
-	portraits = HeroPortraitsScript.new()
+	icons = PixelIcons.shared()
+	portraits = HeroPortraits.shared()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_build_grid_layer()
-	_build_preview_layer()
+	# 4.51：详情 3D 展示台懒创建——不打开详情不建 SubViewport/图集/灯光。
 	_load_heroes()
 	_make_labels()
 	# 调试：--sel=N 直接选中第 N 张英雄卡，配合 --detail 检查新英雄详情页。
@@ -172,6 +172,7 @@ func _load_heroes() -> void:
 
 func _open_detail_debug() -> void:
 	detail_open = true
+	_ensure_preview_layer()
 	_refresh_labels()
 	queue_redraw()
 
@@ -279,6 +280,12 @@ func _build_grid_layer() -> void:
 	scroll_thumb.color = Color(1, 1, 1, 0.5)
 	scroll_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(scroll_thumb)
+
+
+func _ensure_preview_layer() -> void:
+	if preview_stage != null:
+		return
+	_build_preview_layer()
 
 
 func _build_preview_layer() -> void:
@@ -613,6 +620,7 @@ func _place(l: Label, r: Rect2) -> void:
 
 
 func _place_preview(pr: Rect2) -> void:
+	_ensure_preview_layer()
 	var h := _safe().size.y
 	preview_stage.set_hero(str(heroes[sel_index].get("id", "tiger")), heroes[sel_index])
 	preview_stage.set_active(detail_open)
@@ -668,8 +676,10 @@ func _refresh_labels() -> void:
 		_place_preview(pr)
 	else:
 		preview_drag = false
-		preview_stage.set_active(false)
-		preview_rect.visible = false
+		if preview_stage != null:
+			preview_stage.set_active(false)
+		if preview_rect != null:
+			preview_rect.visible = false
 		lbl_preview_tag.visible = false
 		lbl_preview_hint.visible = false
 	var tx := detail_text_x()
@@ -1048,6 +1058,7 @@ func _tap(pos: Vector2) -> void:
 				sel_index = i
 				ui_click.emit()
 			detail_open = true
+			_ensure_preview_layer()
 			_refresh_labels()
 			queue_redraw()
 			return

@@ -17,7 +17,8 @@ keystore.properties
 
 # Godot 工程：缓存、产物、含签名密码的导出预设、keystore
 godot/.godot/
-godot/build/
+godot/build/*
+!godot/build/.gdignore
 godot/export_presets.cfg
 godot/keystore/
 godot/*.log

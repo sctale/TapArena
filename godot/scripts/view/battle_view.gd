@@ -48,9 +48,12 @@ var shot_mats: Dictionary = {}
 var shot_meshes: Dictionary = {}
 var alpha_mats: Dictionary = {}
 var fx_mesh_cache: Dictionary = {}
-var model_cache: Dictionary = {}
-var mesh_mats: Dictionary = {}
-var fade_mats: Dictionary = {}
+# 4.51：模型/材质缓存提升为进程级——二次进战斗不再重建图集、网格与调色板纹理。
+static var model_cache: Dictionary = {}
+static var mesh_mats: Dictionary = {}
+static var fade_mats: Dictionary = {}
+# 4.51：地面/路/河/山丘材质缓存（tile|tint|alpha|repeat 唯一）。
+static var tile_mats: Dictionary = {}
 var cloud_nodes: Array = []
 # 性能兜底唯一开关：high = 2 级阴影 + 树/石投影 + glow；low = 单级阴影 + 近裁剪 + 树/石不投影。
 var shadow_quality := "high"
@@ -93,8 +96,8 @@ func attach(s) -> void:
 	for arg in OS.get_cmdline_user_args():
 		if str(arg) == "--shadow-quality=low":
 			shadow_quality = "low"
-	atlas = load("res://scripts/art/pixel_atlas.gd").new()
-	icons = load("res://scripts/art/pixel_icons.gd").new()
+	atlas = PixelAtlas.shared()
+	icons = PixelIcons.shared()
 	rng.seed = 7127
 	_build_audio()
 	_build_world()
@@ -108,25 +111,30 @@ func _team_color(team: int) -> Color:
 	return C_BLUE if team == sim.BLUE else C_RED
 
 
-func _tile_material(tile: String, tint: Color, alpha := 1.0) -> StandardMaterial3D:
+func _tile_material(tile: String, tint: Color, alpha := 1.0,
+		repeat := Vector2.ONE) -> StandardMaterial3D:
 	# 地面 / 兵线 / 河道 / 路缘 / 山丘走受光材质，能接太阳阴影；alpha 特效另用 _alpha_material。
+	# 4.51：按 (tile, tint, alpha, repeat) 缓存共享，不再每段路新建材质。
+	var key := "%s|%s|%.3f|%.2f,%.2f" % [tile, tint.to_html(), alpha, repeat.x, repeat.y]
+	if tile_mats.has(key):
+		return tile_mats[key]
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = atlas.tile_texture(tile)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	m.albedo_color = Color(tint.r, tint.g, tint.b, alpha)
 	m.roughness = 1.0
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.uv1_scale = Vector3(repeat.x, repeat.y, 1.0)
+	m.uv1_offset = Vector3.ZERO
 	if alpha < 1.0:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	tile_mats[key] = m
 	return m
 
 
 func _tiled_material(tile: String, repeat: Vector2) -> StandardMaterial3D:
-	var m := _tile_material(tile, Color.WHITE)
-	m.uv1_scale = Vector3(repeat.x, repeat.y, 1.0)
-	m.uv1_offset = Vector3.ZERO
-	return m
+	return _tile_material(tile, Color.WHITE, 1.0, repeat)
 
 
 func _model(key: String, factory: Callable):
@@ -567,7 +575,7 @@ func _build_units() -> void:
 
 
 func _hero_scale(u) -> float:
-	var design: float = float(HERO_DESIGN_H.get(u.hero_id, 76.0))
+	var design: float = float(HERO_DESIGN_H.get(u.hero_id, 88.0))
 	return float(u.height) / design
 
 
@@ -2841,11 +2849,13 @@ func _spawn_signature(style: String, pos: Vector3, color: Color, radius: float) 
 					Vector3(0, 46, 0), Vector3.ZERO)
 		"taunt_wave":
 			for i in range(2):
-				var torus := TorusMesh.new()
-				torus.inner_radius = 60.0 + 34.0 * float(i)
-				torus.outer_radius = 68.0 + 34.0 * float(i)
-				torus.rings = 32
-				torus.ring_segments = 4
+				var torus := _fx_mesh("sig_taunt_wave_%d" % i, func():
+					var t := TorusMesh.new()
+					t.inner_radius = 60.0 + 34.0 * float(i)
+					t.outer_radius = 68.0 + 34.0 * float(i)
+					t.rings = 32
+					t.ring_segments = 4
+					return t)
 				_add_fx_mesh(torus, _fx_mat(color, 0.5), Vector3(pos.x, 6.0, pos.z),
 					0.8 + 0.3 * float(i), 0.6, 1.6)
 		"taunt_fan":
@@ -2920,11 +2930,13 @@ func _spawn_signature(style: String, pos: Vector3, color: Color, radius: float) 
 					Vector3(-cos(ang) * 30.0, -40, -sin(ang) * 30.0), Vector3.ZERO)
 		"wave_tide":
 			for i in range(2):
-				var torus := TorusMesh.new()
-				torus.inner_radius = 52.0 + 30.0 * float(i)
-				torus.outer_radius = 58.0 + 30.0 * float(i)
-				torus.rings = 32
-				torus.ring_segments = 4
+				var torus := _fx_mesh("sig_wave_tide_%d" % i, func():
+					var t := TorusMesh.new()
+					t.inner_radius = 52.0 + 30.0 * float(i)
+					t.outer_radius = 58.0 + 30.0 * float(i)
+					t.rings = 32
+					t.ring_segments = 4
+					return t)
 				_add_fx_mesh(torus, _fx_mat(color, 0.6), Vector3(pos.x, 6.0, pos.z),
 					0.7 + 0.2 * float(i), 0.6, 1.5)
 		"water_spring":
@@ -3508,11 +3520,13 @@ func _spawn_heart(pos: Vector3, color: Color) -> void:
 
 func _spawn_roar(pos: Vector3, color: Color, radius: float) -> void:
 	for i in range(3):
-		var torus := TorusMesh.new()
-		torus.inner_radius = radius * (0.55 + 0.22 * float(i)) * 0.90
-		torus.outer_radius = radius * (0.55 + 0.22 * float(i))
-		torus.rings = 32
-		torus.ring_segments = 4
+		var torus := _fx_mesh("fx_roar_%d_%d" % [int(radius), i], func():
+			var t := TorusMesh.new()
+			t.inner_radius = radius * (0.55 + 0.22 * float(i)) * 0.90
+			t.outer_radius = radius * (0.55 + 0.22 * float(i))
+			t.rings = 32
+			t.ring_segments = 4
+			return t)
 		_add_fx_mesh(torus, _fx_mat(color, 0.55), Vector3(pos.x, 6.0, pos.z),
 			0.55 + 0.15 * float(i), 0.55, 1.45)
 
@@ -3534,11 +3548,14 @@ func _spawn_debris(pos: Vector3, color: Color, count: int) -> void:
 	var tint := Color(minf(1.0, color.r * 0.7 + 0.3), minf(1.0, color.g * 0.7 + 0.3),
 		minf(1.0, color.b * 0.7 + 0.3), 0.95)
 	var mat := _alpha_material(tint)
+	var cube := _fx_mesh("fx_debris_cube", func():
+		var b := BoxMesh.new()
+		b.size = Vector3.ONE
+		return b)
 	for i in range(count):
 		var node := MeshInstance3D.new()
-		var cube := BoxMesh.new()
 		var sz := rng.randf_range(9.0, 20.0)
-		cube.size = Vector3(sz, sz, sz)
+		node.scale = Vector3(sz, sz, sz)
 		node.mesh = cube
 		node.material_override = mat
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

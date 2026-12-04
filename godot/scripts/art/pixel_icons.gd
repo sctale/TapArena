@@ -1,6 +1,15 @@
 class_name PixelIcons
 extends RefCounted
 
+# 4.51：进程级单例——图标/头像只在首次使用时合成并缓存。
+static var _shared: PixelIcons = null
+
+
+static func shared() -> PixelIcons:
+	if _shared == null:
+		_shared = PixelIcons.new()
+	return _shared
+
 # 16×16 像素图标：用掩膜（mask）拼形状，再自动描 1px 深色边，保证全套图标风格一致。
 # 同时提供 5×7 像素数字，供 HUD 用矩形批绘制，不额外增加绘制调用。
 
@@ -40,10 +49,17 @@ func tex(name: String) -> ImageTexture:
 	return tex("ui_star")
 
 
+# 4.51：已手绘专属 16×16 造型的 15 位；其余英雄用 32×32 头像最近邻降采样补齐。
+const EXCLUSIVE16 := ["tiger", "fox", "rabbit", "bear", "frog", "cat", "panda", "owl",
+	"axolotl", "deer", "turtle", "hedgehog", "redpanda", "wolf", "crane"]
+
+
 func hero_portrait(hero_id: String, fur: Color, cream: Color, dark: Color, accent: Color, with_bg := true) -> ImageTexture:
 	var key := "hero_" + hero_id + ("" if with_bg else "_nobg")
 	if _cache.has(key):
 		return _cache[key]
+	if not hero_id in EXCLUSIVE16:
+		return _portrait16_from32(hero_id, fur, cream, dark, accent, with_bg)
 	var ops: Array = []
 	if with_bg:
 		_portrait_bg(ops, dark)
@@ -283,6 +299,20 @@ func hero_portrait(hero_id: String, fur: Color, cream: Color, dark: Color, accen
 	if with_bg:
 		_add(ops, _rect_mask(1, 1, 1, 14), accent)
 	var t := _compose(ops)
+	_cache[key] = t
+	return t
+
+
+func _portrait16_from32(hero_id: String, fur: Color, cream: Color, dark: Color, accent: Color,
+		with_bg: bool) -> ImageTexture:
+	# 4.51：用 32×32 头像做最近邻 2×2 降采样，结算页/HUD 头像与首页造型一致。
+	var key := "hero32ds_" + hero_id + ("" if with_bg else "_nobg")
+	if _cache.has(key):
+		return _cache[key]
+	var src: Image = HeroPortraits.shared().portrait(hero_id, fur, cream, dark, accent,
+		with_bg).get_image()
+	src.resize(16, 16, Image.INTERPOLATE_NEAREST)
+	var t := ImageTexture.create_from_image(src)
 	_cache[key] = t
 	return t
 

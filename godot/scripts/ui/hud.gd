@@ -17,6 +17,8 @@ var icons = null
 var perf_text := ""
 
 var banners: Array = []
+# 4.51：Label 当前主题色缓存（instance_id -> Color），用于差异写入。
+var _label_colors: Dictionary = {}
 var floats: Array = []
 var redraw_acc := 0.0
 # 技能钮按压/拒绝反馈：按下时间、是否可用、拒绝抖动起点。
@@ -499,7 +501,7 @@ func _mk_label(size: int, color: Color, align := HORIZONTAL_ALIGNMENT_CENTER) ->
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_font_override("font", font)
 	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
+	_set_color(l, color)
 	l.add_theme_color_override("font_shadow_color", Color(0.05, 0.04, 0.03, 0.8))
 	l.add_theme_constant_override("shadow_offset_x", 2)
 	l.add_theme_constant_override("shadow_offset_y", 2)
@@ -560,9 +562,21 @@ func _set_label(l: Label, text: String) -> void:
 
 
 func _place(l: Label, r: Rect2, visible := true) -> void:
-	l.visible = visible
-	l.position = r.position
-	l.size = r.size
+	# 4.51：只在值变化时写，避免每帧 63+ 个 Label 反复触发布局与重绘。
+	if l.visible != visible:
+		l.visible = visible
+	if l.position != r.position:
+		l.position = r.position
+	if l.size != r.size:
+		l.size = r.size
+
+
+func _set_color(l: Label, c: Color) -> void:
+	# 4.51：主题色差异写入——相同颜色不重复覆盖。
+	var id := l.get_instance_id()
+	if _label_colors.get(id, Color(0, 0, 0, 0)) != c:
+		_label_colors[id] = c
+		l.add_theme_color_override("font_color", c)
 
 
 func _on_banner(text: String, duration: float) -> void:
@@ -665,7 +679,7 @@ func _update_labels() -> void:
 		var nr := Rect2(r.position.x, r.end.y + 2.0, r.size.x, h * 0.030)
 		_place(l, nr, true)
 		var nm := str(s.get("name", "技能"))
-		l.add_theme_color_override("font_color", Color(1, 0.97, 0.88, 0.55) if locked else CREAM)
+		_set_color(l, Color(1, 0.97, 0.88, 0.55) if locked else CREAM)
 		_set_label(l, nm)
 
 	# 其他英雄名字
@@ -697,7 +711,7 @@ func _update_labels() -> void:
 				break
 		placed.append(nr)
 		_place(l, nr, true)
-		l.add_theme_color_override("font_color", BLUE if u.team == sim.BLUE else Color("ffb3a6"))
+		_set_color(l, BLUE if u.team == sim.BLUE else Color("ffb3a6"))
 		_set_label(l, str(u.def.get("name", "")))
 
 	# 主播报（暂停和结算时隐藏）
@@ -705,7 +719,7 @@ func _update_labels() -> void:
 		var b: Dictionary = banners[banners.size() - 1]
 		var a: float = clampf(float(b["t"]) * 6.0, 0.0, 1.0)
 		_place(lbl_banner, _banner_rect(_safe(), h), true)
-		lbl_banner.add_theme_color_override("font_color", Color(1, 0.97, 0.88, a))
+		_set_color(lbl_banner, Color(1, 0.97, 0.88, a))
 		_set_label(lbl_banner, str(b["text"]))
 	else:
 		lbl_banner.visible = false
@@ -719,8 +733,7 @@ func _update_labels() -> void:
 		var grow := 1.0 + 0.35 * maxf(0.0, 0.18 - multi_t) / 0.18
 		lbl_multi_kill.visible = true
 		_set_label(lbl_multi_kill, multi_text)
-		lbl_multi_kill.add_theme_color_override("font_color",
-			Color(multi_color.r, multi_color.g, multi_color.b, mk_a))
+		_set_color(lbl_multi_kill, Color(multi_color.r, multi_color.g, multi_color.b, mk_a))
 		_place(lbl_multi_kill, Rect2(mk_safe.position.x, h * 0.315, mk_safe.size.x, h * 0.09))
 		lbl_multi_kill.pivot_offset = Vector2(mk_safe.size.x * 0.5, h * 0.045)
 		lbl_multi_kill.scale = Vector2.ONE * grow * multi_big
@@ -735,10 +748,10 @@ func _update_labels() -> void:
 		var left := maxi(0, ceili(sim.match_cap - sim.clock))
 		if left <= 60:
 			_set_label(lbl_sudden, "结算倒计时 %d:%02d" % [left / 60, left % 60])
-			lbl_sudden.add_theme_color_override("font_color", Color("ff9a7a"))
+			_set_color(lbl_sudden, Color("ff9a7a"))
 		else:
 			_set_label(lbl_sudden, "终极对决 · 水晶全开")
-			lbl_sudden.add_theme_color_override("font_color", Color("ffd76a"))
+			_set_color(lbl_sudden, Color("ffd76a"))
 	else:
 		lbl_sudden.visible = false
 
@@ -781,7 +794,7 @@ func _update_panel_labels() -> void:
 		_set_label(lbl_pause_btn3, "回首页")
 		_place(lbl_pause_sound, sound_rect())
 		_set_label(lbl_pause_sound, "音效：开" if sound_on else "音效：关")
-		lbl_pause_sound.add_theme_color_override("font_color", CREAM if sound_on else Color(1, 1, 1, 0.55))
+		_set_color(lbl_pause_sound, CREAM if sound_on else Color(1, 1, 1, 0.55))
 		_place(lbl_pause_goal, Rect2(p.position.x, p.position.y + p.size.y * 0.66, p.size.x, h * 0.045))
 		_set_label(lbl_pause_goal, "三路推进 → 拆掉两座塔，再点亮水晶" if sim.five_v_five
 			else "往右走 → 拆外塔、拆内塔，再点亮水晶")
@@ -798,15 +811,13 @@ func _update_panel_labels() -> void:
 		# 标题直接写获胜方，一眼可辨；颜色沿用该队主色。平局走中性色。
 		_set_label(lbl_res_title, "⚖ 平局！" if draw else (
 			"★ 蓝队胜利！" if blue_win else "★ 红队胜利！"))
-		lbl_res_title.add_theme_color_override("font_color",
-			CREAM if draw else (Color("9fd6f5") if blue_win else Color("ff9a8a")))
+		_set_color(lbl_res_title, CREAM if draw else (Color("9fd6f5") if blue_win else Color("ff9a8a")))
 		_place(lbl_res_reason, Rect2(p.position.x, p.position.y + p.size.y * 0.088,
 			p.size.x, p.size.y * 0.044))
 		var reason: String = sim.end_reason if not sim.end_reason.is_empty() else "水晶被摧毁"
 		_set_label(lbl_res_reason, ("势均力敌 · %s" % reason) if draw else (
 			("你赢了 · %s" if win else "你输了 · %s") % reason))
-		lbl_res_reason.add_theme_color_override("font_color",
-			Color(0.92, 0.9, 0.82) if draw else (GOLD if win else Color("ffb3a6")))
+		_set_color(lbl_res_reason, Color(0.92, 0.9, 0.82) if draw else (GOLD if win else Color("ffb3a6")))
 		# 4.48 评分构成：时间到结局展示五项原始数据，让"为什么输"看得懂。
 		var bk := ""
 		if reason.begins_with("时间到 · 综合评分"):
@@ -850,8 +861,7 @@ func _update_panel_labels() -> void:
 			var team_win: bool = team == sim.winner
 			var team_name := "蓝队" if team == sim.BLUE else "红队"
 			_set_label(team_l, (team_name + " · 胜利") if team_win else team_name)
-			team_l.add_theme_color_override("font_color",
-				GOLD if team_win else (Color("9fd6f5") if team == sim.BLUE else Color("ffb3a6")))
+			_set_color(team_l, GOLD if team_win else (Color("9fd6f5") if team == sim.BLUE else Color("ffb3a6")))
 			var col_base := 0 if team == sim.BLUE else 4
 			var col_y := c.position.y + _result_team_head_h(c)
 			var col_rect := Rect2(c.position.x + 6.0, col_y, c.size.x - 12.0,
@@ -874,23 +884,22 @@ func _update_panel_labels() -> void:
 					_set_label(l, "—")
 					_set_label(lbl_res_levels[idx], "—")
 					_set_label(lbl_res_kds[idx], "—")
-					l.add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
-					lbl_res_levels[idx].add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
-					lbl_res_kds[idx].add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
+					_set_color(l, Color(1, 1, 1, 0.45))
+					_set_color(lbl_res_levels[idx], Color(1, 1, 1, 0.45))
+					_set_color(lbl_res_kds[idx], Color(1, 1, 1, 0.45))
 					continue
 				var u = list[i]
 				var nm := str(u.def.get("name", "?"))
 				if u == sim.player:
 					_set_label(l, "%s（你）" % nm)
-					l.add_theme_color_override("font_color", GOLD)
+					_set_color(l, GOLD)
 				else:
 					_set_label(l, nm)
-					l.add_theme_color_override("font_color",
-						Color(0.78, 0.90, 1.0) if team == sim.BLUE else Color(1.0, 0.80, 0.74))
+					_set_color(l, Color(0.78, 0.90, 1.0) if team == sim.BLUE else Color(1.0, 0.80, 0.74))
 				_set_label(lbl_res_levels[idx], "Lv%d" % u.level)
 				_set_label(lbl_res_kds[idx], "%d / %d" % [u.kills, u.deaths])
-				lbl_res_levels[idx].add_theme_color_override("font_color", CREAM)
-				lbl_res_kds[idx].add_theme_color_override("font_color", CREAM)
+				_set_color(lbl_res_levels[idx], CREAM)
+				_set_color(lbl_res_kds[idx], CREAM)
 
 		_place(lbl_res_hint, Rect2(p.position.x, p.position.y + p.size.y * 0.872,
 			p.size.x, p.size.y * 0.033))
