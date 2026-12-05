@@ -129,6 +129,9 @@ func _process(_delta: float) -> bool:
 			if not bool(main.hud.skill_press_ok[0]):
 				failures.append("技能可用高亮状态没有记录")
 	elif frame == 66:
+		# 4.67：headless 帧速快，触摸用例前清掉开场输入锁（真机上锁只持续 0.35 秒）。
+		if main.input_hub != null:
+			main.input_hub.input_lock_until_ms = 0
 		if main.sim != null and main.sim.clock <= 0.0:
 			failures.append("战斗没有推进时钟")
 		main._toggle_pause()

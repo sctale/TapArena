@@ -14,6 +14,8 @@ var joy_active := false
 var joy_center := Vector2.ZERO
 var joy_knob := Vector2.ZERO
 var joy_finger := -1
+# 4.67：开场输入锁（毫秒时间戳）。
+var input_lock_until_ms := 0
 var joy_radius := 130.0
 
 
@@ -24,6 +26,9 @@ func attach(s, h) -> void:
 	joy_center = hud.joystick_center()
 	joy_knob = joy_center
 	joy_radius = hud.joystick_radius()
+	# 4.67：进战斗最初 0.35 秒忽略触摸——首页「开始冒险」的同一次点击/紧随其后的
+	# 幽灵点按可能落在技能键上，导致开局瞬间误放 1 技能。
+	input_lock_until_ms = Time.get_ticks_msec() + 350
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -38,6 +43,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_touch(event: InputEventScreenTouch) -> void:
+	# 4.67：开场输入锁内一律忽略（pressed/released 都吞掉，避免半途接管手指）。
+	if Time.get_ticks_msec() < input_lock_until_ms:
+		return
 	var pos := event.position
 	if event.pressed:
 		if sim.over:
