@@ -79,6 +79,8 @@ var lbl_cinematic: Label
 var lbl_cinematic_sub: Label
 var lbl_respawn_title: Label
 var lbl_respawn_tip: Label
+# 4.61 死亡观战：main 每帧写入当前跟随的队友名，复活面板提示「正在观看：XX」。
+var spectate_name := ""
 var hero_labels: Dictionary = {}
 
 const PANEL_FILL := Color("2b3531")
@@ -1031,6 +1033,10 @@ func _draw_battle_fg(safe: Rect2) -> void:
 		lbl_respawn_tip.visible = true
 		_place(lbl_respawn_tip, Rect2(rb.position.x, rb.end.y + h * 0.008,
 			rb.size.x, h * 0.034))
+		var tip := "秒后回到战场"
+		if spectate_name != "":
+			tip = "正在观看：" + spectate_name + " · 秒后回到战场"
+		_set_label(lbl_respawn_tip, tip)
 		_draw_respawn_panel(safe, h, p)
 
 

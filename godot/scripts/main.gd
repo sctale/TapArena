@@ -40,6 +40,8 @@ var sim_us_total := 0
 var sim_frames := 0
 var sim_acc := 0.0
 var camera_follow := true
+# 4.61 死亡观战：当前镜头跟随的队友 uid（-1 = 未观战）。
+var spectate_uid := -1
 var auto_run := false
 var walk_debug := Vector2.ZERO
 var dash_auto := false
@@ -471,7 +473,21 @@ func _process(delta: float) -> void:
 		sim_us_total += Time.get_ticks_usec() - t0
 		sim_frames += steps
 		if sim.player != null and camera_follow:
-			var rp: Vector2 = sim.render_pos(sim.player)
+			# 4.61 死亡观战：玩家倒下后镜头切到最近的存活队友，机位与视角参数和玩家一致。
+			var cam_unit = sim.player
+			if sim.player.is_alive():
+				spectate_uid = -1
+				if hud != null:
+					hud.spectate_name = ""
+			else:
+				var st = _spectate_target()
+				if st != null:
+					cam_unit = st
+					if hud != null:
+						hud.spectate_name = str(st.display_name)
+				elif hud != null:
+					hud.spectate_name = ""
+			var rp: Vector2 = sim.render_pos(cam_unit)
 			cam.set_target(Vector3(rp.x, 0, rp.y))
 
 	if hitstop_until_ms > 0 and Time.get_ticks_msec() >= hitstop_until_ms:
@@ -487,6 +503,29 @@ func _process(delta: float) -> void:
 			cinematic = false
 			if hud != null:
 				hud.finish_cinematic()
+
+
+func _spectate_target():
+	# 4.61 死亡观战目标：优先保持当前观战对象，死了/失效就换离玩家倒下点最近的存活队友；
+	# 全队倒下时返回 null（镜头停在原处）。只选同队英雄，不与敌方观战混淆。
+	if sim == null or sim.player == null:
+		return null
+	var alive: Array = []
+	for h in sim.heroes:
+		if h != sim.player and h.team == sim.player.team and h.is_alive():
+			alive.append(h)
+	if alive.is_empty():
+		return null
+	for h in alive:
+		if h.uid == spectate_uid:
+			return h
+	var from: Vector2 = sim.player.pos
+	var best = alive[0]
+	for h in alive:
+		if h.pos.distance_to(from) < best.pos.distance_to(from):
+			best = h
+	spectate_uid = best.uid
+	return best
 
 
 func _on_hitstop(seconds: float) -> void:
