@@ -511,35 +511,12 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 		make_potion(BLUE, Vector2(float(pb[0]), float(pb[1])), towers_blue[0])
 		make_potion(RED, Vector2(float(pr[0]), float(pr[1])), towers_red[0])
 
-	var allies: Array = []
-	var red_jungler := ""
-	if five_v_five:
-		# 保证双方各有一名打野（狼优先、刺猬替补），再按角色桶随机补位。
-		if not (player_hero == "wolf" or player_hero == "hedgehog"):
-			var jg0: String = take_jungler(others)
-			if jg0 != "":
-				allies.append(jg0)
-		red_jungler = take_jungler(others)
-		var rest_allies: Array = pick_allies_5v5(others, team_size - 1 - allies.size())
-		for a in rest_allies:
-			allies.append(a)
-	else:
-		# 4.48：3v3 蓝方队友不再锁老英雄偏好池——与红方同池随机，消除阵营强度差。
-		for i in range(team_size - 1):
-			var pick := rng.randi_range(0, others.size() - 1)
-			allies.append(others[pick])
-			others.remove_at(pick)
-
+	# 4.56 职业唯一阵容（参考王者荣耀）：玩家职业不进队友池，同队职业互不重复，
+	# 队友按「缺前排补前排、缺输出补输出」的优先级补位；红方同一规则生成。
+	var allies: Array = _pick_distinct_roles(others, team_size - 1,
+		[_role_of(player_hero)], _prefer_allies(team_size, player_hero))
 	var blue_ids: Array = [player_hero] + allies
-	var red_ids: Array = others
-	if five_v_five:
-		var red_team: Array = []
-		if red_jungler != "":
-			red_team.append(red_jungler)
-		var rest_red: Array = pick_allies_5v5(others, team_size - red_team.size())
-		for r in rest_red:
-			red_team.append(r)
-		red_ids = red_team
+	var red_ids: Array = _pick_distinct_roles(others, team_size, [], _prefer_red(team_size))
 	var lanes_5 := [1, 0, 2, 1, 0]
 	if five_v_five:
 		var blue_lanes: Array = assign_lanes_5v5(blue_ids, true)
@@ -595,22 +572,8 @@ func load_data() -> void:
 	rules = parsed_rules
 
 
-func take_preferred(pool: Array, prefs: Array) -> String:
-	for p in prefs:
-		if pool.has(p):
-			pool.erase(p)
-			return p
-	var fallback: String = pool[0]
-	pool.remove_at(0)
-	return fallback
-
-
-func take_jungler(pool: Array) -> String:
-	for cand in ["wolf", "hedgehog"]:
-		if pool.has(cand):
-			pool.erase(cand)
-			return cand
-	return ""
+func _role_of(id: String) -> String:
+	return str(defs_by_id.get(id, {}).get("role", ""))
 
 
 func _shuffle_pool(arr: Array) -> void:
@@ -621,56 +584,100 @@ func _shuffle_pool(arr: Array) -> void:
 		arr[j] = tmp
 
 
-func _take_bucket(pool: Array, bucket: Array, picked: Array, count: int) -> void:
-	_shuffle_pool(bucket)
-	for id in bucket:
-		if picked.size() >= count:
-			return
-		if pool.has(id):
-			pool.erase(id)
-			picked.append(id)
-			return
+func _prefer_allies(size: int, player_hero: String) -> Array:
+	# 队友职业优先级（4.56）：3v3 差什么补什么；5v5 队伍 5 职业互不重复，
+	# 这里决定 6 选 5 时舍掉哪个职业。
+	var role := _role_of(player_hero)
+	if size >= 5:
+		match role:
+			"坦克":
+				return ["战士", "刺客", "射手", "法师"]
+			"战士":
+				return ["坦克", "射手", "法师", "辅助"]
+			"刺客":
+				return ["坦克", "射手", "法师", "辅助"]
+			"射手":
+				return ["坦克", "战士", "法师", "辅助"]
+			"法师":
+				return ["坦克", "战士", "射手", "辅助"]
+			_:
+				return ["坦克", "战士", "射手", "法师"]
+	match role:
+		"坦克", "战士":
+			return ["射手", "辅助"]
+		"射手":
+			return ["坦克", "辅助"]
+		"辅助":
+			return ["坦克", "射手"]
+		_:
+			return ["坦克", "战士"]
 
 
-func pick_allies_5v5(pool: Array, count: int) -> Array:
-	# 角色桶随机组队：1 前排 + 1 辅助优先，其余随机，避免每局阵容雷同。
-	var front: Array = []
-	var support: Array = []
-	var rest: Array = []
-	for id in pool:
-		var role := str(defs_by_id.get(id, {}).get("role", ""))
-		if role == "坦克" or role == "战士":
-			front.append(id)
-		elif role == "辅助":
-			support.append(id)
-		else:
-			rest.append(id)
+func _prefer_red(size: int) -> Array:
+	# 红方模板（与玩家无关）：前排 + 输出 + 功能，职业同样互不重复。
+	if size >= 5:
+		return ["坦克", "战士", "射手", "法师", "辅助"]
+	return ["坦克", "射手"]
+
+
+func _pick_distinct_roles(pool: Array, count: int, banned_roles: Array, prefer: Array) -> Array:
+	# 4.56：按职业去重组队——banned 职业（玩家职业）不进队友池，同队职业互不重复。
+	# prefer 里的职业优先按序取，其余职业随机补，最后按池顺序兜底（正常用不到）。
 	var picked: Array = []
-	_take_bucket(pool, front, picked, count)
-	_take_bucket(pool, support, picked, count)
-	_shuffle_pool(rest)
-	for id in rest:
+	var used: Array = banned_roles.duplicate()
+	for r in prefer:
 		if picked.size() >= count:
 			break
-		if pool.has(id):
-			pool.erase(id)
-			picked.append(id)
+		if used.has(r):
+			continue
+		var cands: Array = []
+		for id in pool:
+			if _role_of(str(id)) == r:
+				cands.append(str(id))
+		if cands.is_empty():
+			continue
+		var pick := str(cands[rng.randi_range(0, cands.size() - 1)])
+		pool.erase(pick)
+		picked.append(pick)
+		used.append(r)
+	var roles_left: Array = []
+	for r in ["坦克", "战士", "刺客", "射手", "法师", "辅助"]:
+		if not used.has(r):
+			roles_left.append(r)
+	_shuffle_pool(roles_left)
+	for r in roles_left:
+		if picked.size() >= count:
+			break
+		var cands2: Array = []
+		for id2 in pool:
+			if _role_of(str(id2)) == r:
+				cands2.append(str(id2))
+		if cands2.is_empty():
+			continue
+		var pick2 := str(cands2[rng.randi_range(0, cands2.size() - 1)])
+		pool.erase(pick2)
+		picked.append(pick2)
+		used.append(r)
 	while picked.size() < count and not pool.is_empty():
-		var extra: String = str(pool[0])
+		var extra := str(pool[0])
 		pool.remove_at(0)
 		picked.append(extra)
 	return picked
 
 
 func assign_lanes_5v5(ids: Array, protect_player: bool) -> Array:
-	# 打野位 -2；前排上路、输出下路、其余中路；玩家固定在中间路（除非玩家就是打野）。
+	# 打野位 -2：4.56 起职业唯一阵容后按「刺客 → 战士 → 坦克」兜底，保证每队恰好
+	# 一名打野；前排上路、输出下路、其余中路；玩家固定在中间路（除非玩家就是打野）。
 	var lanes: Array = []
 	for i in range(ids.size()):
 		lanes.append(1)
 	var jungler := -1
-	for i in range(ids.size()):
-		if str(defs_by_id.get(str(ids[i]), {}).get("role", "")) == "刺客":
-			jungler = i
+	for want in ["刺客", "战士", "坦克"]:
+		for i in range(ids.size()):
+			if str(defs_by_id.get(str(ids[i]), {}).get("role", "")) == want:
+				jungler = i
+				break
+		if jungler >= 0:
 			break
 	if jungler >= 0:
 		lanes[jungler] = -2

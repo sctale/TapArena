@@ -1713,6 +1713,54 @@ func _fix_checks() -> Array:
 		issues.append("刺刺二技能不是尖刺伏击")
 	issues += _targeting_checks()
 	issues += _role_skill_checks()
+	issues += _composition_checks()
+	return issues
+
+
+func _composition_checks() -> Array:
+	# 4.56 职业唯一阵容（参考王者荣耀）：玩家职业不进队友池、同队职业互不重复、
+	# 英雄不重复、5v5 双方各恰好一名打野（刺客→战士→坦克兜底）。
+	var issues: Array = []
+	var all_ids := ["tiger", "fox", "rabbit", "bear", "frog", "cat", "panda", "owl", "axolotl",
+		"deer", "turtle", "hedgehog", "redpanda", "wolf", "crane",
+		"monkey", "elephant", "penguin", "sheep", "bat",
+		"croc", "giraffe", "raccoon", "koala", "peacock",
+		"qilin", "azure_dragon", "white_tiger", "vermilion_bird", "black_tortoise",
+		"bee", "squirrel", "chameleon", "firefly", "rhino"]
+	for mode5 in [false, true]:
+		var want := 5 if mode5 else 3
+		var tag := "5v5" if mode5 else "3v3"
+		for id in all_ids:
+			var sim = BattleSimScript.new()
+			sim.setup(str(id), 0, 9910, mode5)
+			var mine := str(sim.defs_by_id.get(str(id), {}).get("role", ""))
+			var blue_roles: Dictionary = {}
+			var red_roles: Dictionary = {}
+			var seen: Dictionary = {}
+			var jg_b := 0
+			var jg_r := 0
+			for h in sim.heroes:
+				if seen.has(h.hero_id):
+					issues.append("%s %s 英雄重复 %s" % [tag, id, h.hero_id])
+				seen[h.hero_id] = true
+				var r := str(h.def.get("role", ""))
+				if h.team == BattleSimScript.BLUE:
+					blue_roles[r] = true
+					if h.hero_id != str(id) and r == mine:
+						issues.append("%s %s 同队还有同职业 %s" % [tag, id, h.hero_id])
+				else:
+					red_roles[r] = true
+				if h.is_jungler:
+					if h.team == BattleSimScript.BLUE:
+						jg_b += 1
+					else:
+						jg_r += 1
+			if blue_roles.size() != want:
+				issues.append("%s %s 蓝方职业未全不重复（%d/%d 种）" % [tag, id, blue_roles.size(), want])
+			if red_roles.size() != want:
+				issues.append("%s %s 红方职业未全不重复（%d/%d 种）" % [tag, id, red_roles.size(), want])
+			if mode5 and (jg_b != 1 or jg_r != 1):
+				issues.append("%s %s 打野位不对 蓝 %d 红 %d" % [tag, id, jg_b, jg_r])
 	return issues
 
 
