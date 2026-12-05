@@ -1051,7 +1051,7 @@ func _sync_units(delta: float) -> void:
 		if u == null:
 			item["root"].visible = false
 			continue
-		# 4.69「被击败坐地上」：保持人形可见 1 秒（与死亡停留镜头同步）——
+		# 4.69/4.70「被击败坐地上」：保持人形可见 2 秒（与死亡停留镜头同步）——
 		# 瘫坐 + 垂头 + 头顶三颗小星绕圈；之后隐藏，复活恢复。
 		if hero_alive:
 			if bool(item.get("downed", false)):
@@ -1062,7 +1062,8 @@ func _sync_units(delta: float) -> void:
 		else:
 			if not bool(item.get("downed", false)):
 				item["downed"] = true
-				item["downed_t"] = 1.0
+				# 4.70：坐地冒星星维持 2 秒（1 秒太短，刚坐下就消失）。
+				item["downed_t"] = 2.0
 				var st1: Node3D = item.get("death_stars")
 				if st1 == null:
 					st1 = _make_death_stars()

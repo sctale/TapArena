@@ -488,9 +488,9 @@ func _process(delta: float) -> void:
 					hud.spectate_name = ""
 			else:
 				if was_alive:
-					# 4.68：刚倒下——镜头先在死亡点停留 1 秒，展示被击败的瞬间与周围战况。
+					# 4.68/4.70：刚倒下——镜头在死亡点停留 2 秒，与坐地冒星星的表现时长对齐。
 					was_alive = false
-					death_hold_until_ms = Time.get_ticks_msec() + 1000
+					death_hold_until_ms = Time.get_ticks_msec() + 2000
 				if Time.get_ticks_msec() < death_hold_until_ms:
 					if hud != null:
 						hud.spectate_name = ""
