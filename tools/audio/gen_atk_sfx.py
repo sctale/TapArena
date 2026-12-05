@@ -154,7 +154,7 @@ RECIPES = {
     "vermilion_bird": ("fire", {}),
     "black_tortoise": ("thud", dict(f0=64.0)),
     # 4.52 新英雄：蜂针高频刺击 / 弹弓木响 / 舌头细刺 / 萤光铃弹 / 犀牛重踏。
-    "hummingbird": ("stab", dict(dur=0.14)),
+    "bee": ("stab", dict(dur=0.14)),
     "squirrel": ("bow", dict(f0=420.0)),
     "chameleon": ("stab", dict(dur=0.20)),
     "firefly": ("magic", dict(base=1300.0)),

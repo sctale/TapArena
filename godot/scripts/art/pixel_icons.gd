@@ -347,6 +347,8 @@ func _build_common() -> void:
 	_cache["skill_trap"] = _make_trap()
 	_cache["skill_beam"] = _make_beam()
 	_cache["skill_heal_zone"] = _make_heal_zone()
+	# 4.54：蜂群风暴——V 字蜂队向前推。
+	_cache["skill_swarm"] = _make_swarm()
 	# 界面图标
 	_cache["ui_heart"] = _make_heart()
 	_cache["ui_sword"] = _make_sword()
@@ -567,6 +569,20 @@ func _make_beam() -> ImageTexture:
 	_add(ops, _rect_mask(1, 2, 2, 2), ICE)
 	_add(ops, _rect_mask(13, 12, 2, 2), ICE)
 	_add(ops, _rect_mask(7, 1, 2, 2), ICE)
+	return _compose(ops)
+
+
+func _make_swarm() -> ImageTexture:
+	# 万蜂风暴：V 字蜂队（黄身黑纹小点）向前推进 + 三道风线。
+	var ops: Array = []
+	var bee := Color("f2c14e")
+	var body := Color("3a2a18")
+	for p in [Vector2(8, 3), Vector2(4, 8), Vector2(12, 8), Vector2(2, 12), Vector2(14, 12)]:
+		_add(ops, _rect_mask(int(p.x) - 1, int(p.y) - 1, 3, 2), bee)
+		_add(ops, _rect_mask(int(p.x) - 1, int(p.y) + 1, 3, 1), body)
+	_add(ops, _rect_mask(6, 0, 4, 1), Color("fff6dc"))
+	_add(ops, _rect_mask(2, 5, 1, 1), Color("fff6dc"))
+	_add(ops, _rect_mask(13, 5, 1, 1), Color("fff6dc"))
 	return _compose(ops)
 
 
@@ -810,7 +826,7 @@ func ult_icon(hero_id: String) -> ImageTexture:
 				Vector2(8, 15), Vector2(2, 11), Vector2(2, 5)]), Color("46556B"))
 			_add(ops, _poly_mask([Vector2(8, 5), Vector2(11, 6.5), Vector2(11, 9.5),
 				Vector2(8, 11), Vector2(5, 9.5), Vector2(5, 6.5)]), YELLOW)
-		"hummingbird":
+		"bee":
 			# 万蜂风暴：中央蜂巢 + 四周蜂点。
 			_add(ops, _poly_mask([Vector2(8, 2), Vector2(12, 5), Vector2(12, 10),
 				Vector2(8, 13), Vector2(4, 10), Vector2(4, 5)]), Color("b8862a"))

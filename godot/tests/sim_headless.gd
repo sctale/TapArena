@@ -1785,6 +1785,38 @@ func _role_skill_checks() -> Array:
 	s5.try_cast(p5, 1)
 	if p5.shield <= 0.0:
 		issues.append("阿翎开屏没有护盾")
+	# 万蜂风暴（4.54）：蜂群列队前推，路径敌人吃初次伤害并中毒跳伤，超程后消散。
+	var s6 = BattleSimScript.new()
+	s6.setup("bee", 0, 9405)
+	var p6 = s6.player
+	p6.level = 2
+	var e6 = s6.heroes[3]
+	e6.pos = p6.pos + Vector2(180, 0)
+	e6.prev_pos = e6.pos
+	e6.invuln_t = 0.0
+	e6.stun_t = 12.0
+	s6.player_move = Vector2.RIGHT
+	p6.move_dir = Vector2.RIGHT
+	s6.try_cast(p6, 2)
+	if s6.swarms.size() != 1:
+		issues.append("万蜂风暴没有生成蜂群")
+	else:
+		var hp0: float = e6.hp
+		for k in range(46):
+			s6.step(DT)
+		if e6.hp >= hp0:
+			issues.append("蜂群没有造成初次伤害")
+		if e6.poison_t <= 0.0:
+			issues.append("蜂群没有挂毒")
+		var hp1: float = e6.hp
+		for k in range(40):
+			s6.step(DT)
+		if e6.hp >= hp1:
+			issues.append("蜂毒没有持续跳伤")
+		for k in range(220):
+			s6.step(DT)
+		if s6.swarms.size() != 0:
+			issues.append("蜂群超程后没有消散")
 	return issues
 
 
@@ -2015,7 +2047,7 @@ func _roster_checks() -> Array:
 		"monkey", "elephant", "penguin", "sheep", "bat",
 		"croc", "giraffe", "raccoon", "koala", "peacock",
 		"qilin", "azure_dragon", "white_tiger", "vermilion_bird", "black_tortoise",
-		"hummingbird", "squirrel", "chameleon", "firefly", "rhino"]
+		"bee", "squirrel", "chameleon", "firefly", "rhino"]
 	for id in ids:
 		var sim = BattleSimScript.new()
 		sim.setup(id, 0, 660)

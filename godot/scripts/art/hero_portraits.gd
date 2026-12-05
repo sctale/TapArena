@@ -66,6 +66,7 @@ func _bust(ops: Array, id: String, fur: Color, cream: Color, dark: Color, accent
 		"peacock": Color("B08AE8"), "qilin": Color("F2C14E"),
 		"azure_dragon": Color("F2C14E"), "white_tiger": Color("F2C14E"),
 		"vermilion_bird": Color("F2C14E"), "black_tortoise": Color("F2C14E"),
+		"bee": Color("E8802E"),
 	}.get(id, accent)
 	_add(ops, _rect(8, 24, 16, 3), scarf)
 	_add(ops, _rect(13, 26, 6, 2), _lighter(scarf, 0.10))
@@ -488,13 +489,20 @@ func _bust(ops: Array, id: String, fur: Color, cream: Color, dark: Color, accent
 			_add(ops, _rect(7, 24, 18, 3), dark)
 			_add(ops, _rect(10, 21, 12, 3), accent)
 			_add(ops, _rect(14, 20, 4, 2), cream)
-		"hummingbird":
-			# 蜂蜂：长喙 + 红喉 + 冠羽 + 侧翅。
-			_add(ops, _rect(15, 16, 2, 7), Color("e8c060"))
-			_add(ops, _rect(12, 19, 8, 3), accent)
-			_add(ops, _rect(14, 1, 4, 4), accent)
-			_add(ops, _rect(4, 12, 3, 8), Color("bfe8a8"))
-			_add(ops, _rect(25, 12, 3, 8), Color("bfe8a8"))
+		"bee":
+			# 蜂蜂：蜜蜂。大复眼 + 触角 + 黄黑条纹服 + 白翅 + 尾针点。
+			_add(ops, _rect(11, 8, 5, 6), Color("20180f"))
+			_add(ops, _rect(17, 8, 5, 6), Color("20180f"))
+			_add(ops, _rect(12, 9, 2, 2), Color.WHITE)
+			_add(ops, _rect(18, 9, 2, 2), Color.WHITE)
+			_add(ops, _rect(12, 0, 1, 5), dark)
+			_add(ops, _rect(19, 0, 1, 5), dark)
+			_add(ops, _disc(12, 1, 1.2), dark)
+			_add(ops, _disc(19, 1, 1.2), dark)
+			_add(ops, _rect(5, 21, 22, 2), dark)
+			_add(ops, _rect(5, 24, 22, 2), dark)
+			_add(ops, _rect(3, 14, 2, 7), Color("fff6dc"))
+			_add(ops, _rect(27, 14, 2, 7), Color("fff6dc"))
 		"squirrel":
 			# 松松：大蓬尾（右侧）+ 腮帮 + 门牙 + 耳尖毛。
 			_add(ops, _disc(26, 8, 4.2), fur)

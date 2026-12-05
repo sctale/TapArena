@@ -16,7 +16,7 @@ const HERO_DESIGN_H := {
 	"croc": 88.0, "giraffe": 118.0, "raccoon": 88.0, "koala": 88.0, "peacock": 88.0,
 	"monkey": 88.0, "elephant": 88.0, "penguin": 88.0, "sheep": 88.0, "bat": 88.0,
 	"qilin": 89.0, "azure_dragon": 89.0, "white_tiger": 88.0,
-	"hummingbird": 88.0, "squirrel": 88.0, "chameleon": 88.0, "firefly": 88.0, "rhino": 90.0,
+	"bee": 88.0, "squirrel": 88.0, "chameleon": 88.0, "firefly": 88.0, "rhino": 90.0,
 	"vermilion_bird": 90.0, "black_tortoise": 88.0,
 }
 
@@ -47,6 +47,8 @@ var debris_items: Array = []
 var sprout_items: Array = []
 var shot_mats: Dictionary = {}
 var shot_meshes: Dictionary = {}
+# 4.54 万蜂风暴：蜂群实体节点（与 sim.swarms 顺序对齐，整队网格跟随推进）。
+var swarm_nodes: Array = []
 var alpha_mats: Dictionary = {}
 var fx_mesh_cache: Dictionary = {}
 # 4.51：模型/材质缓存提升为进程级——二次进战斗不再重建图集、网格与调色板纹理。
@@ -618,7 +620,7 @@ func cast_action_for(hero_id: String, index: int, kind: String) -> String:
 				return "twirl"
 			"black_tortoise":
 				return "slam"
-			"hummingbird", "firefly":
+			"firefly":
 				return "twirl"
 			"squirrel":
 				return "slam"
@@ -890,6 +892,7 @@ func _process(delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	_sync_units(delta)
 	_sync_shots(delta)
+	_sync_swarms()
 	_sync_zones()
 	_step_fx(delta)
 	_step_debris(delta)
@@ -1534,6 +1537,32 @@ func _shot_mesh(style: String) -> Mesh:
 			mesh = b
 	shot_meshes[style] = mesh
 	return mesh
+
+
+func _sync_swarms() -> void:
+	# 4.54 万蜂风暴：sim.swarms 按序增加/消散，节点按索引对齐建删；整队网格 + 轻微起伏。
+	var live: int = sim.swarms.size() if sim != null else 0
+	while swarm_nodes.size() > live:
+		var old: Node3D = swarm_nodes.pop_back()
+		old.queue_free()
+	var swarm_mesh: ArrayMesh = _model("swarm_bees", func(): return BlockModels.swarm_bees(atlas))
+	while swarm_nodes.size() < live:
+		var n := Node3D.new()
+		var mi := MeshInstance3D.new()
+		mi.mesh = swarm_mesh
+		mi.material_override = _mesh_material(swarm_mesh)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+		add_child(n)
+		swarm_nodes.append(n)
+	var t := float(Time.get_ticks_msec()) * 0.001
+	for i in range(live):
+		var sw: Dictionary = sim.swarms[i]
+		var at: Vector2 = sw["pos"]
+		var dir: Vector2 = sw["dir"]
+		var nd: Node3D = swarm_nodes[i]
+		nd.position = Vector3(at.x, 4.0 + sin(t * 9.0 + float(i) * 1.7) * 2.0, at.y)
+		nd.rotation.y = atan2(dir.x, dir.y)
 
 
 func _sync_zones() -> void:
@@ -2983,13 +3012,18 @@ func _spawn_signature(style: String, pos: Vector3, color: Color, radius: float) 
 			_add_fx_mesh(bt, _fx_mat(Color(0.95, 0.8, 0.3), 0.8), Vector3(pos.x, 30.0, pos.z),
 				0.3, 0.6, 1.0, Vector3(0, 8, 60), Vector3.ZERO)
 		"bee_swarm":
+			# 万蜂风暴起手（4.54）：蜂点按 V 字队形从英雄身前鱼贯向前（+z）飞出，
+			# 随后由持续蜂群实体接棒推进，不再是原地炸一圈。
 			var b2 := _box_mesh("sig_bee_swarm", 5, 5, 5)
-			for i in range(14):
-				var ang := TAU * float(i) / 14.0
+			var slots: Array = [Vector2(0, 0), Vector2(14, -10), Vector2(-14, -10),
+				Vector2(26, -22), Vector2(-26, -22), Vector2(8, -18), Vector2(-8, -18)]
+			for i in range(slots.size()):
+				var off: Vector2 = slots[i]
 				_add_fx_mesh(b2, _fx_mat(Color(0.98, 0.85, 0.35), 0.9),
-					c + Vector3(cos(ang) * 14.0, 0, sin(ang) * 14.0), 0.45, 0.55, 0.9,
-					Vector3(cos(ang) * 90.0, 30.0 + float(i % 4) * 8.0, sin(ang) * 90.0),
-					Vector3(6, 8, 6), Vector3(0, ang, 0))
+					c + Vector3(off.x * 0.3, 0, off.y * 0.3 - 10.0), 0.25 + 0.03 * float(i), 0.45, 0.9,
+					Vector3(off.x * 2.2, 18.0, 160.0 + off.y * 1.5),
+					Vector3(3, 5, 3), Vector3(0, float(i), 0))
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 90.0), 0.4)
 		"acorn_shot":
 			var a1 := _box_mesh("sig_acorn", 7, 9, 7)
 			for i in range(6):
@@ -3072,6 +3106,19 @@ func _spawn_signature(style: String, pos: Vector3, color: Color, radius: float) 
 					c + Vector3(cos(ang) * 16.0, 0, sin(ang) * 16.0), 0.45, 0.55, 0.95,
 					Vector3(cos(ang) * 80.0, 34.0 + float(i % 3) * 10.0, sin(ang) * 80.0),
 					Vector3(4, 6, 4), Vector3(0, ang, 0))
+		"poison_tick":
+			# 蜂毒跳伤：两颗黄绿毒泡从身上冒起。
+			var pt := _fx_mesh("sig_poison_tick", func():
+				var sm := SphereMesh.new()
+				sm.radius = 3.0
+				sm.height = 5.0
+				sm.radial_segments = 6
+				sm.rings = 3
+				return sm)
+			for i in range(2):
+				_add_fx_mesh(pt, _fx_mat(Color(0.6, 0.95, 0.35), 0.85),
+					pos + Vector3(-4.0 + 8.0 * float(i), 4.0 + 5.0 * float(i), 0.0), 0.12, 0.38, 0.8,
+					Vector3(0, 26, 0), Vector3.ZERO)
 		"claw_dash":
 			# 猫扑：三道错开的爪痕沿冲刺方向扫过 + 小尘环，和站桩爪系区分开。
 			var m8 := _box_mesh("sig_claw_dash", 38, 5, 7)

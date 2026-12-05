@@ -571,33 +571,34 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(0, 30, -22), Vector3(9, 9, 16), "fur", fur)
 			_b(boxes, Vector3(5, 26, -33), Vector3(7, 7, 12), "flat", cream)
 			_b(boxes, Vector3(9, 24, -41), Vector3(5, 5, 7), "flat", accent)
-		"hummingbird":
-			# 蜂蜂：蜂鸟。超长针喙 + 上扬 V 形快翅（随手臂振翅）+ 红喉围兜 + 扇形尾羽 + 头顶凤头。
+		"bee":
+			# 蜂蜂：蜜蜂。黄黑条纹躯干 + 脖子绒毛领 + 大复眼 + 触角 + 两对薄翅 + 尾针。
 			for sx in [-1, 1]:
-				_b(boxes, Vector3(5.8 * sx, 69, 12.7), Vector3(3.4, 3.4, 2), "flat", dark)
-				# 上扬 V 形快翅：三段阶梯向外上抬，显式 arm 归属让振翅跟随挥臂。
+				# 大复眼：压住基础人形眼；两颗白高光出复眼感
+				_b(boxes, Vector3(2.2 * sx, 63, 12.5), Vector3(9, 10, 3), "flat", Color("20180F"))
+				_b(boxes, Vector3(6.2 * sx, 70.4, 15.7), Vector3(2.2, 2.2, 0.8), "glow", Color.WHITE)
+				_b(boxes, Vector3(3.4 * sx, 65.6, 15.7), Vector3(1.4, 1.4, 0.6), "glow", Color.WHITE)
+				# 触角：细杆 + 圆头端球
+				_b(boxes, Vector3(2.0 * sx, 78, 5), Vector3(1.8, 7, 1.8), "flat", dark)
+				_b(boxes, Vector3(1.4 * sx, 84, 5.2), Vector3(3, 3, 3), "flat", dark)
+				# 两对透明薄翅：上扬 V 形三段 + 下翅（显式 arm，随挥臂振翅）
 				var wing_part := "arm_l" if sx < 0 else "arm_r"
-				_b(boxes, Vector3(9.0 * sx, 59, -3), Vector3(11, 3, 10), "leaves", Color("BFE8A8"), {}, wing_part)
-				_b(boxes, Vector3(17.0 * sx, 62.5, -2), Vector3(9, 2.6, 8), "leaves", Color("DFF5C8"), {}, wing_part)
-				_b(boxes, Vector3(23.5 * sx, 66, -1), Vector3(6, 2.2, 6), "leaves", Color("BFE8A8"), {}, wing_part)
-				# 后掠小翅
-				_b(boxes, Vector3(13.0 * sx, 53, -8), Vector3(8, 2, 7), "leaves", Color("DFF5C8"), {}, wing_part)
-			# 超长针喙：根段粗金 + 中段亮金 + 针尖，从脸前伸出约 22，正面也一眼可辨。
-			_b(boxes, Vector3(0, 59.8, 14.6), Vector3(5, 5, 10), "flat", Color("F2C14E"))
-			_b(boxes, Vector3(0, 60.6, 24.6), Vector3(3.4, 3.4, 8), "flat", Color("F6D98A"))
-			_b(boxes, Vector3(0, 61.2, 32.6), Vector3(2, 2, 5), "flat", Color("E8C060"))
-			_b(boxes, Vector3(0, 61.4, 13.0), Vector3(6, 1.6, 2), "flat", _darker(fur, 0.85))
-			# 红喉大围兜（两层倒三角）
-			_b(boxes, Vector3(0, 43, 10.2), Vector3(12, 9, 1.5), "flat", accent)
-			_b(boxes, Vector3(0, 39.5, 10.2), Vector3(6, 5, 1.5), "flat", accent)
-			# 头顶凤头三根细羽
-			_b(boxes, Vector3(0, 78, 2), Vector3(2, 7, 2), "flat", Color("9CCB78"))
-			for sx in [-1, 1]:
-				_b(boxes, Vector3(2.6 * sx, 77, 3.5), Vector3(1.8, 5, 1.8), "flat", accent)
-			# 扇形尾羽三片（显式 tail）
-			_b(boxes, Vector3(0, 23, -16), Vector3(5, 3, 12), "leaves", Color("9CCB78"), {}, "tail")
-			for sx in [-1, 1]:
-				_b(boxes, Vector3(5.5 * sx, 24, -14), Vector3(4.5, 2.6, 10), "leaves", Color("BFE8A8"), {}, "tail")
+				_b(boxes, Vector3(9.0 * sx, 59, -6), Vector3(10, 2.6, 13), "leaves", Color("FFF6DC"), {}, wing_part)
+				_b(boxes, Vector3(18.0 * sx, 62.5, -4), Vector3(9, 2.2, 9), "leaves", Color("F8EEC8"), {}, wing_part)
+				_b(boxes, Vector3(25.0 * sx, 65, -3), Vector3(5, 1.8, 5), "leaves", Color("FFF6DC"), {}, wing_part)
+				_b(boxes, Vector3(12.0 * sx, 51, -8), Vector3(7, 2, 9), "leaves", Color("F8EEC8"), {}, wing_part)
+			# 腹部黄黑条纹两道（比躯干大 1 圈，环出名副其实的蜜蜂腹）
+			_b(boxes, Vector3(0, 31, 0), Vector3(31, 5, 21), "flat", dark)
+			_b(boxes, Vector3(0, 40, 0), Vector3(31, 5, 21), "flat", dark)
+			# 脖子绒毛领 + 前胸绒毛 + 背部绒毛
+			_b(boxes, Vector3(0, 50, 0), Vector3(26, 5, 20), "flat", cream)
+			_b(boxes, Vector3(0, 45.5, 10.6), Vector3(16, 6, 1.5), "flat", cream)
+			_b(boxes, Vector3(0, 46, -11.4), Vector3(20, 7, 1.2), "flat", cream)
+			# 尾针：三段锥形尾刺 + 金属针尖（显式 tail，走路摆动）
+			_b(boxes, Vector3(0, 23, -19), Vector3(5, 5, 7), "fur", _darker(fur, 0.35), {}, "tail")
+			_b(boxes, Vector3(0, 21, -24), Vector3(3.6, 3.6, 5), "flat", dark, {}, "tail")
+			_b(boxes, Vector3(0, 19.5, -28), Vector3(2.2, 2.2, 4), "flat", Color("D8DCE2"), {}, "tail")
+			_b(boxes, Vector3(0, 20, -26.5), Vector3(1, 1, 2), "glow", Color.WHITE, {}, "tail")
 		"squirrel":
 			# 松松：松鼠。S 形大蓬尾卷到头顶 + 大圆耳 + 大门牙 + 颊囊 + 浅肚皮。
 			for sx in [-1, 1]:
@@ -1152,6 +1153,31 @@ static func _humanoid_base(boxes: Array, fur: Color, cream: Color, dark: Color, 
 			# 腮红：两颊的粉色小块（贴着头皮正面，避开嘴部）
 			_b(boxes, Vector3(10.8 * sx, 62.6, 12.1), Vector3(3.6, 2.2, 0.8), "blush", Color.WHITE)
 		_b(boxes, Vector3(0, 61, 14.75), Vector3(6, 2, 0.6), "flat", dark)
+
+
+static func swarm_bees(atlas: PixelAtlas) -> ArrayMesh:
+	# 4.54 万蜂风暴：V 字队形的一队迷你蜜蜂，合并成一个网格整队飞（1 次 draw call）。
+	var boxes: Array = []
+	var body := Color("F2C14E")
+	var dark := Color("3A2A18")
+	var wing := Color("FFF6DC")
+	var slots := [
+		Vector3(0, 0, 44),
+		Vector3(14, 4, 20), Vector3(-14, 4, 20),
+		Vector3(0, 8, 24),
+		Vector3(27, 0, -8), Vector3(-27, 0, -8),
+		Vector3(13, 6, -4), Vector3(-13, 6, -4),
+		Vector3(0, 2, 0),
+	]
+	for sl in slots:
+		var bp: Vector3 = sl + Vector3(0, 30, 0)
+		_b(boxes, bp, Vector3(5, 3.5, 7), "flat", body)
+		_b(boxes, bp + Vector3(0, 0.6, -1.6), Vector3(5.4, 1.2, 1.6), "flat", dark)
+		_b(boxes, bp + Vector3(0, 0.4, 1.8), Vector3(5.4, 1.2, 1.2), "flat", dark)
+		_b(boxes, bp + Vector3(0, 0.3, 4.0), Vector3(3.4, 3, 3), "flat", dark)
+		_b(boxes, bp + Vector3(2.8, 2.8, -0.5), Vector3(3, 0.6, 4), "flat", wing)
+		_b(boxes, bp + Vector3(-2.8, 2.8, -0.5), Vector3(3, 0.6, 4), "flat", wing)
+	return VoxelModel.mesh(atlas, boxes)
 
 
 static func jungle_monster(atlas: PixelAtlas, kind: String) -> ArrayMesh:

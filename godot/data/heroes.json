@@ -1874,9 +1874,9 @@
       ]
     },
     {
-      "id": "hummingbird",
+      "id": "bee",
       "name": "蜂蜂",
-      "title": "花间小飞侠",
+      "title": "花间小蜜蜂",
       "role": "射手",
       "blurb": "攻速快得看不清，蜂群突袭贴脸蜇人。",
       "model_id": "",
@@ -1888,10 +1888,10 @@
       "radius": 30,
       "height": 70,
       "difficulty": 3,
-      "fur": "#6FBF6A",
-      "dark": "#2F4A2C",
-      "cream": "#F5F8EC",
-      "accent": "#E85C4A",
+      "fur": "#F2C14E",
+      "dark": "#3A2A18",
+      "cream": "#FFF3D6",
+      "accent": "#E8802E",
       "skills": [
         {
           "name": "蜂群突袭",
@@ -1923,15 +1923,18 @@
         },
         {
           "name": "万蜂风暴",
-          "hint": "炸开一圈蜂群，向四周乱蜇",
-          "kind": "radial",
+          "hint": "放出一队蜜蜂列队向前飞，路径上的敌人中毒，每 0.5 秒掉一次血",
+          "kind": "swarm",
           "fx": "bee_swarm",
           "cd": 30,
-          "dmg": 46,
-          "radius": 160,
+          "dmg": 70,
+          "radius": 140,
           "color": "#F2C14E",
-          "count": 12,
-          "speed": 620,
+          "range": 660,
+          "speed": 220,
+          "poison_dmg": 22,
+          "poison_time": 3.0,
+          "poison_gap": 0.5,
           "unlock_at_2": true
         }
       ]

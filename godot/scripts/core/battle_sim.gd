@@ -108,6 +108,12 @@ class Unit:
 	var ambush_t: float = 0.0
 	var ambush_pending: float = 0.0
 	var ambush_mul: float = 1.8
+	# 4.54 蜂群风暴毒伤：被蜂群蜇中后每 poison_gap 秒一跳，持续 poison_t 秒。
+	var poison_t: float = 0.0
+	var poison_tick_t: float = 0.0
+	var poison_gap: float = 0.5
+	var poison_dmg: float = 0.0
+	var poison_src = null
 
 	var atk_anim: float = 0.0
 	var cast_anim: float = 0.0
@@ -215,6 +221,8 @@ var units: Array = []
 var heroes: Array = []
 var minions: Array = []
 var shots: Array = []
+# 4.54 万蜂风暴：向前推进的蜂群实体（pos/dir/hit 等结构见 cast 的 swarm 分支）。
+var swarms: Array = []
 var zones: Array = []
 var potions: Array = []
 var towers_blue: Array = []
@@ -332,6 +340,7 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 	heroes.clear()
 	minions.clear()
 	shots.clear()
+	swarms.clear()
 	zones.clear()
 	potions.clear()
 	towers_blue.clear()
@@ -1665,6 +1674,8 @@ func step(dt: float) -> void:
 		banner.emit("时间到！综合评分判定", 4.0)
 		return
 
+	step_swarms(dt)
+	step_poisons(dt)
 	step_projectiles(dt)
 	step_zones(dt)
 	cleanup_dead()
@@ -2403,6 +2414,8 @@ func step_hero_skills(h, hp_p: float, retreat: bool) -> void:
 				use = low_ally(h, float(s.get("range", 460)), 0.72)
 			"trap":
 				use = nearest_hero(h, float(s.get("range", 460))) != null and rng.randf() < 0.6
+			"swarm":
+				use = nearest_enemy(h, float(s.get("range", 660))) != null and rng.randf() < 0.5
 			"boomerang", "beam", "chain", "blink":
 				var range_kind := float(s.get("range", 420))
 				var kind_foe = nearest_enemy(h, range_kind)
@@ -2939,6 +2952,60 @@ func shoot(src, dir: Vector2, dmg: float, color: Color, speed: float,
 	fx.emit("muzzle", Vector3(p.pos.x, src.height * 0.45, p.pos.y), color, 0.0)
 
 
+func step_swarms(dt: float) -> void:
+	# 4.54 万蜂风暴：蜂群列队向前推进，路径上的敌人吃一次初次伤害并被蜇中毒。
+	var alive: Array = []
+	for sw in swarms:
+		sw["pos"] += sw["dir"] * (float(sw["speed"]) * dt)
+		sw["travelled"] = float(sw["travelled"]) + float(sw["speed"]) * dt
+		var at: Vector2 = sw["pos"]
+		var sweep := float(sw["radius"])
+		var team := int(sw["team"])
+		var hits: Dictionary = sw["hit"]
+		for u in units:
+			if not u.is_alive() or u.team == team:
+				continue
+			if u.kind == TOWER or u.kind == BASE:
+				continue
+			if team == NEUTRAL and (u.kind == RIVER_BOSS or u.kind == JUNGLE):
+				continue
+			if hits.has(u.uid):
+				continue
+			if at.distance_to(u.pos) > sweep + u.radius:
+				continue
+			hits[u.uid] = true
+			hit_with_fx(u, float(sw["dmg"]), sw["src"], 0.0, sw["color"])
+			# 蜇中毒：同一次蜂群对同一个单位只挂一层毒（不叠加）。
+			u.poison_t = float(sw["poison_time"])
+			u.poison_tick_t = float(sw["poison_gap"])
+			u.poison_gap = float(sw["poison_gap"])
+			u.poison_dmg = float(sw["poison_dmg"])
+			u.poison_src = sw["src"]
+			float_text.emit(Vector3(u.pos.x, u.height + 20.0, u.pos.y), "中毒！", Color(0.6, 0.95, 0.35))
+		if float(sw["travelled"]) < float(sw["range"]):
+			alive.append(sw)
+		else:
+			fx.emit("ring", Vector3(at.x, 6.0, at.y), sw["color"], sweep)
+	swarms = alive
+
+
+func step_poisons(dt: float) -> void:
+	# 4.54 毒伤结算：每 poison_gap 秒一跳真实伤害，可被击败，击杀归属施法者。
+	for u in units:
+		if u.poison_t <= 0.0 or not u.is_alive():
+			continue
+		u.poison_t -= dt
+		u.poison_tick_t -= dt
+		if u.poison_tick_t > 0.0:
+			continue
+		u.poison_tick_t = maxf(u.poison_gap, 0.1)
+		deal_damage(u, u.poison_dmg, u.poison_src)
+		u.hurt_anim = maxf(u.hurt_anim, 0.12)
+		fx.emit("poison_tick", Vector3(u.pos.x, u.height * 0.5, u.pos.y), Color(0.6, 0.95, 0.35), 0.0)
+		float_text.emit(Vector3(u.pos.x, u.height + 14.0, u.pos.y), "-" + str(roundi(u.poison_dmg)),
+			Color(0.62, 0.95, 0.38))
+
+
 func step_projectiles(dt: float) -> void:
 	for p in shots:
 		if not p.alive:
@@ -3343,6 +3410,10 @@ func respawn(h) -> void:
 	h.vanish_t = 0.0
 	h.ambush_t = 0.0
 	h.ambush_pending = 0.0
+	h.poison_t = 0.0
+	h.poison_tick_t = 0.0
+	h.poison_dmg = 0.0
+	h.poison_src = null
 	h.buff_dmg_t = 0.0
 	h.guard_t = 0.0
 	h.guard_pct = 0.0
@@ -4172,6 +4243,25 @@ func cast(h, s: Dictionary, index: int) -> void:
 			fx.emit("cast_waterfall", Vector3(hz_pos.x, 18.0, hz_pos.y), color, radius)
 			fx.emit("ring", Vector3(hz_pos.x, 6.0, hz_pos.y), color, radius)
 			float_text.emit(Vector3(h.pos.x, h.height + 24.0, h.pos.y), "再生水域！", color)
+		"swarm":
+			# 万蜂风暴（4.54）：一队蜜蜂有秩序地列队向前飞，路径上的敌人吃初次伤害并中毒。
+			swarms.append({
+				"pos": h.pos + aim_dir * 46.0,
+				"dir": aim_dir,
+				"travelled": 0.0,
+				"range": float(s.get("range", 660.0)),
+				"speed": float(s.get("speed", 220.0)),
+				"radius": radius,
+				"team": h.team,
+				"src": h,
+				"dmg": dmg,
+				"poison_dmg": float(s.get("poison_dmg", 22.0)) * skill_power(h),
+				"poison_time": float(s.get("poison_time", 3.0)),
+				"poison_gap": float(s.get("poison_gap", 0.5)),
+				"color": color,
+				"hit": {},
+			})
+			fx.emit("burst", Vector3(h.pos.x + aim_dir.x * 46.0, 26.0, h.pos.y + aim_dir.y * 46.0), color, 0.0)
 		"multi":
 			var multi_target = aim
 			var center: Vector2 = h.pos + aim_dir * 200.0

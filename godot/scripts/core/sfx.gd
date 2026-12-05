@@ -39,7 +39,7 @@ const HERO_AUDIO := {
 	"vermilion_bird": {"cast0": 720.0, "cast1": 1880.0, "wave": "triangle", "hit0": 640.0, "hit1": 980.0, "noise": 0.14, "shoot": 1320.0},
 	"black_tortoise": {"cast0": 170.0, "cast1": 430.0, "wave": "square", "hit0": 120.0, "hit1": 55.0, "noise": 0.62, "shoot": 0.0},
 	# 4.52 新英雄音色：蜂鸣高频 / 橡果木质 / 变色细颤 / 萤光铃音 / 犀牛低频。
-	"hummingbird": {"cast0": 980.0, "cast1": 2100.0, "wave": "sine", "hit0": 860.0, "hit1": 620.0, "noise": 0.12, "shoot": 1400.0},
+	"bee": {"cast0": 260.0, "cast1": 560.0, "wave": "square", "hit0": 220.0, "hit1": 95.0, "noise": 0.45, "shoot": 640.0},
 	"squirrel": {"cast0": 420.0, "cast1": 760.0, "wave": "triangle", "hit0": 380.0, "hit1": 240.0, "noise": 0.30, "shoot": 700.0},
 	"chameleon": {"cast0": 560.0, "cast1": 1180.0, "wave": "sine", "hit0": 500.0, "hit1": 320.0, "noise": 0.14, "shoot": 980.0},
 	"firefly": {"cast0": 820.0, "cast1": 1760.0, "wave": "sine", "hit0": 760.0, "hit1": 560.0, "noise": 0.08, "shoot": 1120.0},
