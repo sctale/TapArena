@@ -552,8 +552,8 @@ func _make_labels() -> void:
 	lbl_res_home = _mk_label(int(h * 0.028), CREAM)
 	lbl_cinematic = _mk_label(int(h * 0.065), GOLD)
 	lbl_cinematic_sub = _mk_label(int(h * 0.026), Color(1, 0.96, 0.86, 0.85))
-	# 4.63：胶囊内单行提示（圆盘秒数由绘制层画）；tip 标签留作兼容但不再显示。
-	lbl_respawn_title = _mk_label(int(h * 0.017), Color(1.0, 0.92, 0.74, 0.98), HORIZONTAL_ALIGNMENT_LEFT)
+	# 4.65：复活横条整句单行、水平居中（含秒数）；tip 标签留作兼容但不再显示。
+	lbl_respawn_title = _mk_label(int(h * 0.021), Color(1.0, 0.92, 0.74, 0.98))
 	lbl_respawn_title.text = "秒后复活 · 回到战场"
 	lbl_respawn_tip = _mk_label(int(h * 0.014), Color(0.92, 0.95, 0.88, 0.96), HORIZONTAL_ALIGNMENT_LEFT)
 	lbl_respawn_tip.text = "回到战场"
@@ -1028,45 +1028,31 @@ func _draw_battle_fg(safe: Rect2) -> void:
 
 	if p != null and not p.is_alive():
 		var rb := _respawn_box(safe, h)
-		# 4.63：胶囊内单行文字（圆盘秒数由 _draw_respawn_panel 画）。
+		# 4.65：整句在固定横条内水平居中（含秒数），位置不随字数变化。
 		lbl_respawn_title.visible = true
-		_place(lbl_respawn_title, Rect2(rb.position.x + h * 0.054, rb.position.y,
-			rb.size.x - h * 0.058, rb.size.y))
-		var line := "秒后复活 · 回到战场"
+		_place(lbl_respawn_title, Rect2(rb.position.x + 8.0, rb.position.y,
+			rb.size.x - 16.0, rb.size.y))
+		var line := "%d 秒后复活 · 回到战场" % maxi(1, ceili(p.respawn_t))
 		if spectate_name != "":
-			line = "秒后复活 · 正在观看：" + spectate_name
+			line = "%d 秒后复活 · 正在观看：%s" % [maxi(1, ceili(p.respawn_t)), spectate_name]
 		_set_label(lbl_respawn_title, line)
 		lbl_respawn_tip.visible = false
 		_draw_respawn_panel(safe, h, p)
 
 
 func _respawn_box(safe: Rect2, h: float) -> Rect2:
-	# 4.63：复活提示改成比分牌正下方的窄胶囊（宽 0.24w、高 0.046h），圆盘秒数 + 单行文字；
-	# 远离画面中心，与播报条之间留足空档。
+	# 4.65：复活提示是比分牌下方的固定居中横条（宽 0.30w、高 0.058h）——去掉金环圆盘
+	# （两位数秒数放不下），文字整句水平居中，位置不随字数变化。
 	var score := _score_rect(safe, h)
-	var w := minf(safe.size.x * 0.24, h * 0.46)
+	var w := minf(safe.size.x * 0.30, h * 0.64)
 	return Rect2(safe.position.x + (safe.size.x - w) * 0.5,
-		score.end.y + h * 0.014, w, h * 0.046)
+		score.end.y + h * 0.012, w, h * 0.058)
 
 
-func _draw_respawn_panel(safe: Rect2, h: float, p) -> void:
-	# 4.63：胶囊式复活提示——左侧金环圆盘内嵌像素秒数，右侧单行「秒后复活 · 观看：XX」。
+func _draw_respawn_panel(safe: Rect2, h: float, _p) -> void:
+	# 4.65：只画固定横条底（深底金描边），文字全部交给居中 Label。
 	var box := _respawn_box(safe, h)
 	_panel(box, Color(0.07, 0.09, 0.08, 0.92), GOLD, PANEL_DARK)
-	var gold := Color(1.0, 0.86, 0.48, 0.92)
-	# 左侧小金环圆盘 + 秒数
-	var disc_c := Vector2(box.position.x + h * 0.032, box.get_center().y)
-	var disc_r := h * 0.016
-	for i in range(24):
-		var a0 := TAU * float(i) / 24.0
-		var a1 := TAU * float(i + 1) / 24.0
-		_add_seg(disc_c + Vector2(cos(a0), sin(a0)) * disc_r,
-			disc_c + Vector2(cos(a1), sin(a1)) * disc_r, 2.0, gold)
-	# 像素数字的 px 是「单点大小」，5×7 点阵：px = 0.0034h → 数字高约 0.024h，
-	# 正好收进 0.032h 直径的圆盘（4.63 首版误按字高给了 0.018h，数字爆出屏幕）。
-	_digit_center("%d" % maxi(1, ceili(p.respawn_t)),
-		Rect2(disc_c - Vector2(disc_r, disc_r), Vector2(disc_r, disc_r) * 2.0),
-		h * 0.0034, Color.WHITE)
 
 
 func _plate_rect(safe: Rect2, h: float) -> Rect2:
