@@ -2178,7 +2178,9 @@ func _new_hero_matches() -> Array:
 		if not sim.over:
 			issues.append(id + " 对局没有结束")
 			continue
-		if sim.winner != BattleSimScript.BLUE and sim.winner != BattleSimScript.RED:
+		# 4.46 综合评分平局（winner=-1）是合法结局；只有其他非法值才算失败。
+		if sim.winner != -1 and sim.winner != BattleSimScript.BLUE \
+				and sim.winner != BattleSimScript.RED:
 			issues.append(id + " 胜者无效")
 		if sim.player == null or sim.player.level2_time <= 0.0:
 			issues.append(id + " 没有解锁大招")

@@ -503,29 +503,44 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(0, 44, 10.2), Vector3(8, 10, 1), "flat", cream)
 			_b(boxes, Vector3(0, 30, -13), Vector3(8, 10, 8), "fur", cream)
 		"qilin":
-			# 4.55 重设计：金麒麟（金毛）vs 青龙（青绿龙君）——翠玉分叉鹿角 + 额心玉 +
-			# 祥云披肩 + 玉鳞 + 金靴 + 云尾，四不像瑞兽轮廓与青龙彻底分开。
+			# 4.57 精细化：金麒麟神兽——三段分叉玉角 + 角根玉环 + 额心玉 + 金眉金鼻 +
+			# 祥云披肩带云绦 + 背脊金鳞浪/侧腹玉鳞 + 金蹄白尖 + 四团云尾。
 			for sx in [-1, 1]:
-				# 翠玉分叉鹿角：主枝向上、两叉向外，角尖亮玉
+				# 翠玉鹿角：角根玉环 + 主枝 + 前叉 + 后叉 + 侧小枝，玉色由深到亮
+				_b(boxes, Vector3(7.0 * sx, 76.5, 0), Vector3(5.5, 2.2, 5.5), "flat", _darker(accent, 0.7))
 				_b(boxes, Vector3(8.0 * sx, 78, 0), Vector3(3.6, 11, 3.6), "flat", _darker(accent, 0.85))
 				_b(boxes, Vector3(5.2 * sx, 84, 0), Vector3(7, 3.2, 3), "flat", accent)
 				_b(boxes, Vector3(3.4 * sx, 88, 0), Vector3(2.6, 4, 2.6), "flat", _lighter(accent, 0.12))
 				_b(boxes, Vector3(11.0 * sx, 85, 0), Vector3(6, 2.8, 3), "flat", accent)
-				# 祥云披肩（颈后三团云鬃，青龙是龙须+背鳍，轮廓分开）
+				_b(boxes, Vector3(12.8 * sx, 88.5, 0.5), Vector3(2, 3, 2), "flat", _lighter(accent, 0.2))
+				# 金色眉骨（盖住眼高光，神兽威严）
+				_b(boxes, Vector3(4.2 * sx, 70.6, 12.7), Vector3(5.5, 2.2, 3), "flat", _darker(dark, 0.9))
+				# 祥云披肩侧团 + 云绦飘带
 				_b(boxes, Vector3(6.0 * sx, 47, -11), Vector3(9, 7, 6), "cream", cream)
-				# 金蹄
+				_b(boxes, Vector3(10.0 * sx, 42, -6), Vector3(3, 10, 2), "cream", cream)
+				_b(boxes, Vector3(11.5 * sx, 36, -6), Vector3(2.4, 5, 1.8), "cream", _lighter(cream, 0.03))
+				# 金蹄 + 白蹄尖
 				_b(boxes, Vector3(8.0 * sx, 8, 1), Vector3(14, 5, 15), "gold", Color.WHITE)
-				# 翠玉鳞纹（胸口与腹侧）
+				_b(boxes, Vector3(8.0 * sx, 8, 14.5), Vector3(7, 3, 2), "cream", cream)
+				# 翠玉鳞纹（胸口两排）+ 侧腹玉鳞点
 				_b(boxes, Vector3(6.0 * sx, 42, 10.7), Vector3(5, 5, 1.2), "flat", accent)
 				_b(boxes, Vector3(7.0 * sx, 34, 10.7), Vector3(4, 4, 1.2), "flat", _darker(accent, 0.9))
-			# 祥云披肩中团 + 额心玉
+				_b(boxes, Vector3(14.6 * sx, 36, 2), Vector3(1.2, 4, 4), "flat", accent)
+				_b(boxes, Vector3(14.6 * sx, 30, -3), Vector3(1.2, 3.2, 3.2), "flat", _darker(accent, 0.9))
+			# 祥云披肩中团 + 额心玉 + 金鼻梁 + 胸口玉
 			_b(boxes, Vector3(0, 48, -11), Vector3(10, 8, 7), "cream", cream)
 			_b(boxes, Vector3(0, 72, 12.8), Vector3(4, 4, 1.6), "glow", _lighter(accent, 0.15))
+			_b(boxes, Vector3(0, 62, 13.2), Vector3(3, 5, 1.4), "gold", Color.WHITE)
 			_b(boxes, Vector3(0, 47, 10.7), Vector3(6, 6, 1.2), "flat", accent)
-			# 云尾（保留）
+			# 背脊金鳞浪（沿后背一排）
+			_b(boxes, Vector3(0, 52, -11.4), Vector3(4, 2.5, 1), "gold", Color.WHITE)
+			_b(boxes, Vector3(0, 46, -11.5), Vector3(5, 2.5, 1), "gold", Color.WHITE)
+			_b(boxes, Vector3(0, 40, -11.5), Vector3(4, 2.5, 1), "gold", Color.WHITE)
+			# 四团云尾
 			_b(boxes, Vector3(0, 30, -16), Vector3(12, 9, 12), "cream", cream)
 			_b(boxes, Vector3(0, 35, -25), Vector3(9, 8, 10), "cream", cream)
 			_b(boxes, Vector3(5, 40, -32), Vector3(7, 6, 7), "flat", _lighter(accent, 0.1))
+			_b(boxes, Vector3(-4, 44, -30), Vector3(6, 5, 6), "cream", _lighter(cream, 0.03))
 		"azure_dragon":
 			# 青龙：龙角、龙须、背鳍与尾环，青绿主色配金色角爪。
 			for sx in [-1, 1]:
@@ -623,14 +638,23 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(0, 58.8, 13.2), Vector3(3.4, 2.6, 1.2), "flat", dark)
 			# 浅色肚皮
 			_b(boxes, Vector3(0, 28, 10.2), Vector3(14, 12, 1), "flat", cream)
-			# S 形大蓬尾：从臀后卷到头顶高度，浅深交替出蓬松层次（显式 tail）。
-			_b(boxes, Vector3(0, 22, -17), Vector3(11, 10, 12), "fur", fur, {}, "tail")
-			_b(boxes, Vector3(0, 30, -23), Vector3(10, 10, 10), "fur", _lighter(fur, 0.08), {}, "tail")
-			_b(boxes, Vector3(0, 39, -25), Vector3(9, 10, 9), "fur", fur, {}, "tail")
-			_b(boxes, Vector3(0, 48, -24), Vector3(8, 10, 8), "fur", _lighter(fur, 0.08), {}, "tail")
-			_b(boxes, Vector3(0, 57, -20), Vector3(7, 9, 7), "fur", fur, {}, "tail")
-			_b(boxes, Vector3(0, 65, -15), Vector3(6, 8, 6), "fur", cream, {}, "tail")
-			_b(boxes, Vector3(0, 72, -12), Vector3(4, 5, 4), "flat", cream, {}, "tail")
+			# 4.57 蓬松大尾重做：8 段弧线从臀后卷向脑后（尺寸 13→4 渐收），
+			# 每段两侧点缀毛束出"炸毛"轮廓，浅深交替 + 奶白尾尖（显式 tail）。
+			_b(boxes, Vector3(0, 16, -14), Vector3(13, 11, 13), "fur", fur, {}, "tail")
+			_b(boxes, Vector3(0, 23, -24), Vector3(12, 11, 12), "fur", _lighter(fur, 0.06), {}, "tail")
+			_b(boxes, Vector3(0, 32, -30), Vector3(11, 11, 11), "fur", fur, {}, "tail")
+			_b(boxes, Vector3(0, 42, -32), Vector3(10, 11, 10), "fur", _lighter(fur, 0.08), {}, "tail")
+			_b(boxes, Vector3(0, 52, -28), Vector3(9, 10, 9), "fur", fur, {}, "tail")
+			_b(boxes, Vector3(0, 61, -21), Vector3(8, 9, 8), "fur", _lighter(fur, 0.05), {}, "tail")
+			_b(boxes, Vector3(0, 68, -13), Vector3(6, 8, 6), "fur", cream, {}, "tail")
+			_b(boxes, Vector3(0, 73, -8), Vector3(4, 5, 4), "flat", cream, {}, "tail")
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(6.8 * sx, 20, -21), Vector3(3.4, 4, 3.4), "fur", _lighter(fur, 0.1), {}, "tail")
+				_b(boxes, Vector3(6.2 * sx, 29, -27), Vector3(3.2, 3.6, 3.2), "fur", fur, {}, "tail")
+				_b(boxes, Vector3(5.6 * sx, 39, -29), Vector3(3, 3.4, 3), "fur", _lighter(fur, 0.1), {}, "tail")
+				_b(boxes, Vector3(5.0 * sx, 49, -25), Vector3(2.8, 3.2, 2.8), "fur", fur, {}, "tail")
+				_b(boxes, Vector3(4.2 * sx, 58, -18), Vector3(2.6, 3, 2.6), "fur", _lighter(fur, 0.1), {}, "tail")
+				_b(boxes, Vector3(3.2 * sx, 66, -11), Vector3(2.2, 2.6, 2.2), "flat", cream, {}, "tail")
 		"chameleon":
 			# 彩彩：变色龙。炮塔大眼 + 锥形三段头冠 + 宽扁嘴 + 体侧变色斑 + 螺旋卷尾（显式 tail）。
 			# 面甲：盖住基础人形眼（变色龙只该有炮塔眼），保留嘴/腮红位置。

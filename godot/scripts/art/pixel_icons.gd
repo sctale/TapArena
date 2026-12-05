@@ -798,11 +798,13 @@ func ult_icon(hero_id: String) -> ImageTexture:
 					Vector2(8.0 + cos(a) * 6.0, 13.0 + sin(a) * 7.0), 1.5), pc)
 			_add(ops, _disc_mask(8.0, 13.0, 1.4), Color("F2E8A8"))
 		"qilin":
-			# 瑞兽赐福：玉珠 + 祥云。
-			_add(ops, _disc_mask(8.0, 7.0, 3.6), Color("63C6B0"))
-			_add(ops, _disc_mask(8.0, 7.0, 1.5), Color("EAFFC0"))
-			_add(ops, _line_mask(Vector2(2, 12), Vector2(14, 12), 1.8), Color("F2C14E"))
-			_add(ops, _line_mask(Vector2(4, 14), Vector2(12, 14), 1.2), CREAM)
+			# 瑞兽踏云（4.57 战士麒麟）：翠玉角 + 祥云环。
+			_add(ops, _poly_mask([Vector2(8, 2), Vector2(11, 9), Vector2(8, 13),
+				Vector2(5, 9)]), Color("4FB07A"))
+			_add(ops, _poly_mask([Vector2(8, 5), Vector2(9.6, 9), Vector2(8, 11),
+				Vector2(6.4, 9)]), Color("EAFFC0"))
+			_add(ops, _line_mask(Vector2(2, 12), Vector2(14, 12), 1.6), Color("F2C14E"))
+			_add(ops, _line_mask(Vector2(4, 14), Vector2(12, 14), 1.0), CREAM)
 		"azure_dragon":
 			# 苍龙出海：龙首 + 浪涛。
 			_add(ops, _poly_mask([Vector2(3, 5), Vector2(10, 3), Vector2(13, 7),

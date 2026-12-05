@@ -255,11 +255,11 @@
       "hero": "qilin",
       "name": "麒麟",
       "gender": "boy",
-      "ult": "瑞兽赐福",
+      "ult": "瑞兽踏云",
       "voice": "Chinese (Mandarin)_Gentleman",
-      "line": "祥云护体，春风常在！",
-      "dur": 2.36,
-      "lead": 0.01
+      "line": "祥云开道，瑞兽踏阵！",
+      "dur": 2.34,
+      "lead": 0.0
     },
     {
       "hero": "azure_dragon",

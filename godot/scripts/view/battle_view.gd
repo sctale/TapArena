@@ -655,7 +655,8 @@ func cast_action_for(hero_id: String, index: int, kind: String) -> String:
 			"azure_dragon":
 				return "dive"
 			"qilin":
-				return "pray"
+				# 4.57 麒麟转战士：大招「瑞兽踏云」腾云俯冲。
+				return "dive"
 			"vermilion_bird":
 				return "twirl"
 			"black_tortoise":
@@ -2724,6 +2725,36 @@ func _spawn_signature(style: String, pos: Vector3, color: Color, radius: float) 
 			for i in range(3):
 				_add_fx_mesh(l6, mat, pos + Vector3(-8.0 * float(i), 14.0 + float(i) * 4.0, 0),
 					0.5, 0.5, 1.2, Vector3(-40, 6, 0), Vector3.ZERO)
+		"jade_horn":
+			# 玉角挑云（4.57）：三道金色角弧向前扇开 + 玉光点，战士麒麟的挑击。
+			var j1 := _box_mesh("sig_jade_horn", 52, 5, 9)
+			for i in range(3):
+				var ang := -0.55 + 0.55 * float(i)
+				_add_fx_mesh(j1, _fx_mat(Color(0.98, 0.84, 0.45), 0.92),
+					c + Vector3(0, -4.0 + float(i) * 6.0, -6.0), 0.28, 0.5, 1.3,
+					Vector3(0, 10, 110), Vector3.ZERO, Vector3(0.5, ang, 0))
+			var j2 := _box_mesh("sig_jade_dot", 4, 4, 4)
+			for i in range(4):
+				var ang2 := TAU * float(i) / 4.0
+				_add_fx_mesh(j2, _fx_mat(Color(0.55, 0.95, 0.72), 0.9),
+					c + Vector3(cos(ang2) * 16.0, 0, sin(ang2) * 16.0 - 6.0), 0.3, 0.45, 0.9,
+					Vector3(0, 30, 70), Vector3.ZERO)
+		"cloud_quake":
+			# 瑞兽踏云（4.57）：双层祥云环 + 四团上升云，麒麟落地震地的专属形状。
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 190.0), 0.6)
+			_spawn_ring(Vector3(pos.x, 10.0, pos.z), Color(1.0, 0.94, 0.7), maxf(radius * 0.62, 110.0), 0.5)
+			var cq := _fx_mesh("sig_cloud_quake", func():
+				var sm := SphereMesh.new()
+				sm.radius = 9.0
+				sm.height = 16.0
+				sm.radial_segments = 8
+				sm.rings = 4
+				return sm)
+			for i in range(4):
+				var ang3 := TAU * float(i) / 4.0 + 0.4
+				_add_fx_mesh(cq, _fx_mat(Color(1.0, 0.95, 0.75), 0.85),
+					pos + Vector3(cos(ang3) * 22.0, 10.0, sin(ang3) * 22.0), 0.55, 0.5, 1.3,
+					Vector3(cos(ang3) * 16.0, 52.0, sin(ang3) * 16.0), Vector3.ZERO)
 		"cloud_gold":
 			_spawn_ring(Vector3(pos.x, 8.0, pos.z), color, maxf(radius, 150.0), 0.6)
 			_spawn_ring(Vector3(pos.x, 10.0, pos.z), Color(1.0, 0.92, 0.6), maxf(radius * 0.6, 90.0), 0.5)

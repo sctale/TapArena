@@ -48,7 +48,7 @@ LINES = [
     ("koala",    "桉桉", "girl", "沉睡领域", "Chinese (Mandarin)_Warm_Bestie",            0.96,  0, "睡吧，做个好梦。"),
     ("peacock",  "阿翎", "girl", "孔雀翎",   "Serene_Woman",                             1.02,  0, "开屏，孔雀翎！"),
     # 4.42 五神兽：音色继续互不重复（男女 15/15）。
-    ("qilin",    "麒麟", "boy",  "瑞兽赐福", "Chinese (Mandarin)_Gentleman",              1.00,  0, "祥云护体，春风常在！"),
+    ("qilin",    "麒麟", "boy",  "瑞兽踏云", "Chinese (Mandarin)_Gentleman",              1.00,  0, "祥云开道，瑞兽踏阵！"),
     ("azure_dragon", "青龙", "boy", "苍龙出海", "Chinese (Mandarin)_Unrestrained_Young_Man", 1.02, 0, "沧海怒涛，听我号令！"),
     ("white_tiger", "白虎", "girl", "百虎啸", "female-shaonv-jingpin",                    1.06,  0, "霜林之中，白虎现身！"),
     ("vermilion_bird", "朱雀", "girl", "凤凰火羽", "Chinese (Mandarin)_Sweet_Lady",       1.00,  0, "南明离火，焚尽长夜！"),
@@ -108,11 +108,19 @@ def probe(p):
 
 
 def main():
+    # --only=<hero>：只重生成某一条台词（改稿用），其余条目从现有 manifest 合并保留，
+    # 避免全量重跑撞上 RPM 限流后又用残缺 manifest 覆盖资产（4.52 事故教训）。
+    only = None
+    for a in sys.argv[1:]:
+        if a.startswith("--only="):
+            only = a.split("=", 1)[1]
     OUT.mkdir(parents=True, exist_ok=True)
     tmp = OUT / "_src"
     tmp.mkdir(exist_ok=True)
     rows, fails = [], []
     for hid, name, gender, ult, voice, speed, pitch, line in LINES:
+        if only and hid != only:
+            continue
         mp3 = tmp / f"{hid}.mp3"
         wav = OUT / f"ult_{hid}.wav"
         try:
@@ -126,8 +134,19 @@ def main():
         except Exception as e:
             fails.append((hid, str(e)[:160]))
             print(f"  [FAIL] {hid}: {e}")
-    (OUT / "manifest.json").write_text(
-        json.dumps({"sample_rate": SR, "lines": rows, "failed": fails},
+    manifest = (OUT / "manifest.json")
+    if only and manifest.exists():
+        old = json.loads(manifest.read_text(encoding="utf-8")).get("lines", [])
+        order = [r[0] for r in LINES]
+        merged = {l["hero"]: l for l in old}
+        for r in rows:
+            merged[r["hero"]] = r
+        lines_out = sorted(merged.values(),
+                           key=lambda l: order.index(l["hero"]) if l["hero"] in order else 999)
+    else:
+        lines_out = rows
+    manifest.write_text(
+        json.dumps({"sample_rate": SR, "lines": lines_out, "failed": fails},
                    ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\n成功 {len(rows)} / {len(LINES)}")
     # 直接覆盖游戏资产，避免生成在 tools/audio/ult 却忘记拷贝。
