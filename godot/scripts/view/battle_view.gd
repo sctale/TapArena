@@ -693,6 +693,30 @@ func cast_action_for(hero_id: String, index: int, kind: String) -> String:
 			return "cast"
 
 
+func _make_death_stars() -> Node3D:
+	# 4.69：被击败坐地时的眩晕星星——三颗金色小方块绕头顶转圈（懒建复用）。
+	var star_mat := StandardMaterial3D.new()
+	star_mat.albedo_color = Color("FFE08A")
+	star_mat.emission_enabled = true
+	star_mat.emission = Color("FFD24A")
+	star_mat.emission_energy_multiplier = 1.2
+	var star_box := BoxMesh.new()
+	star_box.size = Vector3(5, 5, 5)
+	var stars := Node3D.new()
+	stars.name = "death_stars"
+	stars.position = Vector3(0, 64.0, 4.0)
+	for i in range(3):
+		var sm := MeshInstance3D.new()
+		sm.mesh = star_box
+		sm.material_override = star_mat
+		sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ang := TAU * float(i) / 3.0
+		sm.position = Vector3(cos(ang) * 14.0, 0.0, sin(ang) * 14.0)
+		stars.add_child(sm)
+	stars.visible = false
+	return stars
+
+
 func _add_hero(u) -> void:
 	var root := Node3D.new()
 	root.name = "Hero_%d" % u.uid
@@ -1023,7 +1047,37 @@ func _sync_units(delta: float) -> void:
 			if x.uid == uid:
 				u = x
 				break
-		item["root"].visible = u != null and u.is_alive()
+		var hero_alive: bool = u != null and u.is_alive()
+		if u == null:
+			item["root"].visible = false
+			continue
+		# 4.69「被击败坐地上」：保持人形可见 1 秒（与死亡停留镜头同步）——
+		# 瘫坐 + 垂头 + 头顶三颗小星绕圈；之后隐藏，复活恢复。
+		if hero_alive:
+			if bool(item.get("downed", false)):
+				item["downed"] = false
+				var st0: Node3D = item.get("death_stars")
+				if st0 != null:
+					st0.visible = false
+		else:
+			if not bool(item.get("downed", false)):
+				item["downed"] = true
+				item["downed_t"] = 1.0
+				var st1: Node3D = item.get("death_stars")
+				if st1 == null:
+					st1 = _make_death_stars()
+					(item["root"] as Node3D).add_child(st1)
+					item["death_stars"] = st1
+				st1.visible = true
+				var brp: Vector2 = sim.render_pos(u)
+				_spawn_ring(Vector3(brp.x, 6.0, brp.y), u.accent, 70.0, 0.45)
+				_spawn_spark(Vector3(brp.x, 22.0, brp.y), u.accent, 8.0)
+			else:
+				item["downed_t"] = float(item.get("downed_t", 0.0)) - delta
+				var st2: Node3D = item.get("death_stars")
+				if st2 != null:
+					st2.rotation.y += delta * 3.2
+		item["root"].visible = hero_alive or float(item.get("downed_t", 0.0)) > 0.0
 
 	var dead_minions: Array = []
 	for uid in minion_nodes:
@@ -1417,6 +1471,20 @@ func _sync_hero(u, delta: float) -> void:
 	root.position.y += act_lift
 	root.rotation = Vector3(act_pitch, base_yaw + act_yaw, act_roll)
 	root.scale = Vector3(s * sxz * act_sxz, s * sy * act_sy, s * sxz * act_sxz)
+	# 4.69：被击败坐地——身体下沉、双腿前伸、双臂自然垂、垂头摇晃（人形保持原大小）。
+	if not u.is_alive():
+		var dn := Time.get_ticks_msec() * 0.001 + float(u.uid) * 0.5
+		root.position.y = -6.0
+		root.rotation = Vector3(0.06, base_yaw, sin(dn * 2.6) * 0.05)
+		leg_l.rotation.x = -1.5
+		leg_r.rotation.x = -1.25
+		arm_l.rotation.x = 0.35
+		arm_r.rotation.x = 0.28
+		arm_l.rotation.z = 0.3
+		arm_r.rotation.z = -0.3
+		head.rotation.x = 0.32 + sin(dn * 2.4) * 0.07
+		head.rotation.y = sin(dn * 1.7) * 0.12
+		tail.rotation.y = sin(dn * 2.0) * 0.14
 
 
 func _sync_minion(u, delta: float) -> void:
