@@ -329,10 +329,10 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(0, 42, 10.2), Vector3(12, 9, 1), "flat", cream)
 			_b(boxes, Vector3(10, 32, -14), Vector3(9, 9, 16), "fur", fur)
 			_b(boxes, Vector3(10, 39, -27), Vector3(9, 9, 11), "flat", cream)			# 4.58 柴火束：三根木枝 + 红绳捆扎（小熊猫的"火"燃料）。
-			_b(boxes, Vector3(3, 34, -13.5), Vector3(2.8, 14, 2.8), "wood", Color.WHITE, {}, "body")
-			_b(boxes, Vector3(6.4, 36, -13.2), Vector3(2.6, 12, 2.6), "wood", Color.WHITE, {}, "body")
-			_b(boxes, Vector3(-0.6, 35, -13.8), Vector3(2.6, 12.5, 2.6), "wood", Color.WHITE, {}, "body")
-			_b(boxes, Vector3(-1.5, 40, -13), Vector3(10, 1.8, 5), "flat", SCARF_RED, {}, "body")
+			_b(boxes, Vector3(3, 34, -11.2), Vector3(2.8, 14, 2.8), "wood", Color.WHITE, {}, "body")
+			_b(boxes, Vector3(6.4, 36, -11.0), Vector3(2.6, 12, 2.6), "wood", Color.WHITE, {}, "body")
+			_b(boxes, Vector3(-0.6, 35, -11.4), Vector3(2.6, 12.5, 2.6), "wood", Color.WHITE, {}, "body")
+			_b(boxes, Vector3(-1.5, 40, -10.6), Vector3(10, 1.8, 5), "flat", SCARF_RED, {}, "body")
 
 		"wolf":
 			# 小狼：尖耳 + 灰毛 + 深色吻部 + 深蓝围巾 + 白牙项链 + 长尾。
@@ -362,6 +362,11 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(0, 73, 0), Vector3(27, 3, 25), "gold", Color.WHITE)
 			_b(boxes, Vector3(0, 73, 12.8), Vector3(7, 4, 2), "gold", Color.WHITE)
 			_b(boxes, Vector3(0, 51, 0), Vector3(31, 5, 24), "flat", SCARF_RED)
+			# 4.59 虎皮裙背片：背后垂下的红裙 + 两道虎纹 + 金边，背面不再是一片纯毛色。
+			_b(boxes, Vector3(0, 20, -10.9), Vector3(18, 12, 1.6), "flat", SCARF_RED, {}, "body")
+			_b(boxes, Vector3(0, 28, -11.6), Vector3(18, 2, 0.8), "flat", Color("3a2a18"), {}, "body")
+			_b(boxes, Vector3(0, 23, -11.6), Vector3(18, 2, 0.8), "flat", Color("3a2a18"), {}, "body")
+			_b(boxes, Vector3(0, 18.6, -10.8), Vector3(18, 2, 1.2), "flat", GOLD, {}, "body")
 			_b(boxes, Vector3(0, 30, 10.2), Vector3(20, 14, 2), "flat", accent)
 			_b(boxes, Vector3(10, 28, -14), Vector3(7, 7, 16), "fur", fur)
 			_b(boxes, Vector3(10, 36, -24), Vector3(7, 10, 7), "fur", fur)
@@ -379,7 +384,12 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 				_b(boxes, Vector3(6 * sx, 52, 17), Vector3(3, 8, 3), "flat", cream)
 			_b(boxes, Vector3(0, 30, 10.3), Vector3(24, 18, 1), "flat", cream)
 			_b(boxes, Vector3(0, 51, 0), Vector3(33, 5, 26), "flat", accent)
-			_b(boxes, Vector3(0, 30, -12), Vector3(5, 5, 8), "fur", _darker(fur, 0.9))
+			# 4.59 象鞍毯：背后披挂红毯 + 金边 + 底部流苏，背中央不再是纯灰大平面。
+			_b(boxes, Vector3(0, 36, -10.8), Vector3(24, 16, 1.4), "flat", SCARF_RED, {}, "body")
+			_b(boxes, Vector3(0, 50, -10.9), Vector3(24, 2.4, 1.8), "flat", GOLD, {}, "body")
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(4.0 * sx, 32, -10.7), Vector3(3, 4, 1.2), "flat", GOLD, {}, "body")
+				_b(boxes, Vector3(8.5 * sx, 32.6, -10.7), Vector3(2.4, 3, 1.2), "flat", Color("f6e4a8"), {}, "body")
 		"penguin":
 			# 小企鹅：白脸 + 橙喙 + 白肚皮 + 冰蓝耳罩 + 橙脚。
 			for sx in [-1, 1]:
@@ -475,10 +485,11 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(0, 51, 0), Vector3(31, 5, 24), "flat", accent)
 			_b(boxes, Vector3(0, 30, -12), Vector3(5, 5, 8), "fur", fur)
 			_b(boxes, Vector3(0, 34, -17), Vector3(4, 4, 4), "flat", dark)			# 4.58 树叶领结：两片叶蝴蝶结 + 金结（森林绅士）。
-			_b(boxes, Vector3(2.2, 50.5, 14.0), Vector3(6, 5, 1.6), "leaves", Color("8fc45c"))
-			_b(boxes, Vector3(-8.2, 50.5, 14.0), Vector3(6, 5, 1.6), "leaves", Color("8fc45c"))
-			_b(boxes, Vector3(0, 51.5, 14.6), Vector3(3.4, 3.4, 2), "gold", Color.WHITE)
-			_b(boxes, Vector3(0, 48.5, 14.2), Vector3(2.6, 4, 1.4), "flat", Color("6f9e4a"))
+			# 4.58 树叶领结（4.59 修：贴回脖子前缘，原坐标悬空）。
+			_b(boxes, Vector3(5.2, 50.5, 7.5), Vector3(6, 5, 1.6), "leaves", Color("8fc45c"))
+			_b(boxes, Vector3(-5.2, 50.5, 7.5), Vector3(6, 5, 1.6), "leaves", Color("8fc45c"))
+			_b(boxes, Vector3(0, 51.5, 8.1), Vector3(3.4, 3.4, 2), "gold", Color.WHITE)
+			_b(boxes, Vector3(0, 48.5, 7.7), Vector3(2.6, 4, 1.4), "flat", Color("6f9e4a"))
 
 		"raccoon":
 			# 小浣熊：黑眼罩 + 圆耳 + 环纹尾 + 金围巾。
@@ -511,8 +522,8 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(0, 49, 0), Vector3(24, 4, 21), "leaves", Color("8fc45c"))
 			for sx in [-1, 1]:
 				_b(boxes, Vector3(8.5 * sx, 50.5, 10.8), Vector3(3.6, 3.6, 1.6), "leaves", Color("a8d878"))
-			_b(boxes, Vector3(0, 40, -13.5), Vector3(14, 9, 5), "cream", cream, {}, "body")
-			_b(boxes, Vector3(0, 44.2, -12.8), Vector3(14.4, 1.4, 4), "pink", PINK, {}, "body")
+			_b(boxes, Vector3(0, 40, -12.2), Vector3(14, 9, 5), "cream", cream, {}, "body")
+			_b(boxes, Vector3(0, 44.2, -11.9), Vector3(14.4, 1.4, 4), "pink", PINK, {}, "body")
 
 		"peacock":
 			# 小孔雀：扇形尾屏 + 头顶三根翎 + 小金喙。
@@ -647,7 +658,9 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			for sx in [-1, 1]:
 				_b(boxes, Vector3(8.0 * sx, 39, -21.8), Vector3(4, 4, 1), "flat", accent)
 				_b(boxes, Vector3(21.0 * sx, 52, 0), Vector3(11, 6, 12), "stone", dark)
-				_b(boxes, Vector3(9.0 * sx, 82, 0), Vector3(5, 8, 5), "gold", Color.WHITE)
+				_b(boxes, Vector3(8.0 * sx, 72, 0), Vector3(6.4, 6, 6.4), "gold", Color("E8C878"))
+				_b(boxes, Vector3(8.6 * sx, 77, -0.6), Vector3(4.6, 8, 4.6), "gold", Color.WHITE)
+				_b(boxes, Vector3(9.2 * sx, 84.5, -1.6), Vector3(3, 4.5, 3), "gold", Color("FFF2C8"))
 				_b(boxes, Vector3(8.0 * sx, 7, 1), Vector3(14, 6, 15), "stone", dark)
 			_b(boxes, Vector3(0, 30, -22), Vector3(9, 9, 16), "fur", fur)
 			_b(boxes, Vector3(5, 26, -33), Vector3(7, 7, 12), "flat", cream)
@@ -655,10 +668,10 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 		"bee":
 			# 蜂蜂：蜜蜂。黄黑条纹躯干 + 脖子绒毛领 + 大复眼 + 触角 + 两对薄翅 + 尾针。
 			for sx in [-1, 1]:
-				# 大复眼：压住基础人形眼；两颗白高光出复眼感
-				_b(boxes, Vector3(2.2 * sx, 63, 12.5), Vector3(9, 10, 3), "flat", Color("20180F"))
-				_b(boxes, Vector3(6.2 * sx, 70.4, 15.7), Vector3(2.2, 2.2, 0.8), "glow", Color.WHITE)
-				_b(boxes, Vector3(3.4 * sx, 65.6, 15.7), Vector3(1.4, 1.4, 0.6), "glow", Color.WHITE)
+				# 大复眼：两眼分列脸两侧（4.59 修 x 中心偏移导致的重叠），高光贴眼面。
+				_b(boxes, Vector3(7.0 * sx, 63, 12.4), Vector3(9, 10, 3), "flat", Color("20180F"))
+				_b(boxes, Vector3(9.2 * sx, 70.4, 14.2), Vector3(2.2, 2.2, 0.8), "glow", Color.WHITE)
+				_b(boxes, Vector3(5.6 * sx, 65.6, 14.2), Vector3(1.4, 1.4, 0.6), "glow", Color.WHITE)
 				# 触角：细杆 + 圆头端球
 				_b(boxes, Vector3(2.0 * sx, 78, 5), Vector3(1.8, 7, 1.8), "flat", dark)
 				_b(boxes, Vector3(1.4 * sx, 84, 5.2), Vector3(3, 3, 3), "flat", dark)
@@ -720,12 +733,19 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			# 面甲：盖住基础人形眼（变色龙只该有炮塔眼），保留嘴/腮红位置。
 			_b(boxes, Vector3(0, 66, 12.4), Vector3(24, 10, 3.4), "flat", fur)
 			for sx in [-1, 1]:
-				# 炮塔眼：凸出头侧的基座环 + 大眼球 + 深瞳 + 高光
+				# 4.59 炮塔眼重做：亮绿眼球 + 小深瞳 + 高光（原来整颗深绿大块侧面像黑箱子）。
 				_b(boxes, Vector3(13.0 * sx, 62, 9), Vector3(5, 10, 10), "flat", _darker(fur, 0.9))
-				_b(boxes, Vector3(14.5 * sx, 63, 11.5), Vector3(10, 9, 9), "flat", Color("2F5A3C"))
-				_b(boxes, Vector3(15.0 * sx, 64.2, 19.0), Vector3(5.5, 6, 2), "flat", Color("2A3430"))
-				_b(boxes, Vector3(16.2 * sx, 67.5, 20.6), Vector3(2, 2, 0.8), "glow", Color.WHITE)
+				_b(boxes, Vector3(17.0 * sx, 63.5, 11.5), Vector3(9, 8, 9), "flat", _lighter(fur, 0.18))
+				_b(boxes, Vector3(20.4 * sx, 65.2, 11.5), Vector3(2.8, 5, 8), "flat", Color("2A3430"))
+				_b(boxes, Vector3(21.8 * sx, 67.2, 13.6), Vector3(1.2, 1.8, 2.4), "glow", Color.WHITE)
 				_b(boxes, Vector3(6.5 * sx, 57.5, 12.7), Vector3(3.6, 2, 2), "flat", _darker(fur, 0.75))
+			# 4.59 背脊鬣鳞 + 背部变色斑：背面不再是一整片空白纯色（显式 body，别跟尾巴）。
+			_b(boxes, Vector3(0, 44, -11.4), Vector3(3.4, 3.4, 1.4), "flat", accent, {}, "body")
+			_b(boxes, Vector3(0, 38, -11.5), Vector3(4, 3.2, 1.4), "flat", _darker(fur, 0.8), {}, "body")
+			_b(boxes, Vector3(0, 32, -11.6), Vector3(3, 2.8, 1.4), "flat", accent, {}, "body")
+			_b(boxes, Vector3(8, 46, -10.6), Vector3(4, 3, 0.8), "flat", accent, {}, "body")
+			_b(boxes, Vector3(-9, 38, -10.7), Vector3(3.5, 3, 0.8), "flat", _darker(fur, 0.85), {}, "body")
+			_b(boxes, Vector3(7, 31, -10.7), Vector3(3, 2.6, 0.8), "flat", accent, {}, "body")
 			# 锥形头冠三段（向后斜收）
 			_b(boxes, Vector3(0, 77, 2), Vector3(9, 4, 9), "flat", fur)
 			_b(boxes, Vector3(0, 81, -1), Vector3(7, 3.5, 8), "flat", _darker(fur, 0.85))
@@ -737,7 +757,7 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(-13, 35, 10.3), Vector3(4, 4, 0.8), "flat", accent)
 			_b(boxes, Vector3(5, 68, 15.9), Vector3(3, 3, 0.8), "flat", accent)
 			# 螺旋卷尾：臀后向下再向右上打卷（显式 tail）
-			_b(boxes, Vector3(0, 23, -16), Vector3(7, 7, 8), "fur", fur, {}, "tail")
+			_b(boxes, Vector3(0, 23, -13), Vector3(7, 7, 8), "fur", fur, {}, "tail")
 			_b(boxes, Vector3(3, 19, -19), Vector3(6, 6, 7), "fur", _darker(fur, 0.95), {}, "tail")
 			_b(boxes, Vector3(8, 17, -20), Vector3(5.5, 5.5, 6), "fur", fur, {}, "tail")
 			_b(boxes, Vector3(12, 19, -19), Vector3(5, 5, 5), "fur", _darker(fur, 0.9), {}, "tail")
