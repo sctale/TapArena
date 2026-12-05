@@ -42,6 +42,9 @@ var sim_acc := 0.0
 var camera_follow := true
 # 4.61 死亡观战：当前镜头跟随的队友 uid（-1 = 未观战）。
 var spectate_uid := -1
+# 4.68：死亡后镜头先在死亡点停留 1 秒展示被击败，再切到队友视角。
+var death_hold_until_ms := 0
+var was_alive := true
 var auto_run := false
 var walk_debug := Vector2.ZERO
 var dash_auto := false
@@ -143,6 +146,9 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 	paused = false
 	cinematic = false
 	hitstop_until_ms = 0
+	spectate_uid = -1
+	death_hold_until_ms = 0
+	was_alive = true
 	sim_acc = 0.0
 	match_active = true
 	Engine.max_fps = 60
@@ -476,17 +482,26 @@ func _process(delta: float) -> void:
 			# 4.61 死亡观战：玩家倒下后镜头切到最近的存活队友，机位与视角参数和玩家一致。
 			var cam_unit = sim.player
 			if sim.player.is_alive():
+				was_alive = true
 				spectate_uid = -1
 				if hud != null:
 					hud.spectate_name = ""
 			else:
-				var st = _spectate_target()
-				if st != null:
-					cam_unit = st
+				if was_alive:
+					# 4.68：刚倒下——镜头先在死亡点停留 1 秒，展示被击败的瞬间与周围战况。
+					was_alive = false
+					death_hold_until_ms = Time.get_ticks_msec() + 1000
+				if Time.get_ticks_msec() < death_hold_until_ms:
 					if hud != null:
-						hud.spectate_name = str(st.display_name)
-				elif hud != null:
-					hud.spectate_name = ""
+						hud.spectate_name = ""
+				else:
+					var st = _spectate_target()
+					if st != null:
+						cam_unit = st
+						if hud != null:
+							hud.spectate_name = str(st.display_name)
+					elif hud != null:
+						hud.spectate_name = ""
 			var rp: Vector2 = sim.render_pos(cam_unit)
 			cam.set_target(Vector3(rp.x, 0, rp.y))
 
