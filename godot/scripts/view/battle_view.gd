@@ -446,6 +446,46 @@ func _build_scatter() -> void:
 		node.cast_shadow = scatter_shadow
 		add_child(node)
 
+	# 4.55：小玩家反馈地图单调，回加少量高树（每种 4 棵，共 8 棵）。
+	# 只放离兵线/河道 ≥340、离建筑 ≥360 的野区深处；树冠宽 44 仅为旧大树的半幅，
+	# 俯视时不会盖住兵线上的单位。
+	var tree_tints := [Color(0.82, 0.94, 0.74), Color(0.92, 1.0, 0.86)]
+	var tree_spots: Array = []
+	for v in range(2):
+		var tmesh = _model("tall_tree_%d" % v, func(): return BlockModels.tall_tree(atlas, v, tree_tints[v]))
+		var tmm := MultiMesh.new()
+		tmm.transform_format = MultiMesh.TRANSFORM_3D
+		tmm.mesh = tmesh
+		var spots: Array = []
+		for k in range(4):
+			for tries in range(24):
+				var x := rng.randf_range(260.0, sim.map_w - 260.0)
+				var z := rng.randf_range(260.0, sim.map_h - 260.0)
+				if _near_lane(x, z, 340.0) or _near_river(x, z, 340.0) \
+						or _near_structure(x, z, 360.0, 760.0):
+					continue
+				var too_close := false
+				for sp in tree_spots:
+					if Vector2(sp.x, sp.z).distance_to(Vector2(x, z)) < 420.0:
+						too_close = true
+						break
+				if too_close:
+					continue
+				spots.append(Vector3(x, 0, z))
+				tree_spots.append(Vector3(x, 0, z))
+				break
+		tmm.instance_count = spots.size()
+		for k in range(spots.size()):
+			var s := rng.randf_range(0.9, 1.15)
+			tmm.set_instance_transform(k, Transform3D(
+				Basis.IDENTITY.scaled(Vector3(s, s, s)).rotated(Vector3.UP, rng.randf_range(0.0, TAU)), spots[k]))
+		var tnode := MultiMeshInstance3D.new()
+		tnode.name = "scatter_tree_%d" % v
+		tnode.multimesh = tmm
+		tnode.material_override = _mesh_material(tmesh)
+		tnode.cast_shadow = scatter_shadow
+		add_child(tnode)
+
 	for v in range(2):
 		var rmesh = _model("rock_%d" % v, func(): return BlockModels.rock(atlas, v))
 		var rmm := MultiMesh.new()
@@ -627,7 +667,8 @@ func cast_action_for(hero_id: String, index: int, kind: String) -> String:
 			"chameleon":
 				return "spin"
 			"rhino":
-				return "slam"
+				# 4.55 大招改「怒犀狂奔」（冲刺），用前冲姿态；二技能护盾走 kind 兜底 pray。
+				return "charge"
 	match kind:
 		"aoe":
 			return "spin"

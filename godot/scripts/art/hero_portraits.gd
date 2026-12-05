@@ -303,12 +303,15 @@ func _bust(ops: Array, id: String, fur: Color, cream: Color, dark: Color, accent
 			_add(ops, _rect(23, 16, 4, 3), dark)
 			_add(ops, _rect(10, 24, 12, 3), cream)
 		"qilin":
+			# 4.55 金麒麟：翠玉分叉鹿角 + 额心玉（与青龙的直金角分开）。
 			for sx in [-1, 1]:
-				_add(ops, _rect(10 if sx < 0 else 20, 0, 2, 7), accent)
-				_add(ops, _rect(7 if sx < 0 else 23, 2, 4, 2), accent)
+				_add(ops, _rect(9 if sx < 0 else 21, 0, 2, 7), accent)
+				_add(ops, _rect(6 if sx < 0 else 22, 1, 4, 2), accent)
+				_add(ops, _rect(12 if sx < 0 else 18, 3, 2, 2), _lighter(accent, 0.1))
+			_add(ops, _rect(13, 6, 6, 2), _lighter(accent, 0.16))
 			_add(ops, _rect(12, 18, 8, 4), cream)
 			_add(ops, _rect(15, 19, 2, 2), dark)
-			_add(ops, _diamond(16, 26, 2), accent)
+			_add(ops, _rect(15, 23, 3, 2), accent)
 		"azure_dragon":
 			for sx in [-1, 1]:
 				_add(ops, _rect(10 if sx < 0 else 20, 0, 2, 7), accent)
@@ -516,7 +519,7 @@ func _bust(ops: Array, id: String, fur: Color, cream: Color, dark: Color, accent
 			_add(ops, _rect(8, 1, 2, 2), dark)
 			_add(ops, _rect(22, 1, 2, 2), dark)
 		"chameleon":
-			# 变变：头冠三角 + 眼环 + 右侧卷尾点 + 变色斑。
+			# 彩彩：头冠三角 + 眼环 + 右侧卷尾点 + 变色斑。
 			_add(ops, _poly([Vector2(16, 0), Vector2(10, 5), Vector2(22, 5)]), accent)
 			_add(ops, _poly([Vector2(16, 2), Vector2(12, 5), Vector2(20, 5)]), _darker(fur, 0.85))
 			_add(ops, _disc(9, 13, 4.2), _lighter(fur, 0.1))

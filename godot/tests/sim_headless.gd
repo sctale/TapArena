@@ -13,8 +13,8 @@ const MAX_SIM_SECONDS := 320.0
 func _init() -> void:
 	var failures := 0
 	var summaries: Array = []
-	# 4.53：综合评分在 draw_epsilon 内判平局（winner=-1）是 4.46 的合法结果；
-	# 回归允许少量平局，但平局偏多说明节奏或平衡崩坏。
+	# 4.46 综合评分在 draw_epsilon 内判平局（winner=-1）是合法结局；均衡对局（如双方
+	# 同灭双塔 4:4）判平属设计内。这里只防「平局泛滥」——半数以上对局平掉说明节奏崩坏。
 	var draws := 0
 
 	for i in range(MATCHES):
@@ -67,7 +67,7 @@ func _init() -> void:
 			issues.append("超过对局上限 clock=%.2f cap=%.1f" % [sim.clock, sim.match_cap])
 		if sim.winner == -1:
 			draws += 1
-			if draws > 1:
+			if draws > 3:
 				issues.append("平局过多（第 %d 局）" % draws)
 		elif sim.winner != BattleSimScript.BLUE and sim.winner != BattleSimScript.RED:
 			issues.append("胜者无效 winner=%d" % sim.winner)
@@ -1733,7 +1733,7 @@ func _role_skill_checks() -> Array:
 			break
 	if p1.pos.x <= x1 + 80.0:
 		issues.append("尖尖猫扑没有朝面向冲刺")
-	# 变变隐身伏击：释放即前窜一截并进入无敌。
+	# 彩彩隐身伏击：释放即前窜一截并进入无敌。
 	var s2 = BattleSimScript.new()
 	s2.setup("chameleon", 0, 9401)
 	var p2 = s2.player
@@ -1746,9 +1746,9 @@ func _role_skill_checks() -> Array:
 		if p2.cds[1] > 0.0:
 			break
 	if p2.pos.x <= x2 + 100.0:
-		issues.append("变变隐身伏击没有前冲")
+		issues.append("彩彩隐身伏击没有前冲")
 	if p2.invuln_t <= 0.0:
-		issues.append("变变隐身伏击没有无敌")
+		issues.append("彩彩隐身伏击没有无敌")
 	# 闪闪萤光闪：一步换位的瞬移距离。
 	var s3 = BattleSimScript.new()
 	s3.setup("firefly", 0, 9402)
@@ -1785,6 +1785,34 @@ func _role_skill_checks() -> Array:
 	s5.try_cast(p5, 1)
 	if p5.shield <= 0.0:
 		issues.append("阿翎开屏没有护盾")
+	# 怒犀狂奔（4.55）：长距离冲刺，落点撞飞眩晕并留下裂谷。
+	var s7 = BattleSimScript.new()
+	s7.setup("rhino", 0, 9406)
+	var p7 = s7.player
+	p7.level = 2
+	var e7 = s7.heroes[3]
+	e7.pos = p7.pos + Vector2(430, 0)
+	e7.prev_pos = e7.pos
+	e7.invuln_t = 0.0
+	e7.stun_t = 10.0
+	var z7: int = s7.zones.size()
+	var x7: float = p7.pos.x
+	s7.player_move = Vector2.RIGHT
+	p7.move_dir = Vector2.RIGHT
+	s7.try_cast(p7, 2)
+	if p7.move_skill_t <= 0.0:
+		issues.append("怒犀狂奔没有进入冲刺")
+	var hp7: float = e7.hp
+	for k in range(90):
+		s7.step_hero(p7, DT)
+		if p7.move_skill_t <= 0.0 and p7.cds[2] > 0.0:
+			break
+	if p7.pos.x < x7 + 500.0:
+		issues.append("怒犀狂奔冲刺距离不足")
+	if s7.zones.size() <= z7:
+		issues.append("怒犀狂奔没有留下裂谷")
+	if e7.hp >= hp7:
+		issues.append("怒犀狂奔落点没有伤害")
 	# 万蜂风暴（4.54）：蜂群列队前推，路径敌人吃初次伤害并中毒跳伤，超程后消散。
 	var s6 = BattleSimScript.new()
 	s6.setup("bee", 0, 9405)

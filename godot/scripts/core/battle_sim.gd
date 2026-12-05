@@ -2135,8 +2135,9 @@ func _finish_move_skill(h, kind: String, data: Dictionary) -> void:
 			var dmg := float(s.get("dmg", 0.0)) * skill_power(h)
 			var radius := float(s.get("radius", 120.0))
 			if dmg > 0.0:
+				# 4.55：dash 可选落地眩晕（破例给犀牛「怒犀狂奔」），默认 0 不影响旧技能。
 				area_damage(h.pos, radius, dmg, h, h.team,
-					float(s.get("slow", 0.0)), 0.0, float(s.get("knock", 0.0)))
+					float(s.get("slow", 0.0)), float(s.get("stun", 0.0)), float(s.get("knock", 0.0)))
 				fx.emit("ring", Vector3(h.pos.x, 6.0, h.pos.y), color, radius)
 			if s.get("zone", false):
 				zones.append(make_zone(h.pos, 90.0, 2.6, float(s.get("slow", 0.9)), h.team, color))

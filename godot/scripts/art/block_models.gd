@@ -503,19 +503,29 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(0, 44, 10.2), Vector3(8, 10, 1), "flat", cream)
 			_b(boxes, Vector3(0, 30, -13), Vector3(8, 10, 8), "fur", cream)
 		"qilin":
-			# 麒麟：金角 + 青玉鳞纹 + 云尾，瑞兽感来自头顶枝角与胸腹金鳞。
+			# 4.55 重设计：金麒麟（金毛）vs 青龙（青绿龙君）——翠玉分叉鹿角 + 额心玉 +
+			# 祥云披肩 + 玉鳞 + 金靴 + 云尾，四不像瑞兽轮廓与青龙彻底分开。
 			for sx in [-1, 1]:
-				_b(boxes, Vector3(8.0 * sx, 80, 0), Vector3(4, 12, 4), "gold", Color.WHITE)
-				_b(boxes, Vector3(11.0 * sx, 85, 0), Vector3(7, 3, 3), "gold", Color.WHITE)
-				_b(boxes, Vector3(8.0 * sx, 87, 0), Vector3(3, 3, 3), "flat", accent)
-				_b(boxes, Vector3(15.0 * sx, 72, 0), Vector3(5, 9, 5), "fur", fur)
+				# 翠玉分叉鹿角：主枝向上、两叉向外，角尖亮玉
+				_b(boxes, Vector3(8.0 * sx, 78, 0), Vector3(3.6, 11, 3.6), "flat", _darker(accent, 0.85))
+				_b(boxes, Vector3(5.2 * sx, 84, 0), Vector3(7, 3.2, 3), "flat", accent)
+				_b(boxes, Vector3(3.4 * sx, 88, 0), Vector3(2.6, 4, 2.6), "flat", _lighter(accent, 0.12))
+				_b(boxes, Vector3(11.0 * sx, 85, 0), Vector3(6, 2.8, 3), "flat", accent)
+				# 祥云披肩（颈后三团云鬃，青龙是龙须+背鳍，轮廓分开）
+				_b(boxes, Vector3(6.0 * sx, 47, -11), Vector3(9, 7, 6), "cream", cream)
+				# 金蹄
 				_b(boxes, Vector3(8.0 * sx, 8, 1), Vector3(14, 5, 15), "gold", Color.WHITE)
-				_b(boxes, Vector3(6.0 * sx, 42, 10.7), Vector3(5, 5, 1.2), "gold", Color.WHITE)
-				_b(boxes, Vector3(7.0 * sx, 34, 10.7), Vector3(4, 4, 1.2), "gold", Color.WHITE)
-			_b(boxes, Vector3(0, 47, 10.7), Vector3(6, 6, 1.2), "gold", Color.WHITE)
+				# 翠玉鳞纹（胸口与腹侧）
+				_b(boxes, Vector3(6.0 * sx, 42, 10.7), Vector3(5, 5, 1.2), "flat", accent)
+				_b(boxes, Vector3(7.0 * sx, 34, 10.7), Vector3(4, 4, 1.2), "flat", _darker(accent, 0.9))
+			# 祥云披肩中团 + 额心玉
+			_b(boxes, Vector3(0, 48, -11), Vector3(10, 8, 7), "cream", cream)
+			_b(boxes, Vector3(0, 72, 12.8), Vector3(4, 4, 1.6), "glow", _lighter(accent, 0.15))
+			_b(boxes, Vector3(0, 47, 10.7), Vector3(6, 6, 1.2), "flat", accent)
+			# 云尾（保留）
 			_b(boxes, Vector3(0, 30, -16), Vector3(12, 9, 12), "cream", cream)
 			_b(boxes, Vector3(0, 35, -25), Vector3(9, 8, 10), "cream", cream)
-			_b(boxes, Vector3(5, 40, -32), Vector3(7, 6, 7), "flat", accent)
+			_b(boxes, Vector3(5, 40, -32), Vector3(7, 6, 7), "flat", _lighter(accent, 0.1))
 		"azure_dragon":
 			# 青龙：龙角、龙须、背鳍与尾环，青绿主色配金色角爪。
 			for sx in [-1, 1]:
@@ -622,7 +632,7 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(0, 65, -15), Vector3(6, 8, 6), "fur", cream, {}, "tail")
 			_b(boxes, Vector3(0, 72, -12), Vector3(4, 5, 4), "flat", cream, {}, "tail")
 		"chameleon":
-			# 变变：变色龙。炮塔大眼 + 锥形三段头冠 + 宽扁嘴 + 体侧变色斑 + 螺旋卷尾（显式 tail）。
+			# 彩彩：变色龙。炮塔大眼 + 锥形三段头冠 + 宽扁嘴 + 体侧变色斑 + 螺旋卷尾（显式 tail）。
 			# 面甲：盖住基础人形眼（变色龙只该有炮塔眼），保留嘴/腮红位置。
 			_b(boxes, Vector3(0, 66, 12.4), Vector3(24, 10, 3.4), "flat", fur)
 			for sx in [-1, 1]:
@@ -1705,6 +1715,26 @@ static func tree(atlas: PixelAtlas, variant: int, leaf: Color) -> ArrayMesh:
 	_b(boxes, Vector3(0, y0, 0), Vector3(80, 30, 80), "leaves", _darker(leaf, 0.88))
 	_b(boxes, Vector3(0, y0 + 24.0, 0), Vector3(58, 26, 58), "leaves", leaf)
 	_b(boxes, Vector3(0, y0 + 46.0, 0), Vector3(32, 22, 32), "leaves", _lighter(leaf, 0.08))
+	return VoxelModel.mesh(atlas, boxes)
+
+
+static func tall_tree(atlas: PixelAtlas, variant: int, leaf: Color) -> ArrayMesh:
+	# 4.55 回加的高树：细高窄冠（最宽 44，不到 4.47 前大树 80 的一半），
+	# 只放野区深处（离兵线 ≥340），点缀地图层次而不压俯视视野。
+	var boxes: Array = []
+	if variant == 1:
+		# 圆冠树：短粗干 + 两段圆冠。
+		_b(boxes, Vector3(0, 0, 0), Vector3(18, 66, 18), "log_side", Color.WHITE,
+			{"top": "log_top"})
+		_b(boxes, Vector3(0, 56, 0), Vector3(40, 24, 40), "leaves", _darker(leaf, 0.9))
+		_b(boxes, Vector3(0, 76, 0), Vector3(26, 18, 26), "leaves", leaf)
+	else:
+		# 高杉树：细高干 + 三层窄锥冠。
+		_b(boxes, Vector3(0, 0, 0), Vector3(16, 86, 16), "log_side", Color.WHITE,
+			{"top": "log_top"})
+		_b(boxes, Vector3(0, 70, 0), Vector3(44, 20, 44), "leaves", _darker(leaf, 0.9))
+		_b(boxes, Vector3(0, 88, 0), Vector3(32, 18, 32), "leaves", leaf)
+		_b(boxes, Vector3(0, 104, 0), Vector3(20, 16, 20), "leaves", _lighter(leaf, 0.08))
 	return VoxelModel.mesh(atlas, boxes)
 
 

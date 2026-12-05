@@ -47,8 +47,8 @@
           "fear_time": 1.25
         },
         {
-          "name": "旋风爪",
-          "hint": "原地旋一圈，重创并击退周围敌人",
+          "name": "狮鬃旋风",
+          "hint": "甩动金色鬃毛卷起旋风，重创并击退周围敌人",
           "kind": "aoe",
           "fx": "claw_ult",
           "cd": 24,
@@ -82,8 +82,8 @@
       "accent": "#7B54C7",
       "skills": [
         {
-          "name": "星光火球",
-          "hint": "丢一颗会炸开的星星，命中减速",
+          "name": "狐火球",
+          "hint": "丢一颗狐火凝成的火球，炸开一片并减速",
           "kind": "splash",
           "fx": "star",
           "cd": 5.5,
@@ -281,8 +281,8 @@
           "slow": 1.25
         },
         {
-          "name": "滑水冲刺",
-          "hint": "滑过的地方留下减速水道",
+          "name": "蹬水冲刺",
+          "hint": "蹬水向前快冲，滑过的地方留下减速水道",
           "kind": "dash",
           "fx": "wave",
           "cd": 11,
@@ -1566,7 +1566,7 @@
     {
       "id": "qilin",
       "name": "麒麟",
-      "title": "青山瑞兽",
+      "title": "祥瑞小金麟",
       "role": "辅助",
       "blurb": "青玉色的瑞兽，踏云而来。它用春风治愈队友，再把祥云铺在脚下。",
       "model_id": "qilin-base",
@@ -1578,10 +1578,10 @@
       "radius": 32,
       "height": 82,
       "difficulty": 2,
-      "fur": "#63C6B0",
-      "dark": "#2C7D72",
-      "cream": "#F4F0D8",
-      "accent": "#F2C14E",
+      "fur": "#E0B25A",
+      "dark": "#8A6428",
+      "cream": "#FBF0D2",
+      "accent": "#4FB07A",
       "pants": "wood",
       "skills": [
         {
@@ -2004,7 +2004,7 @@
     },
     {
       "id": "chameleon",
-      "name": "变变",
+      "name": "彩彩",
       "title": "变色狙击手",
       "role": "射手",
       "blurb": "全峡谷最远的手：舌头一弹六百码，隐身后一击更疼。",
@@ -2159,7 +2159,7 @@
           "speed": 880
         },
         {
-          "name": "蛮牛护体",
+          "name": "犀甲护体",
           "hint": "绷紧厚皮撑起护盾，谁打谁反弹",
           "kind": "shield",
           "fx": "rhino_guard",
@@ -2171,16 +2171,17 @@
           "buff_t": 3.5
         },
         {
-          "name": "大地践踏",
-          "hint": "跳到敌人最密处砸地，震晕并留下降速裂谷",
-          "kind": "leap",
+          "name": "怒犀狂奔",
+          "hint": "低下头全速狂奔冲进敌阵，落点撞飞并震晕敌人，留下裂谷",
+          "kind": "dash",
           "fx": "rhino_quake",
           "cd": 30,
           "dmg": 150,
-          "radius": 220,
+          "radius": 200,
           "color": "#D8A63A",
-          "stun": 0.8,
-          "range": 340,
+          "range": 620,
+          "knock": 32,
+          "stun": 0.5,
           "zone": true,
           "unlock_at_2": true
         }

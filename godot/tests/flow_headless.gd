@@ -452,14 +452,21 @@ func _check_cast_actions() -> void:
 
 
 func _check_scatter_height(tag: String) -> void:
-	# 4.47：场景大树已替换为低矮灌木。守卫两点：模型里不允许再出现大树；
-	# 灌木 AABB 高 × 最大实例缩放（1.31）必须 < 48（低于小兵 56，俯视不可能挡单位）。
+	# 4.47 灌木为主 / 4.55 回加少量细高树：灌木 AABB 高 × 最大实例缩放（1.31）必须
+	# < 48（低于小兵 56）；细高树（tall_tree_）高 × 1.16 必须 < 160、冠窄不压兵线，
+	# 且旧大树模型（tree_）不允许复活。
 	var checked := 0
+	var tall_trees := 0
 	if main.view != null:
 		for key in main.view.model_cache:
 			var mesh = main.view.model_cache[key]
 			if str(key).begins_with("tree_"):
 				failures.append("%s 场景仍生成了大树模型 %s" % [tag, key])
+			if str(key).begins_with("tall_tree_") and mesh is ArrayMesh:
+				tall_trees += 1
+				var th: float = (mesh as ArrayMesh).get_aabb().size.y * 1.16
+				if th > 160.0:
+					failures.append("%s 细高树过高 %.1f（应 <160）" % [tag, th])
 			if str(key).begins_with("bush_") and mesh is ArrayMesh:
 				checked += 1
 				var h: float = (mesh as ArrayMesh).get_aabb().size.y * 1.31
@@ -467,6 +474,8 @@ func _check_scatter_height(tag: String) -> void:
 					failures.append("%s 灌木过高 %.1f（应 <48）" % [tag, h])
 	if checked < 3:
 		failures.append("%s 灌木模型过少 %d" % [tag, checked])
+	if tall_trees > 2:
+		failures.append("%s 细高树模型种类过多 %d（应 ≤2）" % [tag, tall_trees])
 
 
 func _check_palette(tag: String) -> void:
