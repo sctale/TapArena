@@ -552,10 +552,11 @@ func _make_labels() -> void:
 	lbl_res_home = _mk_label(int(h * 0.028), CREAM)
 	lbl_cinematic = _mk_label(int(h * 0.065), GOLD)
 	lbl_cinematic_sub = _mk_label(int(h * 0.026), Color(1, 0.96, 0.86, 0.85))
-	lbl_respawn_title = _mk_label(int(h * 0.028), Color(1.0, 0.90, 0.64, 0.98))
-	lbl_respawn_title.text = "复活倒计时"
-	lbl_respawn_tip = _mk_label(int(h * 0.020), Color(0.92, 0.95, 0.88, 0.96))
-	lbl_respawn_tip.text = "秒后回到战场"
+	# 4.62：复活栏改为比分牌下方的横条，两行字比旧面板小一号。
+	lbl_respawn_title = _mk_label(int(h * 0.016), Color(1.0, 0.90, 0.64, 0.98), HORIZONTAL_ALIGNMENT_LEFT)
+	lbl_respawn_title.text = "秒后复活"
+	lbl_respawn_tip = _mk_label(int(h * 0.014), Color(0.92, 0.95, 0.88, 0.96), HORIZONTAL_ALIGNMENT_LEFT)
+	lbl_respawn_tip.text = "回到战场"
 
 
 func _set_label(l: Label, text: String) -> void:
@@ -1027,28 +1028,33 @@ func _draw_battle_fg(safe: Rect2) -> void:
 
 	if p != null and not p.is_alive():
 		var rb := _respawn_box(safe, h)
+		# 4.62：条内两行——上排「秒后复活」、下排观战对象（无观战时提示回到战场）。
 		lbl_respawn_title.visible = true
-		_place(lbl_respawn_title, Rect2(rb.position.x, rb.position.y - h * 0.054,
-			rb.size.x, h * 0.038))
+		_place(lbl_respawn_title, Rect2(rb.position.x + rb.size.x * 0.24, rb.position.y + 1.0,
+			rb.size.x * 0.72, rb.size.y * 0.5))
+		_set_label(lbl_respawn_title, "秒后复活")
 		lbl_respawn_tip.visible = true
-		_place(lbl_respawn_tip, Rect2(rb.position.x, rb.end.y + h * 0.008,
-			rb.size.x, h * 0.034))
-		var tip := "秒后回到战场"
+		_place(lbl_respawn_tip, Rect2(rb.position.x + rb.size.x * 0.24, rb.position.y + rb.size.y * 0.48,
+			rb.size.x * 0.72, rb.size.y * 0.5))
+		var tip := "回到战场"
 		if spectate_name != "":
-			tip = "正在观看：" + spectate_name + " · 秒后回到战场"
+			tip = "正在观看：" + spectate_name
 		_set_label(lbl_respawn_tip, tip)
 		_draw_respawn_panel(safe, h, p)
 
 
 func _respawn_box(safe: Rect2, h: float) -> Rect2:
-	var w := minf(safe.size.x * 0.28, h * 0.52)
-	var bh := h * 0.155
+	# 4.62：复活栏贴到比分牌正下方（横条式），不再用居中大面板挡住死亡观战的画面中心；
+	# 底边约 0.17h，与 0.245h 的播报条留出空档。
+	var score := _score_rect(safe, h)
+	var w := minf(safe.size.x * 0.36, h * 0.68)
 	return Rect2(safe.position.x + (safe.size.x - w) * 0.5,
-		safe.position.y + h * 0.36, w, bh)
+		score.end.y + h * 0.010, w, h * 0.058)
 
 
 func _draw_respawn_panel(safe: Rect2, h: float, p) -> void:
-	# 复活倒计时：数字画在面板正中心，外套金环；标题/提示用 Label 画在面板上/下方。
+	# 4.62：条式复活栏——左侧大号像素秒数 + 竖隔线 + 右侧两行文字（Label 负责）。
+	# 高度只有旧居中面板的三分之一，死亡观战时画面中心（队友）完全可见。
 	var box := _respawn_box(safe, h)
 	_panel(box, Color(0.07, 0.09, 0.08, 0.92), GOLD, PANEL_DARK)
 	var gold := Color(1.0, 0.86, 0.48, 0.92)
@@ -1059,21 +1065,12 @@ func _draw_respawn_panel(safe: Rect2, h: float, p) -> void:
 		var cy: float = box.position.y + 7.0 if top else box.end.y - 9.0
 		_add_rect(Rect2(cx, cy, 14, 2), gold)
 		_add_rect(Rect2(cx if left else cx + 12, cy if top else cy - 12, 2, 14), gold)
-	# 标题/提示底衬：Label 在最上层，底衬用批次矩形压在战场之上。
-	_add_rect(Rect2(box.position.x + box.size.x * 0.24, box.position.y - h * 0.058,
-		box.size.x * 0.52, h * 0.046), Color(0.05, 0.07, 0.06, 0.72))
-	_add_rect(Rect2(box.position.x + box.size.x * 0.24, box.end.y + h * 0.004,
-		box.size.x * 0.52, h * 0.042), Color(0.05, 0.07, 0.06, 0.72))
-	var c := box.get_center()
-	var rr := minf(box.size.x, box.size.y) * 0.34
-	# 金环用批次线段拼圆：批次里圆盘先于矩形绘制，直接用圆盘会被面板底色盖住。
-	for i in range(28):
-		var a0 := TAU * float(i) / 28.0
-		var a1 := TAU * float(i + 1) / 28.0
-		_add_seg(c + Vector2(cos(a0), sin(a0)) * rr,
-			c + Vector2(cos(a1), sin(a1)) * rr, 2.6, Color(1.0, 0.86, 0.48, 0.92))
+	var num_w := box.size.x * 0.22
+	_add_rect(Rect2(box.position.x + num_w, box.position.y + 6.0, 1.6, box.size.y - 12.0),
+		Color(1.0, 0.86, 0.48, 0.42))
 	_digit_center("%d" % maxi(1, ceili(p.respawn_t)),
-		Rect2(c - Vector2(rr, rr), Vector2(rr, rr) * 2.0), h * 0.0105, Color.WHITE)
+		Rect2(box.position.x + 6.0, box.position.y + 4.0, num_w - 10.0, box.size.y - 8.0),
+		h * 0.0095, Color.WHITE)
 
 
 func _plate_rect(safe: Rect2, h: float) -> Rect2:
