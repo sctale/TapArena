@@ -553,7 +553,7 @@ func _make_labels() -> void:
 	lbl_cinematic = _mk_label(int(h * 0.065), GOLD)
 	lbl_cinematic_sub = _mk_label(int(h * 0.026), Color(1, 0.96, 0.86, 0.85))
 	# 4.63：胶囊内单行提示（圆盘秒数由绘制层画）；tip 标签留作兼容但不再显示。
-	lbl_respawn_title = _mk_label(int(h * 0.0155), Color(1.0, 0.92, 0.74, 0.98), HORIZONTAL_ALIGNMENT_LEFT)
+	lbl_respawn_title = _mk_label(int(h * 0.017), Color(1.0, 0.92, 0.74, 0.98), HORIZONTAL_ALIGNMENT_LEFT)
 	lbl_respawn_title.text = "秒后复活 · 回到战场"
 	lbl_respawn_tip = _mk_label(int(h * 0.014), Color(0.92, 0.95, 0.88, 0.96), HORIZONTAL_ALIGNMENT_LEFT)
 	lbl_respawn_tip.text = "回到战场"
@@ -1062,9 +1062,11 @@ func _draw_respawn_panel(safe: Rect2, h: float, p) -> void:
 		var a1 := TAU * float(i + 1) / 24.0
 		_add_seg(disc_c + Vector2(cos(a0), sin(a0)) * disc_r,
 			disc_c + Vector2(cos(a1), sin(a1)) * disc_r, 2.0, gold)
+	# 像素数字的 px 是「单点大小」，5×7 点阵：px = 0.0034h → 数字高约 0.024h，
+	# 正好收进 0.032h 直径的圆盘（4.63 首版误按字高给了 0.018h，数字爆出屏幕）。
 	_digit_center("%d" % maxi(1, ceili(p.respawn_t)),
 		Rect2(disc_c - Vector2(disc_r, disc_r), Vector2(disc_r, disc_r) * 2.0),
-		h * 0.018, Color.WHITE)
+		h * 0.0034, Color.WHITE)
 
 
 func _plate_rect(safe: Rect2, h: float) -> Rect2:
