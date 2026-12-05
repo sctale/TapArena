@@ -553,7 +553,7 @@ func _make_labels() -> void:
 	lbl_cinematic = _mk_label(int(h * 0.065), GOLD)
 	lbl_cinematic_sub = _mk_label(int(h * 0.026), Color(1, 0.96, 0.86, 0.85))
 	# 4.65：复活横条整句单行、水平居中（含秒数）；tip 标签留作兼容但不再显示。
-	lbl_respawn_title = _mk_label(int(h * 0.021), Color(1.0, 0.92, 0.74, 0.98))
+	lbl_respawn_title = _mk_label(int(h * 0.024), Color(1.0, 0.92, 0.74, 0.98))
 	lbl_respawn_title.text = "秒后复活 · 回到战场"
 	lbl_respawn_tip = _mk_label(int(h * 0.014), Color(0.92, 0.95, 0.88, 0.96), HORIZONTAL_ALIGNMENT_LEFT)
 	lbl_respawn_tip.text = "回到战场"
@@ -1041,12 +1041,12 @@ func _draw_battle_fg(safe: Rect2) -> void:
 
 
 func _respawn_box(safe: Rect2, h: float) -> Rect2:
-	# 4.65：复活提示是比分牌下方的固定居中横条（宽 0.30w、高 0.058h）——去掉金环圆盘
-	# （两位数秒数放不下），文字整句水平居中，位置不随字数变化。
+	# 4.66：复活提示横条再高一点、再窄一点（比 0.29w 的比分牌窄）：宽 0.25w、高 0.066h，
+	# 文字整句水平居中，位置不随字数变化。
 	var score := _score_rect(safe, h)
-	var w := minf(safe.size.x * 0.30, h * 0.64)
+	var w := minf(safe.size.x * 0.25, h * 0.54)
 	return Rect2(safe.position.x + (safe.size.x - w) * 0.5,
-		score.end.y + h * 0.012, w, h * 0.058)
+		score.end.y + h * 0.012, w, h * 0.066)
 
 
 func _draw_respawn_panel(safe: Rect2, h: float, _p) -> void:
