@@ -11,6 +11,8 @@ signal join_room_pressed(ip: String)
 signal start_match_pressed
 signal leave_pressed
 signal hero_changed(hero_id: String)
+# 5.4：房间内切换 3v3 / 5v5（房主可点，同步给队友）。
+signal mode_changed(mode_5v5: bool)
 
 const HeroPortraitsScript = preload("res://scripts/art/hero_portraits.gd")
 
@@ -37,6 +39,8 @@ var hero_infos: Dictionary = {}
 var my_index := 0
 var peer_hero_id := ""
 var mode5 := false
+# 5.4：只有房主能切模式（队友点击给提示）。
+var can_switch_mode := false
 # 手动输入的房主 IP：用游戏内数字键盘输入，不弹系统软键盘（会挡住输入框）。
 var ip_text := ""
 
@@ -48,6 +52,7 @@ var _root: VBoxContainer
 var _title_label: Label
 var _mode_pill: PanelContainer
 var _mode_pill_label: Label
+var _mode_switch_btn: Button
 var _my_portrait: TextureRect
 var _my_name_label: Label
 var _my_role_pill: PanelContainer
@@ -293,10 +298,11 @@ func _build() -> void:
 	title_row.add_child(line_r)
 	_root.add_child(title_row)
 
-	# 双方英雄卡：头像 + 名称 + 职业 + 简介（我方带「换英雄」）。
+	# 双方英雄卡：头像 + 名称 + 职业 + 简介（我方带换人按钮），中间是模式切换。
 	var hero_row := HBoxContainer.new()
-	hero_row.add_theme_constant_override("separation", 20)
+	hero_row.add_theme_constant_override("separation", 16)
 	hero_row.add_child(_build_hero_card(true))
+	hero_row.add_child(_build_mode_switch())
 	hero_row.add_child(_build_hero_card(false))
 	_root.add_child(hero_row)
 	_conflict_label = _mk_label("", 21, DANGER)
@@ -461,12 +467,13 @@ func _build_hero_card(mine: bool) -> PanelContainer:
 	vb.add_child(blurb)
 	if mine:
 		# 5.3：换人加速——「换职业」跳到下一个职业的第一位，「换英雄」在当前职业内循环。
+		# 5.4：按钮加大到 200×66 / 字号 27（真机上原来 150×50 太小不好点）。
 		var btn_col := VBoxContainer.new()
 		btn_col.alignment = BoxContainer.ALIGNMENT_CENTER
-		btn_col.add_theme_constant_override("separation", 8)
+		btn_col.add_theme_constant_override("separation", 10)
 		btn_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		btn_col.add_child(_ghost_btn("换职业", func(): cycle_my_role(), GREEN_TXT, 150, 50, 22))
-		btn_col.add_child(_ghost_btn("换英雄", func(): cycle_my_hero(), GREEN_TXT, 150, 50, 22))
+		btn_col.add_child(_ghost_btn("换职业", func(): cycle_my_role(), GREEN_TXT, 200, 66, 27))
+		btn_col.add_child(_ghost_btn("换英雄", func(): cycle_my_hero(), GREEN_TXT, 200, 66, 27))
 		hb.add_child(btn_col)
 		_my_portrait = pr
 		_my_name_label = name_l
@@ -480,6 +487,26 @@ func _build_hero_card(mine: bool) -> PanelContainer:
 		_peer_role_label = role_l
 		_peer_blurb_label = blurb
 	return panel
+
+
+func _build_mode_switch() -> Control:
+	# 5.4：房间内切换 3v3 / 5v5，放在两张英雄卡中间；房主可点，队友只读。
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 8)
+	vb.custom_minimum_size = Vector2(180, 0)
+	vb.add_child(_mk_label("模式", 22, MIDTXT))
+	_mode_switch_btn = _ghost_btn("3v3", func(): _on_mode_switch_pressed(), DEEP, 180, 66, 28)
+	vb.add_child(_mode_switch_btn)
+	vb.add_child(_mk_label("房主可切换", 18, SUB))
+	return vb
+
+
+func _on_mode_switch_pressed() -> void:
+	if not can_switch_mode:
+		set_error("模式由房主切换")
+		return
+	mode_changed.emit(not mode5)
 
 
 func _role_color(role: String) -> Color:
@@ -576,17 +603,43 @@ func set_hero_choices(ids: Array, names: Dictionary, infos: Dictionary, current_
 	_refresh_conflict()
 
 
+func _peer_role() -> String:
+	return _role_of(peer_hero_id) if peer_hero_id != "" else ""
+
+
+func _blocked(hero_id: String) -> bool:
+	# 5.4：队友已选的英雄、以及队友已选英雄的职业，都不能再选（房间内互斥）。
+	if peer_hero_id == "":
+		return false
+	if hero_id == peer_hero_id:
+		return true
+	var r := _role_of(hero_id)
+	return r != "" and r == _peer_role()
+
+
 func cycle_my_hero() -> void:
 	# 5.3：只在当前职业内循环下一位（原来 40 位全循环，换人太慢）。
+	# 5.4：跳过队友已占用的英雄/职业；当前职业被队友占满时自动跳到下一个可用职业。
 	if hero_ids.is_empty():
 		return
 	var cur_role := _role_of(my_hero_id())
 	var n := hero_ids.size()
+	var found := -1
 	for step in range(1, n + 1):
 		var idx := (my_index + step) % n
-		if _role_of(str(hero_ids[idx])) == cur_role:
-			my_index = idx
-			break
+		var hid := str(hero_ids[idx])
+		if _blocked(hid) or _role_of(hid) != cur_role:
+			continue
+		found = idx
+		break
+	if found < 0:
+		for step in range(1, n + 1):
+			var idx2 := (my_index + step) % n
+			if not _blocked(str(hero_ids[idx2])):
+				found = idx2
+				break
+	if found >= 0:
+		my_index = found
 	_update_hero_labels()
 	_refresh_conflict()
 	hero_changed.emit(my_hero_id())
@@ -594,20 +647,25 @@ func cycle_my_hero() -> void:
 
 func cycle_my_role() -> void:
 	# 5.3：切到下一个职业，并落在该职业的第一位英雄。
+	# 5.4：跳过队友已占用的职业；该职业第一位英雄也避开队友已选的英雄。
 	if hero_ids.is_empty():
 		return
 	var roles := _role_order()
 	if roles.is_empty():
 		return
-	var pos := roles.find(_role_of(my_hero_id()))
-	var next_role: String = str(roles[(pos + 1) % roles.size()]) if pos >= 0 else str(roles[0])
-	for i in range(hero_ids.size()):
-		if _role_of(str(hero_ids[i])) == next_role:
-			my_index = i
-			break
-	_update_hero_labels()
-	_refresh_conflict()
-	hero_changed.emit(my_hero_id())
+	var pos := maxi(0, roles.find(_role_of(my_hero_id())))
+	for step in range(1, roles.size() + 1):
+		var next_role := str(roles[(pos + step) % roles.size()])
+		if next_role == _peer_role():
+			continue
+		for i in range(hero_ids.size()):
+			var hid := str(hero_ids[i])
+			if _role_of(hid) == next_role and not _blocked(hid):
+				my_index = i
+				_update_hero_labels()
+				_refresh_conflict()
+				hero_changed.emit(my_hero_id())
+				return
 
 
 func _role_of(hero_id: String) -> String:
@@ -673,10 +731,18 @@ func _fill_hero_card(pr: TextureRect, name_l: Label, role_p: PanelContainer, rol
 func _refresh_conflict() -> void:
 	if _conflict_label == null:
 		return
-	var conflict: bool = peer_hero_id != "" and peer_hero_id == my_hero_id()
-	_conflict_label.text = "双方选了同一英雄，请一方点「换英雄」" if conflict else ""
+	# 5.4：英雄与职业都必须互斥（原来只查同英雄）。
+	var conflict := ""
+	if peer_hero_id != "":
+		if peer_hero_id == my_hero_id():
+			conflict = "双方选了同一英雄，请一方点「换英雄」"
+		else:
+			var my_role := _role_of(my_hero_id())
+			if my_role != "" and my_role == _peer_role():
+				conflict = "双方职业重复（都是%s），请一方点「换职业」" % my_role
+	_conflict_label.text = conflict
 	if _start_btn != null:
-		_start_btn.disabled = peer_hero_id == "" or conflict
+		_start_btn.disabled = peer_hero_id == "" or conflict != ""
 
 
 # ---------------- 视图与状态 ----------------
@@ -690,6 +756,8 @@ func set_mode(m5: bool) -> void:
 	if _mode_pill != null:
 		_mode_pill.add_theme_stylebox_override("panel",
 			_style(Color("E8894A") if m5 else FILL_JOIN, Color(1, 1, 1, 0.7), 1.2, 999, 10))
+	if _mode_switch_btn != null:
+		_mode_switch_btn.text = "5v5" if m5 else "3v3"
 
 
 func lan_scan_hint() -> void:

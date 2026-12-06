@@ -238,7 +238,7 @@ func _on_host_message(peer_obj, channel: int, data: PackedByteArray) -> void:
 			pass
 		NP.MSG_PAUSE_REQ:
 			if not paused:
-				_set_paused(true, true)
+				_apply_pause(true)
 
 
 func _welcome_payload(ok: int, host_tick_now: int, resume_at := 0) -> PackedByteArray:
@@ -460,7 +460,8 @@ func _on_client_message(peer_obj, channel: int, data: PackedByteArray) -> void:
 				client_expected_digest[pl.decode_u32(0)] = pl.decode_u32(4)
 		NP.MSG_PAUSE:
 			if pl.size() >= 5:
-				_set_paused(pl.decode_u8(0) != 0, false)
+				# 5.4：房主裁决结果直接应用（原来会被当成「客户端自己请求暂停」）。
+				_apply_pause(pl.decode_u8(0) != 0)
 		NP.MSG_HEARTBEAT:
 			pass
 		NP.MSG_BYE:
@@ -576,12 +577,10 @@ func _client_consume(max_steps: int) -> void:
 
 # ---------------- 公共 ----------------
 
-func _set_paused(v: bool, is_host_cmd: bool) -> void:
-	if role == Role.CLIENT and is_host_cmd == false and v:
-		# 客户端点暂停先请求
-		if peer != null:
-			session.send_to(peer, NP.pack_msg(NP.MSG_PAUSE_REQ), true)
-		return
+func _apply_pause(v: bool) -> void:
+	# 5.4：权威暂停状态（房主裁决结果）——两端直接应用，只有房主负责广播。
+	# 旧实现把房主下发的 MSG_PAUSE 误当成「客户端自己请求暂停」，客户端永远不进暂停态；
+	# 房主暂停后停发帧与心跳，客户端就卡住并在 6 秒后判「房主已离开」退出（真机现象）。
 	paused = v
 	if role == Role.HOST and peer != null:
 		var b := PackedByteArray()
@@ -594,9 +593,10 @@ func _set_paused(v: bool, is_host_cmd: bool) -> void:
 
 func request_pause() -> void:
 	if role == Role.HOST:
-		_set_paused(not paused, true)
-	else:
-		_set_paused(true, false)
+		_apply_pause(not paused)
+	elif peer != null:
+		# 客户端只能请求，由房主裁决后广播回来。
+		session.send_to(peer, NP.pack_msg(NP.MSG_PAUSE_REQ), true)
 
 
 func poll_session() -> void:

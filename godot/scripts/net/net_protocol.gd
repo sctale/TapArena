@@ -4,7 +4,8 @@ class_name NetProtocol
 
 const MAGIC := 0x54413131        # "TA11"
 # 6：英雄 id 字段 8B → 16B（chameleon 等 9+ 字节 id 之前会被截断）。
-const VER := 6
+# 7：新增 MSG_MODE（房间内切换 3v3/5v5 同步给队友）。
+const VER := 7
 const DEFAULT_PORT := 47777
 const DISCOVERY_PORT := 47778
 const INPUT_DELAY_TICKS := 2     # 真机可调（2/3/4）
@@ -33,6 +34,7 @@ const MSG_RESUME_DATA := 16  # host -> client: {count u16, frames...}
 const MSG_RESUME_DONE := 17  # client -> host: {at_tick u32}
 const MSG_BYE := 18
 const MSG_HERO := 19    # 大厅换英雄同步：{hero 16B}（双向）
+const MSG_MODE := 20    # 房间内切换模式：{mode u8}（房主 -> 队友）
 
 # 英雄 id 字段宽度（HELLO / START / HERO 共用）
 const HERO_BYTES := 16

@@ -774,7 +774,7 @@ func _create_shield_fx(item: Dictionary, color: Color) -> void:
 	# 孔雀紫羽叶、玄武金甲片、犀牛皮甲片各按本色绕身，盾消失即隐藏。
 	var holder := Node3D.new()
 	holder.name = "shield_fx"
-	var leaf_mesh: ArrayMesh = _box_mesh("shield_leaf", 4.5, 1.6, 11.0)
+	var leaf_mesh: Mesh = _box_mesh("shield_leaf", 4.5, 1.6, 11.0)
 	var mat := _fx_mat(color, 0.85)
 	for i in range(8):
 		var leaf := MeshInstance3D.new()
@@ -807,7 +807,7 @@ func _create_mark_fx(item: Dictionary, height: float) -> void:
 	var holder := Node3D.new()
 	holder.name = "mark_fx"
 	var mat := _fx_mat(Color(1.0, 0.45, 0.35), 0.9)
-	var diamond: ArrayMesh = _box_mesh("mark_diamond", 4.2, 4.2, 1.2)
+	var diamond: Mesh = _box_mesh("mark_diamond", 4.2, 4.2, 1.2)
 	for i in range(3):
 		var mi := MeshInstance3D.new()
 		mi.mesh = diamond
@@ -827,7 +827,7 @@ func _create_delay_fx(item: Dictionary, height: float) -> void:
 	var holder := Node3D.new()
 	holder.name = "delay_fx"
 	var mat := _fx_mat(Color(0.95, 0.85, 0.5), 0.9)
-	var sand: ArrayMesh = _box_mesh("delay_sand", 3.2, 3.2, 3.2)
+	var sand: Mesh = _box_mesh("delay_sand", 3.2, 3.2, 3.2)
 	for i in range(4):
 		var mi := MeshInstance3D.new()
 		mi.mesh = sand

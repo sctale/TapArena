@@ -169,6 +169,7 @@ func _open_net_lobby() -> void:
 	net_lobby.start_match_pressed.connect(_net_host_start)
 	net_lobby.leave_pressed.connect(_show_home)
 	net_lobby.hero_changed.connect(_net_my_hero_changed)
+	net_lobby.mode_changed.connect(_net_mode_changed)
 	# 5.2：进大厅就开始 UDP 房间发现（此前客户端从未启动发现，列表永远空）。
 	_start_lan_client()
 
@@ -219,6 +220,31 @@ func _hero_name_of(id: String) -> String:
 	return str(hero_names_cache.get(id, id))
 
 
+func _hero_role_of(id: String) -> String:
+	_load_hero_cache()
+	var info: Dictionary = hero_infos_cache.get(id, {})
+	return str(info.get("role", ""))
+
+
+func _net_mode_changed(m5: bool) -> void:
+	# 5.4：房主在房间内切换 3v3 / 5v5——更新本机、UDP 房间宣告，并同步给队友。
+	current_mode_5v5 = m5
+	if net_lobby != null:
+		net_lobby.set_mode(m5)
+	if lan != null:
+		lan.room_info["mode"] = "5v5" if m5 else "3v3"
+	if net_session == null:
+		return
+	var pl := PackedByteArray()
+	pl.resize(1)
+	pl.encode_u8(0, 1 if m5 else 0)
+	var msg := NetProto.pack_msg(NetProto.MSG_MODE, pl)
+	if net_session.server_peer != null:
+		net_session.send_to(net_session.server_peer, msg, true)
+	for p in net_session.clients:
+		net_session.send_to(p, msg, true)
+
+
 func _net_my_hero_changed(hero_id: String) -> void:
 	current_hero = hero_id
 	if net_session == null:
@@ -236,6 +262,8 @@ func _net_my_hero_changed(hero_id: String) -> void:
 func _net_create_room() -> void:
 	_stop_net_core()
 	net_role = 1
+	if net_lobby != null:
+		net_lobby.can_switch_mode = true
 	lan = LanDiscoveryScript.new()
 	lan.start_host({"name": "萌兽峡谷 · 局域网房间", "port": NetProto.DEFAULT_PORT,
 		"state": "waiting", "ver": NetProto.VER,
@@ -270,6 +298,11 @@ func _net_host_start() -> void:
 	if net_peer_hero == current_hero:
 		net_lobby.set_error("双方英雄重复了，请一方点「换英雄」")
 		return
+	# 5.4：职业也必须互斥（房间内已提示，这里兜底拦截）。
+	var my_role := _hero_role_of(current_hero)
+	if my_role != "" and my_role == _hero_role_of(net_peer_hero):
+		net_lobby.set_error("双方职业重复了（都是%s），请一方点「换职业」" % my_role)
+		return
 	if lan != null:
 		lan.stop()
 		lan = null
@@ -297,6 +330,8 @@ func _net_join_room(ip: String) -> void:
 		return
 	net_role = 2
 	net_last_host_ip = ip
+	if net_lobby != null:
+		net_lobby.can_switch_mode = false
 	# 保持房间发现继续跑（连接失败时列表还在）。
 	_start_lan_client()
 	net_session = NetSessionScript.new()
@@ -376,6 +411,16 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 		welcome.encode_u32(6, 0)
 		welcome.encode_u32(10, 0)
 		net_session.send_to(peer_obj, NetProto.pack_msg(NetProto.MSG_WELCOME, welcome), true)
+		# 5.4：把自己的英雄也告诉队友——客户端据此在右侧显示房主头像/名称/职业/简介。
+		var my_pl := PackedByteArray()
+		my_pl.resize(NetProto.HERO_BYTES)
+		_write_hero8(my_pl, 0, net_lobby.my_hero_id())
+		net_session.send_to(peer_obj, NetProto.pack_msg(NetProto.MSG_HERO, my_pl), true)
+		# 5.4：把当前模式也告诉队友（房间内可切换，队友后加入也要同步到最新模式）。
+		var mode_pl := PackedByteArray()
+		mode_pl.resize(1)
+		mode_pl.encode_u8(0, 1 if current_mode_5v5 else 0)
+		net_session.send_to(peer_obj, NetProto.pack_msg(NetProto.MSG_MODE, mode_pl), true)
 		if OS.is_debug_build():
 			print("[NET] host got HELLO hero=", hero)
 		if "--net-auto-start" in OS.get_cmdline_user_args():
@@ -402,6 +447,13 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 					get_tree().create_timer(1.5).timeout.connect(func():
 						if net_lobby != null:
 							net_lobby.cycle_my_hero())
+	elif t == NetProto.MSG_MODE and net_lobby != null:
+		# 5.4：房主在房间内切换了 3v3 / 5v5。
+		if pl.size() >= 1:
+			current_mode_5v5 = pl.decode_u8(0) == 1
+			net_lobby.set_mode(current_mode_5v5)
+			if OS.is_debug_build():
+				print("[NET] peer mode -> ", "5v5" if current_mode_5v5 else "3v3")
 	elif t == NetProto.MSG_START and net_lobby != null:
 		# 客户端收到出发：按同一参数开局，自己作为 P2。
 		if pl.size() < 38:
@@ -414,6 +466,11 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 		if p2 != current_hero:
 			# 房主记录的 P2 与本地不一致（双方数据不同步），拒绝进入。
 			net_lobby.set_error("房间英雄信息不一致，请重新加入")
+			return
+		# 5.4：职业互斥兜底（与房主出发前校验一致）。
+		var p2_role := _hero_role_of(p2)
+		if p2_role != "" and p2_role == _hero_role_of(p1):
+			net_lobby.set_error("双方职业重复了（都是%s），请一方点「换职业」" % p2_role)
 			return
 		net_active = true
 		net_join_deadline_ms = 0
@@ -429,6 +486,8 @@ func _on_net_status(text: String, color := Color("F2C14E")) -> void:
 
 
 func _on_net_fatal(text: String) -> void:
+	if OS.is_debug_build():
+		print("[NET] FATAL ", text)
 	if net_overlay != null:
 		net_overlay.set_msg(text, Color("E86A5A"))
 	# 5.2：给足时间看清原因（原来 2.2 秒一闪就回首页）。
@@ -436,6 +495,8 @@ func _on_net_fatal(text: String) -> void:
 
 
 func _on_net_pause(v: bool) -> void:
+	if OS.is_debug_build():
+		print("[NET] pause=", v)
 	paused = v
 	if hud != null:
 		hud.paused = v
@@ -740,6 +801,14 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 		hud.add_child(net_overlay)
 		net_acc = 0.0
 		net_active = true
+		# 调试：--net-auto-pause 房主进局 3 秒后暂停、6 秒后恢复（核对暂停同步与「卡住退出」回归）。
+		if net_mode == 1 and "--net-auto-pause" in OS.get_cmdline_user_args():
+			get_tree().create_timer(3.0).timeout.connect(func():
+				if net_match != null:
+					net_match.request_pause())
+			get_tree().create_timer(6.0).timeout.connect(func():
+				if net_match != null:
+					net_match.request_pause())
 
 	# 调试：直接触发峡谷巨兽（5v5 为 4:00，3v3 为 3:00），检查模型与推进。
 	if "--boss" in OS.get_cmdline_user_args():
@@ -913,6 +982,10 @@ func _process(delta: float) -> void:
 			fx_now, get_viewport().scaling_3d_scale]
 		hud.perf_text = perf_text
 
+	# 5.4：联机暂停期间也必须继续收发（心跳/控制/帧）。否则房主恢复暂停后客户端收不到
+	# MSG_PAUSE 会永远停在暂停；客户端收不到心跳还会误判「房主已离开」而退出（真机现象）。
+	if net_match != null:
+		net_match.poll_session()
 	if not paused:
 		if walk_debug.length_squared() > 0.01 and sim.player != null and net_match == null:
 			sim.player_move = walk_debug
@@ -923,7 +996,6 @@ func _process(delta: float) -> void:
 		var t0 := Time.get_ticks_usec()
 		if net_match != null:
 			# 5.0 联机：房主按固定步进生成权威帧；客户端按收到帧推进。
-			net_match.poll_session()
 			if net_match.role == net_match.Role.HOST:
 				sim_acc += delta
 				var hs := 0
@@ -1152,6 +1224,10 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		# 自动跑图/录制时窗口通常不在前台，失焦不自动暂停，否则会录到暂停面板。
 		if auto_run:
+			return
+		# 5.4：联机对局不自动暂停——暂停必须双方同步（房主裁决），自动暂停会把队友一起拖进
+		# 暂停，真机上表现为「队友进局就卡住然后退出」。手动暂停键仍可用。
+		if net_match != null:
 			return
 		if match_active and sim != null and not sim.over and not paused:
 			_toggle_pause()
