@@ -65,6 +65,30 @@ func _run_match(seed_value: int, max_ticks: int, takeover_at: int) -> Array:
 	return issues
 
 
+func _run_match5(seed_value: int) -> Array:
+	var issues: Array = []
+	var a = BattleSimScript.new()
+	var b = BattleSimScript.new()
+	a.setup("tiger", 0, seed_value, true, "fox")
+	b.setup("tiger", 0, seed_value, true, "fox")
+	if a.player2 == null or b.player2 == null:
+		issues.append("5v5 合作没有生成 P2")
+		return issues
+	var tick := 0
+	while tick < 40000 and not a.over and not b.over:
+		tick += 1
+		_apply(a, b, tick)
+		a.step(DT)
+		b.step(DT)
+		if tick % 60 == 0 and a.state_digest() != b.state_digest():
+			issues.append("5v5 seed %d tick %d 摘要分叉" % [seed_value, tick])
+			break
+	if a.state_digest() != b.state_digest():
+		issues.append("5v5 终局摘要不一致")
+	print("  [5v5 %d] ticks=%d over=%s digest=%d" % [seed_value, tick, str(a.over), a.state_digest()])
+	return issues
+
+
 func _init() -> void:
 	var issues: Array = []
 	# 1) 两局整局对照（含一次接管后仍一致）。
@@ -90,7 +114,9 @@ func _init() -> void:
 	s2.step(DT)
 	if s1.state_digest() == s2.state_digest():
 		issues.append("单侧移动后摘要没有变化")
-	# 3) 玩家职业与队友职业唯一性（合作模式）。
+	# 3) 5v5 双人整局对照（联机同样支持 5v5）。
+	issues += _run_match5(20261204)
+	# 4) 玩家职业与队友职业唯一性（合作模式）。
 	var s3 = BattleSimScript.new()
 	s3.setup("cat", 0, 555, false, "panda")
 	var roles := {}

@@ -67,6 +67,7 @@ var net_peer_hero := ""
 var net_active := false
 var net_acc := 0.0
 var net_fatal_until_ms := 0
+var net_join_deadline_ms := 0
 var hero_names_cache: Dictionary = {}
 var _pending_start_payload := PackedByteArray()
 
@@ -110,6 +111,11 @@ func _ready() -> void:
 		call_deferred("_debug_net_create")
 	elif "--net-lobby" in args:
 		call_deferred("_open_net_lobby")
+	# 调试：--net-auto-start 房主在队友加入后自动出发（双进程 E2E）；--net-join=IP 自动加入。
+	for a in args:
+		if str(a).begins_with("--net-join="):
+			var jip := str(a).substr(11)
+			call_deferred("_debug_net_join", jip)
 
 
 # ---------------- 5.0 局域网合作：大厅与网络 ----------------
@@ -117,6 +123,11 @@ func _ready() -> void:
 func _debug_net_create() -> void:
 	_open_net_lobby()
 	_net_create_room()
+
+
+func _debug_net_join(ip: String) -> void:
+	_open_net_lobby()
+	_net_join_room(ip)
 
 
 func _open_net_lobby() -> void:
@@ -127,6 +138,7 @@ func _open_net_lobby() -> void:
 	paused = false
 	net_lobby = NetLobbyScript.new()
 	add_child(net_lobby)
+	net_lobby.set_mode(current_mode_5v5)
 	net_lobby.set_my_hero(_hero_name_of(current_hero))
 	net_lobby.create_room_pressed.connect(_net_create_room)
 	net_lobby.join_room_pressed.connect(_net_join_room)
@@ -147,21 +159,27 @@ func _net_create_room() -> void:
 	_stop_net_core()
 	lan = LanDiscoveryScript.new()
 	lan.start_host({"name": "萌兽峡谷 · 局域网房间", "port": NetProto.DEFAULT_PORT,
-		"state": "waiting", "ver": NetProto.VER})
+		"state": "waiting", "ver": NetProto.VER,
+		"mode": "5v5" if current_mode_5v5 else "3v3"})
 	net_session = NetSessionScript.new()
 	if not net_session.host(NetProto.DEFAULT_PORT):
 		net_session = null
 		net_lobby.set_error("创建房间失败：端口被占用，请重试")
 		return
+	if OS.is_debug_build():
+		print("[NET] host ready port=", NetProto.DEFAULT_PORT)
 	net_session.message.connect(_net_lobby_message)
-	net_session.peer_connected.connect(func(_p): net_lobby.set_status("检测到设备，正在握手…"))
+	net_session.peer_connected.connect(func(_p):
+		if OS.is_debug_build():
+			print("[NET] host peer_connected")
+		net_lobby.set_status("检测到设备，正在握手…"))
 	net_session.peer_disconnected.connect(func(_p):
 		net_peer_hero = ""
 		if net_lobby != null and net_lobby.view == "host_room":
 			net_lobby.show_host_room(LanDiscoveryScript.local_ips(), NetProto.DEFAULT_PORT,
 				_hero_name_of(current_hero)))
 	net_lobby.show_host_room(LanDiscoveryScript.local_ips(), NetProto.DEFAULT_PORT,
-		_hero_name_of(current_hero))
+		_hero_name_of(current_hero), current_mode_5v5)
 
 
 func _net_host_start() -> void:
@@ -180,14 +198,16 @@ func _net_host_start() -> void:
 	pl.resize(22)
 	pl.encode_u32(0, seedv)
 	pl.encode_u8(4, current_difficulty)
-	pl.encode_u8(5, 0)
+	pl.encode_u8(5, 1 if current_mode_5v5 else 0)
 	_write_hero8(pl, 6, current_hero)
 	_write_hero8(pl, 14, net_peer_hero)
 	for p in net_session.clients:
 		net_session.send_to(p, NetProto.pack_msg(NetProto.MSG_START, pl), true)
 	net_active = true
 	_pending_start_payload = pl
-	_start_match(current_hero, current_difficulty, seedv, false, net_peer_hero, 1)
+	if OS.is_debug_build():
+		print("[NET] host starting match p2=", net_peer_hero, " mode5=", current_mode_5v5)
+	_start_match(current_hero, current_difficulty, seedv, current_mode_5v5, net_peer_hero, 1)
 
 
 func _net_join_room(ip: String) -> void:
@@ -199,11 +219,17 @@ func _net_join_room(ip: String) -> void:
 		net_session = null
 		net_lobby.set_error("连接失败：检查 IP 与同一 WiFi / 热点")
 		return
+	if OS.is_debug_build():
+		print("[NET] client joining ", ip)
 	net_session.message.connect(_net_lobby_message)
-	net_session.peer_connected.connect(func(_p): _net_client_send_hello())
+	net_session.peer_connected.connect(func(_p):
+		if OS.is_debug_build():
+			print("[NET] client connected, sending hello")
+		_net_client_send_hello())
 	net_session.peer_disconnected.connect(func(_p):
-		if net_lobby != null:
-			net_lobby.set_error("房主已离开"))
+		if net_lobby != null and net_join_deadline_ms > 0:
+			net_lobby.set_error("连接失败：确认两端在同一 WiFi/热点、IP 输入正确"))
+	net_join_deadline_ms = Time.get_ticks_msec() + 10000
 	net_lobby.enter_joining()
 
 
@@ -238,6 +264,8 @@ func _app_hash() -> int:
 
 func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 	var t: int = NetProto.msg_type(data)
+	if OS.is_debug_build():
+		print("[NET] lobby msg type=", t)
 	var pl: PackedByteArray = NetProto.msg_payload(data)
 	if t == NetProto.MSG_HELLO and net_lobby != null:
 		# 房主大厅：校验版本/数据，记录队友英雄。
@@ -252,7 +280,22 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 		net_peer_hero = hero
 		net_lobby.set_peer_joined(_hero_name_of(hero))
 		net_lobby.set_status("")
+		# 大厅应答 WELCOME：客户端据此清除连接超时并进入"等待出发"。
+		var welcome := PackedByteArray()
+		welcome.resize(13)
+		welcome.encode_u8(0, 0)
+		welcome.encode_u32(2, 0)
+		welcome.encode_u32(6, 0)
+		welcome.encode_u32(10, 0)
+		net_session.send_to(peer_obj, NetProto.pack_msg(NetProto.MSG_WELCOME, welcome), true)
+		if OS.is_debug_build():
+			print("[NET] host got HELLO hero=", hero)
+		if "--net-auto-start" in OS.get_cmdline_user_args():
+			get_tree().create_timer(2.5).timeout.connect(func():
+				if net_lobby != null and net_peer_hero != "":
+					_net_host_start())
 	elif t == NetProto.MSG_WELCOME and net_lobby != null:
+		net_join_deadline_ms = 0
 		if pl.size() >= 3:
 			var ok: int = pl.decode_u8(0)
 			if ok == 2:
@@ -267,6 +310,7 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 			return
 		var seedv: int = pl.decode_u32(0)
 		var diff: int = pl.decode_u8(4)
+		var mode5: bool = pl.decode_u8(5) == 1
 		var p1 := _read_hero8(pl, 6)
 		var p2 := _read_hero8(pl, 14)
 		if p2 != current_hero:
@@ -274,7 +318,11 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 			net_lobby.set_error("房间英雄信息不一致，请重新加入")
 			return
 		net_active = true
-		_start_match(p1, diff, seedv, false, p2, 2)
+		net_join_deadline_ms = 0
+		current_mode_5v5 = mode5
+		if OS.is_debug_build():
+			print("[NET] client starting match p1=", p1, " mode5=", mode5)
+		_start_match(p1, diff, seedv, mode5, p2, 2)
 
 
 func _on_net_status(text: String, color := Color("F2C14E")) -> void:
@@ -706,6 +754,9 @@ func _process(delta: float) -> void:
 		# 5.0 大厅阶段：驱动房间发现与 fatal 计时（无战斗模拟）。
 		if net_lobby != null:
 			var now_l := Time.get_ticks_msec()
+			# 大厅阶段必须驱动 ENet 事件（连接/握手/消息），否则永远收不到 HELLO/START。
+			if net_session != null:
+				net_session.poll()
 			net_acc += delta
 			if net_acc >= 0.5:
 				net_acc = 0.0
@@ -715,6 +766,13 @@ func _process(delta: float) -> void:
 			if net_fatal_until_ms > 0 and now_l >= net_fatal_until_ms:
 				net_fatal_until_ms = 0
 				_show_home()
+			if net_join_deadline_ms > 0 and now_l >= net_join_deadline_ms:
+				net_join_deadline_ms = 0
+				if net_session != null:
+					net_session.close()
+					net_session = null
+				if net_lobby != null:
+					net_lobby.set_error("连接超时：确认房主已开房间、两端在同一 WiFi/热点，IP 优先用 192.168 开头的地址")
 		return
 
 	fps_frames += 1

@@ -31,6 +31,8 @@ var _root: VBoxContainer
 var _main_box: VBoxContainer
 var _host_box: VBoxContainer
 var _join_box: VBoxContainer
+var _title_label: Label
+var mode5 := false
 var _status_label: Label
 var _rooms_box: VBoxContainer
 var _ip_edit: LineEdit
@@ -111,7 +113,8 @@ func _build() -> void:
 	_root.add_theme_constant_override("separation", 22)
 	margin.add_child(_root)
 
-	_root.add_child(_mk_label("局域网合作 · 3v3 双人推塔", 44, GOLD))
+	_title_label = _mk_label("局域网合作 · 3v3 双人推塔", 44, GOLD)
+	_root.add_child(_title_label)
 	_root.add_child(_mk_label("两人各控一名蓝方英雄，其余交给 AI；断线由 AI 接管，可重连回到本局。",
 		24, Color(CREAM, 0.75)))
 
@@ -175,7 +178,7 @@ func _build() -> void:
 
 
 func lan_scan_hint() -> void:
-	status_text = "正在搜索附近的房间…"
+	status_text = "正在搜索附近的房间… 搜不到就手动输入房主 IP（热点地址一般是 192.168 开头）"
 	_refresh_views()
 
 
@@ -185,6 +188,12 @@ func _refresh_views() -> void:
 	_join_box.visible = view == "join"
 	_status_label.text = error_text if error_text != "" else status_text
 	_status_label.add_theme_color_override("font_color", RED if error_text != "" else GOLD)
+
+
+func set_mode(m5: bool) -> void:
+	mode5 = m5
+	if _title_label != null:
+		_title_label.text = "局域网合作 · %s 双人推塔" % ("5v5" if m5 else "3v3")
 
 
 func set_status(text: String) -> void:
@@ -198,12 +207,19 @@ func set_error(text: String) -> void:
 	_refresh_views()
 
 
-func show_host_room(ips: Array, port: int, hero: String) -> void:
+func show_host_room(ips: Array, port: int, hero: String, m5 := false) -> void:
 	view = "host_room"
 	host_ips = ips
 	host_port = port
 	host_hero = hero
-	_ip_label.text = "房间已创建 · 端口 %d\n本机 IP：%s" % [port, " / ".join(PackedStringArray(ips))]
+	mode5 = m5
+	set_mode(m5)
+	var ip_lines := "
+".join(PackedStringArray(ips))
+	_ip_label.text = "房间已创建（%s）· 端口 %d
+本机 IP（让队友抄 192.168 开头的那个）：
+%s" % [
+		"5v5" if m5 else "3v3", port, ip_lines]
 	_peer_label.text = "等待队友加入…（同一 WiFi 或你的热点下，让队友选「加入房间」）"
 	_start_btn.disabled = true
 	_refresh_views()
@@ -235,7 +251,8 @@ func set_rooms(list: Array) -> void:
 			Color(CREAM, 0.6)))
 		return
 	for r in list:
-		var label := "%s · %s · 端口 %d" % [str(r["name"]), str(r["ip"]), int(r["port"])]
+		var label := "%s（%s）· %s · 端口 %d" % [str(r["name"]), str(r.get("mode", "3v3")),
+			str(r["ip"]), int(r["port"])]
 		var btn := _mk_button(label, Callable(), GREEN)
 		btn.pressed.connect(_on_room_pressed.bind(str(r["ip"])))
 		_rooms_box.add_child(btn)
