@@ -228,6 +228,17 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 		sim.tide_buff_t[int(sim.player.team)] = 99.0
 	if "--flame-buff" in OS.get_cmdline_user_args():
 		sim.flame_buff_t[int(sim.player.team)] = 99.0
+	# 调试：--status-fx 一次挂齐护盾/猎杀标记/慢半拍，核对持续状态随身表现（4.73）。
+	if "--status-fx" in OS.get_cmdline_user_args():
+		sim.player.shield = sim.player.max_hp * 0.12
+		sim.player.shield_t = 9.0
+		sim.player.delay_t = 9.0
+		for h in sim.heroes:
+			if h.team != sim.player.team:
+				h.pos = sim.player.pos + Vector2(120, 30)
+				h.prev_pos = h.pos
+				h.mark_t = 9.0
+				break
 	if "--ult" in OS.get_cmdline_user_args():
 		sim.player.level = 2
 		sim.player.xp = sim.xp_to_level2

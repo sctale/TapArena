@@ -733,6 +733,114 @@ func _make_death_stars() -> Node3D:
 	return stars
 
 
+func _sync_status_fx(item: Dictionary, root: Node3D, u) -> void:
+	# 4.73 持续状态随身表现：技能生效期间要"看得见状态"，不只是施法一瞬的圈。
+	var now := Time.get_ticks_msec() * 0.001
+	var alive: bool = u.is_alive()
+	# 护盾（熊猫竹叶护盾/开屏/暖云/兽甲…）：8 片斜叶绕身 + 脚底薄环。
+	var shielded: bool = alive and float(u.shield) > 0.0 and float(u.shield_t) > 0.0
+	if shielded and not item.has("shield_fx"):
+		_create_shield_fx(item, u.accent)
+	if item.has("shield_fx"):
+		var sf: Node3D = item["shield_fx"]
+		sf.visible = shielded
+		if shielded:
+			sf.rotation.y = now * 2.4
+			for k in range(sf.get_child_count() - 1):
+				var leaf: Node3D = sf.get_child(k)
+				leaf.position.y = 20.0 + float(k % 3) * 9.0 + sin(now * 3.4 + float(k) * 0.9) * 3.0
+	# 猎杀标记：被狼嚎/声呐标记的敌人头顶三颗红菱旋转。
+	var marked: bool = alive and float(u.mark_t) > 0.0
+	if marked and not item.has("mark_fx"):
+		_create_mark_fx(item, float(u.height))
+	if item.has("mark_fx"):
+		var mf: Node3D = item["mark_fx"]
+		mf.visible = marked
+		if marked:
+			mf.rotation.y = -now * 3.0
+	# 慢半拍：自己的延迟状态头顶挂一圈金色沙粒。
+	var delayed: bool = alive and float(u.delay_t) > 0.0
+	if delayed and not item.has("delay_fx"):
+		_create_delay_fx(item, float(u.height))
+	if item.has("delay_fx"):
+		var df: Node3D = item["delay_fx"]
+		df.visible = delayed
+		if delayed:
+			df.rotation.y = now * 1.8
+
+
+func _create_shield_fx(item: Dictionary, color: Color) -> void:
+	# 护盾叶片环：统一形状（叶片），颜色取英雄 accent——熊猫绿竹叶、羊粉云叶、
+	# 孔雀紫羽叶、玄武金甲片、犀牛皮甲片各按本色绕身，盾消失即隐藏。
+	var holder := Node3D.new()
+	holder.name = "shield_fx"
+	var leaf_mesh: ArrayMesh = _box_mesh("shield_leaf", 4.5, 1.6, 11.0)
+	var mat := _fx_mat(color, 0.85)
+	for i in range(8):
+		var leaf := MeshInstance3D.new()
+		leaf.mesh = leaf_mesh
+		leaf.material_override = mat
+		leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ang := TAU * float(i) / 8.0
+		leaf.position = Vector3(cos(ang) * 27.0, 20.0 + float(i % 3) * 9.0, sin(ang) * 27.0)
+		leaf.rotation = Vector3(0.35, -ang, 0.5)
+		holder.add_child(leaf)
+	var ring := MeshInstance3D.new()
+	var ring_cm := CylinderMesh.new()
+	ring_cm.top_radius = 1.0
+	ring_cm.bottom_radius = 1.0
+	ring_cm.height = 0.8
+	ring_cm.radial_segments = 24
+	ring_cm.rings = 1
+	ring.mesh = ring_cm
+	ring.material_override = _alpha_material(Color(color.r, color.g, color.b, 0.22))
+	ring.position = Vector3(0, 4.0, 0)
+	ring.scale = Vector3(32.0, 1.0, 32.0)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(ring)
+	holder.visible = false
+	(item["root"] as Node3D).add_child(holder)
+	item["shield_fx"] = holder
+
+
+func _create_mark_fx(item: Dictionary, height: float) -> void:
+	var holder := Node3D.new()
+	holder.name = "mark_fx"
+	var mat := _fx_mat(Color(1.0, 0.45, 0.35), 0.9)
+	var diamond: ArrayMesh = _box_mesh("mark_diamond", 4.2, 4.2, 1.2)
+	for i in range(3):
+		var mi := MeshInstance3D.new()
+		mi.mesh = diamond
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ang := TAU * float(i) / 3.0
+		mi.position = Vector3(cos(ang) * 13.0, height + 14.0, sin(ang) * 13.0)
+		mi.rotation = Vector3(0, ang, 0.785)
+		holder.add_child(mi)
+	holder.visible = false
+	(item["root"] as Node3D).add_child(holder)
+	item["mark_fx"] = holder
+
+
+func _create_delay_fx(item: Dictionary, height: float) -> void:
+	# 慢半拍：金色沙粒+慢速沙漏感，绕头顶缓缓转。
+	var holder := Node3D.new()
+	holder.name = "delay_fx"
+	var mat := _fx_mat(Color(0.95, 0.85, 0.5), 0.9)
+	var sand: ArrayMesh = _box_mesh("delay_sand", 3.2, 3.2, 3.2)
+	for i in range(4):
+		var mi := MeshInstance3D.new()
+		mi.mesh = sand
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ang := TAU * float(i) / 4.0
+		mi.position = Vector3(cos(ang) * 12.0, height + 12.0 + float(i % 2) * 5.0, sin(ang) * 12.0)
+		holder.add_child(mi)
+	holder.visible = false
+	(item["root"] as Node3D).add_child(holder)
+	item["delay_fx"] = holder
+
+
 func _add_hero(u) -> void:
 	var root := Node3D.new()
 	root.name = "Hero_%d" % u.uid
@@ -1095,6 +1203,9 @@ func _sync_units(delta: float) -> void:
 				if st2 != null:
 					st2.rotation.y += delta * 3.2
 		item["root"].visible = hero_alive or float(item.get("downed_t", 0.0)) > 0.0
+		# 4.73 隐身（尖刺伏击/隐身伏击）期间本体快速闪烁，敌人的锁定感被削弱。
+		if hero_alive and float(u.vanish_t) > 0.0:
+			item["root"].visible = item["root"].visible and int(Time.get_ticks_msec() / 90) % 2 == 0
 
 	var dead_minions: Array = []
 	for uid in minion_nodes:
@@ -1493,6 +1604,8 @@ func _sync_hero(u, delta: float) -> void:
 	root.position.y += act_lift
 	root.rotation = Vector3(act_pitch, base_yaw + act_yaw, act_roll)
 	root.scale = Vector3(s * sxz * act_sxz, s * sy * act_sy, s * sxz * act_sxz)
+	# 4.73 持续状态随身表现：护盾环绕 / 猎杀标记 / 慢半拍沙漏。
+	_sync_status_fx(item, root, u)
 	# 4.69：被击败坐地——身体下沉、双腿前伸、双臂自然垂、垂头摇晃（人形保持原大小）。
 	if not u.is_alive():
 		var dn := Time.get_ticks_msec() * 0.001 + float(u.uid) * 0.5
