@@ -26,6 +26,7 @@ var peer_hero := ""
 var my_hero := ""
 var rooms: Array = []
 
+var font: Font = null
 var _root: VBoxContainer
 var _main_box: VBoxContainer
 var _host_box: VBoxContainer
@@ -39,6 +40,10 @@ var _ip_label: Label
 
 
 func _ready() -> void:
+	# 内置控件默认字体没有中文字形（会显示方块乱码），统一换项目 CJK 字体。
+	font = load("res://assets/fonts/TapArenaCJK.ttf")
+	if font == null:
+		font = ThemeDB.fallback_font
 	# Node3D 父级下 set_anchors_preset 不会刷新尺寸，显式 anchor+offset（与 HUD 同款）。
 	anchor_right = 1.0
 	anchor_bottom = 1.0
@@ -54,6 +59,7 @@ func _mk_button(text: String, cb: Callable, color := GREEN) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(0, 96)
+	b.add_theme_font_override("font", font)
 	b.add_theme_font_size_override("font_size", 34)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color.darkened(0.35)
@@ -65,6 +71,12 @@ func _mk_button(text: String, cb: Callable, color := GREEN) -> Button:
 	sb2.bg_color = color.darkened(0.2)
 	b.add_theme_stylebox_override("hover", sb2)
 	b.add_theme_stylebox_override("pressed", sb2)
+	# 禁用态保持描边可见（出发按钮在队友加入前是禁用灰，不能像消失）。
+	var sb3 := sb.duplicate()
+	sb3.bg_color = color.darkened(0.55)
+	sb3.border_color = color.darkened(0.25)
+	b.add_theme_stylebox_override("disabled", sb3)
+	b.add_theme_color_override("font_disabled_color", Color(CREAM, 0.45))
 	b.add_theme_color_override("font_color", CREAM)
 	b.pressed.connect(cb)
 	return b
@@ -73,6 +85,7 @@ func _mk_button(text: String, cb: Callable, color := GREEN) -> Button:
 func _mk_label(text: String, size := 26, color := CREAM) -> Label:
 	var l := Label.new()
 	l.text = text
+	l.add_theme_font_override("font", font)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -141,6 +154,7 @@ func _build() -> void:
 	_ip_edit.placeholder_text = "手动输入房主 IP（如 192.168.43.1）"
 	_ip_edit.custom_minimum_size = Vector2(0, 84)
 	_ip_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ip_edit.add_theme_font_override("font", font)
 	_ip_edit.add_theme_font_size_override("font_size", 30)
 	hb.add_child(_ip_edit)
 	var join_btn := _mk_button("连接", func():

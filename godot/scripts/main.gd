@@ -104,9 +104,20 @@ func _ready() -> void:
 		_start_match(current_hero, current_difficulty, current_seed, current_mode_5v5)
 	else:
 		_show_home()
+	# 调试：--net-lobby 直接打开联机大厅（核对 UI 与状态提示）；
+	# --net-create 进一步直接创建房间（核对房间页/白屏修复）。
+	if "--net-create" in args:
+		call_deferred("_debug_net_create")
+	elif "--net-lobby" in args:
+		call_deferred("_open_net_lobby")
 
 
 # ---------------- 5.0 局域网合作：大厅与网络 ----------------
+
+func _debug_net_create() -> void:
+	_open_net_lobby()
+	_net_create_room()
+
 
 func _open_net_lobby() -> void:
 	_stop_net()
@@ -133,7 +144,7 @@ func _hero_name_of(id: String) -> String:
 
 
 func _net_create_room() -> void:
-	_stop_net()
+	_stop_net_core()
 	lan = LanDiscoveryScript.new()
 	lan.start_host({"name": "萌兽峡谷 · 局域网房间", "port": NetProto.DEFAULT_PORT,
 		"state": "waiting", "ver": NetProto.VER})
@@ -180,7 +191,7 @@ func _net_host_start() -> void:
 
 
 func _net_join_room(ip: String) -> void:
-	_stop_net()
+	_stop_net_core()
 	if net_lobby == null:
 		return
 	net_session = NetSessionScript.new()
@@ -289,7 +300,8 @@ func _on_net_pause(v: bool) -> void:
 		net_overlay.set_msg("")
 
 
-func _stop_net() -> void:
+func _stop_net_core() -> void:
+	# 只清理网络资源，保留大厅界面（创建/加入房间时复用）。
 	if net_match != null:
 		net_match.close()
 		net_match = null
@@ -299,14 +311,18 @@ func _stop_net() -> void:
 	if lan != null:
 		lan.stop()
 		lan = null
-	if net_lobby != null:
-		net_lobby.queue_free()
-		net_lobby = null
 	net_overlay = null
 	net_active = false
 	net_peer_hero = ""
 	net_acc = 0.0
 	net_fatal_until_ms = 0
+
+
+func _stop_net() -> void:
+	_stop_net_core()
+	if net_lobby != null:
+		net_lobby.queue_free()
+		net_lobby = null
 
 
 func _clear_scene() -> void:

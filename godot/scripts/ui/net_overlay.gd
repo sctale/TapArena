@@ -5,9 +5,13 @@ extends Control
 
 var message := ""
 var color := Color("F2C14E")
+var font: Font = null
 
 
 func _ready() -> void:
+	font = load("res://assets/fonts/TapArenaCJK.ttf")
+	if font == null:
+		font = ThemeDB.fallback_font
 	# Node3D 父级下 set_anchors_preset 不会刷新尺寸，显式 anchor+offset（与 HUD 同款）。
 	anchor_right = 1.0
 	anchor_bottom = 1.0
@@ -30,7 +34,7 @@ func _draw() -> void:
 	if message == "":
 		return
 	var vp := size
-	var f := ThemeDB.fallback_font
+	var f: Font = font if font != null else ThemeDB.fallback_font
 	var fs := int(maxf(22.0, vp.y * 0.024))
 	var tw := f.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var w := tw + 64.0
