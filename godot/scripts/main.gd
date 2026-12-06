@@ -131,6 +131,12 @@ func _debug_net_join(ip: String) -> void:
 
 
 func _open_net_lobby() -> void:
+	# 进联机前从首页实时同步：英雄（当前选中卡）、难度、模式——外面选什么就联机什么。
+	if home != null:
+		current_mode_5v5 = home.mode_5v5
+		current_difficulty = home.difficulty
+		if home.sel_index >= 0 and home.sel_index < home.heroes.size():
+			current_hero = str(home.heroes[home.sel_index].get("id", current_hero))
 	_stop_net()
 	_clear_scene()
 	Engine.max_fps = 30
@@ -139,11 +145,27 @@ func _open_net_lobby() -> void:
 	net_lobby = NetLobbyScript.new()
 	add_child(net_lobby)
 	net_lobby.set_mode(current_mode_5v5)
-	net_lobby.set_my_hero(_hero_name_of(current_hero))
+	var choices := _hero_choices()
+	net_lobby.set_hero_choices(choices["ids"], choices["names"], current_hero)
 	net_lobby.create_room_pressed.connect(_net_create_room)
 	net_lobby.join_room_pressed.connect(_net_join_room)
 	net_lobby.start_match_pressed.connect(_net_host_start)
 	net_lobby.leave_pressed.connect(_show_home)
+	net_lobby.hero_changed.connect(_net_my_hero_changed)
+
+
+func _hero_choices() -> Dictionary:
+	var ids: Array = []
+	var names: Dictionary = {}
+	if hero_names_cache.is_empty():
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/heroes.json"))
+		if parsed != null:
+			for d in parsed.get("heroes", []):
+				hero_names_cache[str(d.get("id", ""))] = str(d.get("name", ""))
+	for id in hero_names_cache:
+		ids.append(id)
+		names[id] = hero_names_cache[id]
+	return {"ids": ids, "names": names}
 
 
 func _hero_name_of(id: String) -> String:
@@ -153,6 +175,20 @@ func _hero_name_of(id: String) -> String:
 			for d in parsed.get("heroes", []):
 				hero_names_cache[str(d.get("id", ""))] = str(d.get("name", ""))
 	return str(hero_names_cache.get(id, id))
+
+
+func _net_my_hero_changed(hero_id: String) -> void:
+	current_hero = hero_id
+	if net_session == null:
+		return
+	var pl := PackedByteArray()
+	pl.resize(8)
+	_write_hero8(pl, 0, hero_id)
+	var msg := NetProto.pack_msg(NetProto.MSG_HERO, pl)
+	if net_session.server_peer != null:
+		net_session.send_to(net_session.server_peer, msg, true)
+	for p in net_session.clients:
+		net_session.send_to(p, msg, true)
 
 
 func _net_create_room() -> void:
@@ -186,8 +222,10 @@ func _net_host_start() -> void:
 	if net_session == null or net_peer_hero == "":
 		net_lobby.set_error("还没有队友加入")
 		return
+	if net_lobby != null and net_lobby.my_hero_id() != "":
+		current_hero = net_lobby.my_hero_id()
 	if net_peer_hero == current_hero:
-		net_lobby.set_error("双方英雄重复了，请一方回首页换英雄")
+		net_lobby.set_error("双方英雄重复了，请一方点「换英雄」")
 		return
 	if lan != null:
 		lan.stop()
@@ -278,6 +316,7 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 			net_lobby.set_error("对方游戏版本不一致，请安装同一版本后重试")
 			return
 		net_peer_hero = hero
+		net_lobby.set_peer_hero(hero)
 		net_lobby.set_peer_joined(_hero_name_of(hero))
 		net_lobby.set_status("")
 		# 大厅应答 WELCOME：客户端据此清除连接超时并进入"等待出发"。
@@ -294,6 +333,12 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 			get_tree().create_timer(2.5).timeout.connect(func():
 				if net_lobby != null and net_peer_hero != "":
 					_net_host_start())
+	elif t == NetProto.MSG_HERO and net_lobby != null:
+		if pl.size() >= 8:
+			net_peer_hero = _read_hero8(pl, 0)
+			net_lobby.set_peer_hero(net_peer_hero)
+			if OS.is_debug_build():
+				print("[NET] peer hero updated=", net_peer_hero)
 	elif t == NetProto.MSG_WELCOME and net_lobby != null:
 		net_join_deadline_ms = 0
 		if pl.size() >= 3:
@@ -304,6 +349,10 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 				net_lobby.set_error("双方游戏数据不一致，请安装同一版本")
 			else:
 				net_lobby.set_status("已加入房间，等待房主出发…")
+				if "--net-cycle-hero" in OS.get_cmdline_user_args():
+					get_tree().create_timer(1.5).timeout.connect(func():
+						if net_lobby != null:
+							net_lobby.cycle_my_hero())
 	elif t == NetProto.MSG_START and net_lobby != null:
 		# 客户端收到出发：按同一参数开局，自己作为 P2。
 		if pl.size() < 22:

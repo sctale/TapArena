@@ -31,6 +31,7 @@ const MSG_RESUME_BEGIN := 15 # host -> client: {from_tick u32, to_tick u32, resu
 const MSG_RESUME_DATA := 16  # host -> client: {count u16, frames...}
 const MSG_RESUME_DONE := 17  # client -> host: {at_tick u32}
 const MSG_BYE := 18
+const MSG_HERO := 19    # 大厅换英雄同步：{hero 8B}（双向）
 
 # 帧头标志
 const FLAG_P2_AI := 1
