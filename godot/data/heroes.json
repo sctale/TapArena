@@ -2232,7 +2232,8 @@
           "color": "#BFF3FF",
           "range": 235,
           "knock": 12,
-          "speed": 900
+          "speed": 900,
+          "arc": true
         },
         {
           "name": "巨浪推进",
@@ -2345,18 +2346,17 @@
           "slow": 0.7
         },
         {
-          "name": "喷墨推进",
-          "hint": "向前喷水推进，落脚处留下一摊墨渍拖慢追兵",
-          "kind": "dash",
+          "name": "喷墨弹跃",
+          "hint": "向后弹开躲开追兵，顺势朝前方喷出三团墨弹",
+          "kind": "backstep",
           "fx": "ink_jet",
           "cd": 8.5,
-          "dmg": 45,
-          "radius": 100,
+          "dmg": 42,
+          "radius": 120,
           "color": "#9E4A70",
-          "range": 240,
-          "zone": true,
-          "slow": 0.9,
-          "speed": 900
+          "range": 220,
+          "count": 3,
+          "speed": 760
         },
         {
           "name": "墨云蔽日",

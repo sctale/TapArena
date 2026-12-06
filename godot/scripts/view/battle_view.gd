@@ -11,7 +11,7 @@ const CAST_ACTIONS := ["spin", "twirl", "sweep", "slam", "stomp", "charge", "cas
 # 长脖子/高冠等结构会超出模板，必须填实测自然高度，否则 height/88 会二次放大。
 const HERO_DESIGN_H := {
 	"tiger": 88.0, "fox": 88.0, "rabbit": 88.0, "bear": 88.0, "frog": 88.0, "cat": 88.0,
-	"panda": 88.0, "owl": 88.0, "axolotl": 88.0, "deer": 88.0,
+	"panda": 88.0, "owl": 88.0, "axolotl": 78.0, "deer": 88.0,
 	"turtle": 88.0, "hedgehog": 88.0, "redpanda": 88.0, "wolf": 88.0, "crane": 88.0,
 	"croc": 88.0, "giraffe": 118.0, "raccoon": 88.0, "koala": 88.0, "peacock": 88.0,
 	"monkey": 88.0, "elephant": 88.0, "penguin": 88.0, "sheep": 88.0, "bat": 88.0,
@@ -1262,6 +1262,11 @@ func _sync_hero(u, delta: float) -> void:
 			root.position.y += sin(mk * PI) * 72.0
 		elif u.move_skill_kind == "backstep":
 			root.position.y += sin(mk * PI) * 18.0
+		elif u.move_skill_kind == "dash":
+			# 4.72 海豚逐浪冲：带 arc 的冲刺沿弧线跃起落下。
+			var md: Dictionary = u.move_skill_data.get("skill", {})
+			if bool(md.get("arc", false)):
+				root.position.y += sin(mk * PI) * 66.0
 	var sxz := 1.0
 	var sy := 1.0
 	if u.atk_anim > 0.0:
@@ -3415,14 +3420,19 @@ func _spawn_signature(style: String, pos: Vector3, color: Color, radius: float) 
 					c + Vector3(cos(ang) * 22.0, 0, sin(ang) * 22.0), 0.7, 0.85, 1.1,
 					Vector3(cos(ang) * 26.0, -18.0, sin(ang) * 26.0), Vector3.ZERO)
 		"ink_cone":
-			# 墨汁喷溅：扇形深紫墨点前喷 + 一圈墨渍环。
+			# 墨汁喷溅：扇形深紫墨点前喷 + 前方弧线墨迹（不铺一圈，攻击方向明确向前）。
 			var ik := _box_mesh("sig_ink_drop", 6, 6, 6)
 			for i in range(7):
 				var ang := -0.75 + 0.25 * float(i)
 				_add_fx_mesh(ik, _fx_mat(Color(0.55, 0.22, 0.42), 0.9),
 					c + Vector3(sin(ang) * 20.0, -4.0 + float(i % 3) * 5.0, 12.0),
 					0.4, 0.5, 1.05, Vector3(sin(ang) * 150.0, 10.0, 120.0), Vector3(3, 4, 3))
-			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 100.0), 0.5)
+			var ikb := _box_mesh("sig_ink_arc", 13, 4, 13)
+			for i in range(3):
+				_add_fx_mesh(ikb, _fx_mat(Color(0.48, 0.18, 0.36), 0.8),
+					c + Vector3(-13.0 + 13.0 * float(i), -6.0 + float(i) * 2.0,
+						18.0 + float(i) * 16.0), 0.55, 0.55, 1.0,
+					Vector3(0, 4, 70.0), Vector3.ZERO, Vector3(0, 0.22 * float(i) - 0.22, 0))
 		"ink_jet":
 			# 喷墨推进：身后一团深色墨雾向后喷 + 两颗水珠。
 			var ij := _fx_mesh("sig_ink_jet", func():

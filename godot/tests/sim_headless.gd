@@ -2178,6 +2178,42 @@ func _hero71_checks() -> Array:
 		sd.step(DT)
 	if pd.delay_pool >= pool0:
 		issues.append("延迟池没有缓慢结算")
+	# 4.72 小额延迟必须清零，不能永远 "-0" 飘字。
+	pd.delay_pool = 0.0
+	sd.deal_damage(pd, 3.0, sd.heroes[3])
+	if pd.delay_pool <= 0.0:
+		issues.append("小额伤害没有进入延迟池")
+	for k in range(70):
+		sd.step(DT)
+	if pd.delay_pool > 0.0:
+		issues.append("小额延迟伤害没有清零")
+	# 海豚逐浪冲：带 arc 的冲刺时长放慢（弧线看得清）。
+	var sa = BattleSimScript.new()
+	sa.setup("dolphin", 0, 9417)
+	var pa = sa.player
+	sa.player_move = Vector2.RIGHT
+	pa.move_dir = Vector2.RIGHT
+	sa.try_cast(pa, 1)
+	if str(pa.move_skill_kind) != "dash":
+		issues.append("逐浪冲没有进入冲刺")
+	elif pa.move_skill_total < 0.2:
+		issues.append("逐浪冲弧线时长不足（%.2f）" % pa.move_skill_total)
+	# 章鱼喷墨弹跃：向后弹开（远离最近敌人），落地前射三团墨弹。
+	var sb = BattleSimScript.new()
+	sb.setup("octopus", 0, 9418)
+	var pb = sb.player
+	var eb = sb.heroes[3]
+	eb.pos = pb.pos + Vector2(200, 0)
+	eb.prev_pos = eb.pos
+	var bx0: float = pb.pos.x
+	sb.try_cast(pb, 1)
+	if str(pb.move_skill_kind) != "backstep":
+		issues.append("喷墨弹跃不是后跃")
+	else:
+		for k in range(30):
+			sb.step(DT)
+		if pb.pos.x >= bx0 - 80.0:
+			issues.append("喷墨弹跃没有向后拉开")
 	# 时光黏滞：领域生成、敌人吃强减速。
 	var sf_ = BattleSimScript.new()
 	sf_.setup("sloth", 0, 9412)

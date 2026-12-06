@@ -3071,12 +3071,14 @@ func step_delay_pool(dt: float) -> void:
 		if h.delay_tick > 0.0:
 			continue
 		h.delay_tick = 0.5
-		var chunk: float = h.delay_pool * 0.25
+		# 4.72 修复 "-0" 永久飘字：余额不足 4 点时一次性清空，避免按比例
+		# 永不到零导致每 0.5 秒刷一次 0 点伤害。
+		var chunk: float = h.delay_pool if h.delay_pool < 4.0 else h.delay_pool * 0.25
 		h.delay_pool = maxf(0.0, h.delay_pool - chunk)
 		h.hp -= chunk
 		h.hurt_anim = maxf(h.hurt_anim, 0.10)
-		float_text.emit(Vector3(h.pos.x, h.height + 20.0, h.pos.y), "-" + str(roundi(chunk)),
-			Color(0.85, 0.80, 0.55))
+		float_text.emit(Vector3(h.pos.x, h.height + 20.0, h.pos.y),
+			"-" + str(maxi(1, roundi(chunk))), Color(0.85, 0.80, 0.55))
 		if h.hp <= 0.0:
 			kill(h, h.delay_src)
 
@@ -4067,6 +4069,9 @@ func cast(h, s: Dictionary, index: int) -> void:
 				dash_to = clamp_to_front(h, dash_to)
 			# 位移拆成约 0.1–0.2 秒的连续路径，镜头和模型不再一帧瞬移。
 			var dash_dur := clampf(float(s.get("range", 230.0)) / 1800.0, 0.10, 0.22)
+			if s.get("arc", false):
+				# 4.72 海豚逐浪冲：跃起弧线要看得清，时长放慢到 0.22–0.34 秒。
+				dash_dur = clampf(float(s.get("range", 230.0)) / 1100.0, 0.22, 0.34)
 			_start_move_skill(h, dash_to, dash_dur, "dash",
 				{"skill": s, "color": color, "from": dash_from})
 			fx.emit("burst", Vector3(dash_from.x, 24.0, dash_from.y), color, 0.0)

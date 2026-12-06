@@ -385,6 +385,9 @@ func _check_roster_art() -> void:
 			if self_attack and not can_engage:
 				failures.append(str(id) + " 有自中心技能却没有位移进场")
 		var parts = BlockModels.hero_parts(str(id), atlas, fur, cream, dark, accent, pants)
+		# 4.72 结构连通性：所有部件必须连在躯干主簇上（特意悬空的装饰标 float 豁免）。
+		for fl in BlockModels.floating_issues(str(id), fur, cream, dark, accent, pants):
+			failures.append(str(fl))
 		for part in parts["mesh"].keys():
 			var mesh = parts["mesh"][part]
 			var palette: PackedColorArray = mesh.get_meta("palette", PackedColorArray())
