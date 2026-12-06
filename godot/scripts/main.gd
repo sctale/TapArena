@@ -68,6 +68,9 @@ var net_active := false
 var net_acc := 0.0
 var net_fatal_until_ms := 0
 var net_join_deadline_ms := 0
+# 5.3：结算后「返回房间」用——本局是房主(1)还是队友(2)、队友连的房主 IP。
+var net_role := 0
+var net_last_host_ip := ""
 var hero_names_cache: Dictionary = {}
 var hero_infos_cache: Dictionary = {}
 var _pending_start_payload := PackedByteArray()
@@ -103,7 +106,11 @@ func _ready() -> void:
 		if str(a).begins_with("--scale3d="):
 			get_viewport().scaling_3d_scale = clampf(float(str(a).substr(10)), 0.5, 1.0)
 	if "--skip-home" in args or "--top" in args or "--no-hud" in args:
-		_start_match(current_hero, current_difficulty, current_seed, current_mode_5v5)
+		# 调试：--coop 带一名 P2 队友（单机 sim，但 hud 走联机分支：结算三按钮 / 小地图队友高亮）。
+		if "--coop" in args:
+			_start_match(current_hero, current_difficulty, current_seed, current_mode_5v5, "fox", 0)
+		else:
+			_start_match(current_hero, current_difficulty, current_seed, current_mode_5v5)
 	else:
 		_show_home()
 	# 调试：--net-lobby 直接打开联机大厅（核对 UI 与状态提示）；
@@ -228,6 +235,7 @@ func _net_my_hero_changed(hero_id: String) -> void:
 
 func _net_create_room() -> void:
 	_stop_net_core()
+	net_role = 1
 	lan = LanDiscoveryScript.new()
 	lan.start_host({"name": "萌兽峡谷 · 局域网房间", "port": NetProto.DEFAULT_PORT,
 		"state": "waiting", "ver": NetProto.VER,
@@ -287,6 +295,8 @@ func _net_join_room(ip: String) -> void:
 	_stop_net_core()
 	if net_lobby == null:
 		return
+	net_role = 2
+	net_last_host_ip = ip
 	# 保持房间发现继续跑（连接失败时列表还在）。
 	_start_lan_client()
 	net_session = NetSessionScript.new()
@@ -698,6 +708,7 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 	input_hub.pause_toggle.connect(_toggle_pause)
 	input_hub.restart_requested.connect(_restart)
 	input_hub.home_requested.connect(_show_home)
+	input_hub.room_requested.connect(_back_to_room)
 	input_hub.sound_toggle.connect(_toggle_sound)
 	hud.sound_on = sfx.enabled if sfx != null else true
 
@@ -1040,6 +1051,21 @@ func _restart() -> void:
 		_show_home()
 		return
 	_start_match(current_hero, current_difficulty, current_seed + 1, current_mode_5v5)
+
+
+func _back_to_room() -> void:
+	# 5.3：联机结算后回房间——房主重新开房等队友，队友按原 IP 重连。
+	var was_host: bool = net_role == 1
+	var ip := net_last_host_ip
+	_open_net_lobby()
+	cinematic = false
+	Engine.time_scale = 1.0
+	hitstop_until_ms = 0
+	sim_acc = 0.0
+	if was_host:
+		_net_create_room()
+	elif ip != "":
+		_net_join_room(ip)
 
 
 func _on_match_ended(winner: int) -> void:

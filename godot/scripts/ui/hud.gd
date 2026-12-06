@@ -75,6 +75,8 @@ var lbl_res_levels: Array = []
 var lbl_res_kds: Array = []
 var lbl_res_btn: Label
 var lbl_res_home: Label
+# 5.3：联机结算页第三按钮「返回房间」。
+var lbl_res_room: Label
 var lbl_cinematic: Label
 var lbl_cinematic_sub: Label
 var lbl_respawn_title: Label
@@ -293,8 +295,25 @@ func sound_rect() -> Rect2:
 		p.size.x * 0.68, safe.size.y * 0.075)
 
 
+func is_coop() -> bool:
+	# 5.3：联机合作局（sim 里有第二名玩家英雄）才显示「返回房间」等联机专属 UI。
+	return sim != null and sim.player2 != null
+
+
+func result_room_rect() -> Rect2:
+	var p := _result_panel()
+	var bw := p.size.x * 0.24
+	return Rect2(p.position.x + p.size.x * 0.11, p.position.y + p.size.y * 0.915,
+		bw, p.size.y * 0.075)
+
+
 func result_restart_rect() -> Rect2:
 	var p := _result_panel()
+	if is_coop():
+		# 联机：三按钮等宽并排（返回房间 / 再来一局 / 回首页）。
+		var bw3 := p.size.x * 0.24
+		return Rect2(p.position.x + p.size.x * 0.38, p.position.y + p.size.y * 0.915,
+			bw3, p.size.y * 0.075)
 	var bw := p.size.x * 0.30
 	return Rect2(p.position.x + p.size.x * 0.19, p.position.y + p.size.y * 0.915,
 		bw, p.size.y * 0.075)
@@ -302,6 +321,10 @@ func result_restart_rect() -> Rect2:
 
 func result_home_rect() -> Rect2:
 	var p := _result_panel()
+	if is_coop():
+		var bw3 := p.size.x * 0.24
+		return Rect2(p.position.x + p.size.x * 0.65, p.position.y + p.size.y * 0.915,
+			bw3, p.size.y * 0.075)
 	var bw := p.size.x * 0.30
 	return Rect2(p.end.x - p.size.x * 0.19 - bw, p.position.y + p.size.y * 0.915,
 		bw, p.size.y * 0.075)
@@ -550,6 +573,7 @@ func _make_labels() -> void:
 		lbl_res_kds.append(_mk_label(int(h * 0.019), CREAM, HORIZONTAL_ALIGNMENT_CENTER))
 	lbl_res_btn = _mk_label(int(h * 0.030), INK)
 	lbl_res_home = _mk_label(int(h * 0.028), CREAM)
+	lbl_res_room = _mk_label(int(h * 0.028), CREAM)
 	lbl_cinematic = _mk_label(int(h * 0.065), GOLD)
 	lbl_cinematic_sub = _mk_label(int(h * 0.026), Color(1, 0.96, 0.86, 0.85))
 	# 4.65：复活横条整句单行、水平居中（含秒数）；tip 标签留作兼容但不再显示。
@@ -780,7 +804,7 @@ func _update_panel_labels() -> void:
 	for l in [lbl_pause_title, lbl_pause_goal, lbl_pause_btn1, lbl_pause_btn2, lbl_pause_btn3,
 			lbl_pause_sound, lbl_pause_foot, lbl_res_title, lbl_res_reason, lbl_res_hint,
 			lbl_res_team_blue, lbl_res_team_red, lbl_res_score, lbl_res_time,
-			lbl_res_btn, lbl_res_home]:
+			lbl_res_btn, lbl_res_home, lbl_res_room]:
 		(l as Label).visible = false
 	for l in lbl_res_cols + lbl_res_names + lbl_res_levels + lbl_res_kds:
 		(l as Label).visible = false
@@ -911,6 +935,9 @@ func _update_panel_labels() -> void:
 		_set_label(lbl_res_btn, "再来一局")
 		_place(lbl_res_home, result_home_rect())
 		_set_label(lbl_res_home, "回首页")
+		_place(lbl_res_room, result_room_rect(), is_coop())
+		if is_coop():
+			_set_label(lbl_res_room, "返回房间")
 
 
 func _time_text(t: float) -> String:
@@ -1254,6 +1281,13 @@ func _draw_minimap(safe: Rect2, h: float) -> void:
 		if not hh.is_alive():
 			continue
 		var mp := _mini_pos(inner, sim.render_pos(hh))
+		if _is_net_teammate(hh):
+			# 5.3：联机真人队友——大圆点 + 亮绿外环，混战里一眼找到（AI 队友仍是普通蓝点）。
+			_add_ui_disc(mp, 9.6 * us + 1.5 * us, PANEL_DARK)
+			_add_ui_disc(mp, 9.6 * us, Color("7cff8a"))
+			_add_ui_disc(mp, 7.2 * us, PANEL_DARK)
+			_add_ui_disc(mp, 6.4 * us, BLUE)
+			continue
 		_add_ui_disc(mp, 5.5 * us + 1.5 * us, PANEL_DARK)
 		_add_ui_disc(mp, 5.5 * us, BLUE if hh.team == sim.BLUE else enemy_c)
 	# BOSS：最大标记 + 金色双环 + 呼吸缩放，全场最醒目。
@@ -1277,6 +1311,18 @@ func _draw_minimap(safe: Rect2, h: float) -> void:
 			fd = fd.normalized()
 			_add_seg(mp + fd * 6.0 * us, mp + fd * 16.0 * us, maxf(2.0, 3.0 * us),
 				Color(1.0, 0.98, 0.88))
+
+
+func _is_net_teammate(hh) -> bool:
+	# 5.3：联机合作局里除本机视角外的另一名真人玩家英雄（被 AI 接管期间不算）。
+	if not is_coop():
+		return false
+	var v = sim.viewer_hero()
+	if v == null or hh == v or hh.team != v.team:
+		return false
+	if hh == sim.player:
+		return true
+	return hh == sim.player2 and hh.is_player2
 
 
 func _mini_pos(inner: Rect2, p: Vector2) -> Vector2:
@@ -1552,6 +1598,8 @@ func _draw_result_bg(safe: Rect2) -> void:
 
 	_button(result_restart_rect(), GOLD)
 	_button(result_home_rect(), Color("4a5a50"))
+	if is_coop():
+		_button(result_room_rect(), Color("3f8f7f"))
 
 
 func _draw_result_icons(_safe_rect: Rect2) -> void:

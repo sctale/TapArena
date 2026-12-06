@@ -6,6 +6,8 @@ signal pause_toggle
 signal restart_requested
 signal home_requested
 signal sound_toggle
+# 5.3：联机结算页「返回房间」。
+signal room_requested
 
 var sim = null
 var hud = null
@@ -65,6 +67,8 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 				restart_requested.emit()
 			elif hud.result_home_rect().has_point(pos):
 				home_requested.emit()
+			elif hud.is_coop() and hud.result_room_rect().has_point(pos):
+				room_requested.emit()
 			return
 		if hud.paused:
 			if hud.resume_rect().has_point(pos):

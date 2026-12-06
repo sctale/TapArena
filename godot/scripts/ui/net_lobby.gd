@@ -460,9 +460,14 @@ func _build_hero_card(mine: bool) -> PanelContainer:
 	blurb.clip_text = true
 	vb.add_child(blurb)
 	if mine:
-		var btn := _ghost_btn("换英雄", func(): cycle_my_hero(), GREEN_TXT, 170, 52, 23)
-		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		hb.add_child(btn)
+		# 5.3：换人加速——「换职业」跳到下一个职业的第一位，「换英雄」在当前职业内循环。
+		var btn_col := VBoxContainer.new()
+		btn_col.alignment = BoxContainer.ALIGNMENT_CENTER
+		btn_col.add_theme_constant_override("separation", 8)
+		btn_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		btn_col.add_child(_ghost_btn("换职业", func(): cycle_my_role(), GREEN_TXT, 150, 50, 22))
+		btn_col.add_child(_ghost_btn("换英雄", func(): cycle_my_hero(), GREEN_TXT, 150, 50, 22))
+		hb.add_child(btn_col)
 		_my_portrait = pr
 		_my_name_label = name_l
 		_my_role_pill = role_p
@@ -572,12 +577,53 @@ func set_hero_choices(ids: Array, names: Dictionary, infos: Dictionary, current_
 
 
 func cycle_my_hero() -> void:
+	# 5.3：只在当前职业内循环下一位（原来 40 位全循环，换人太慢）。
 	if hero_ids.is_empty():
 		return
-	my_index = (my_index + 1) % hero_ids.size()
+	var cur_role := _role_of(my_hero_id())
+	var n := hero_ids.size()
+	for step in range(1, n + 1):
+		var idx := (my_index + step) % n
+		if _role_of(str(hero_ids[idx])) == cur_role:
+			my_index = idx
+			break
 	_update_hero_labels()
 	_refresh_conflict()
 	hero_changed.emit(my_hero_id())
+
+
+func cycle_my_role() -> void:
+	# 5.3：切到下一个职业，并落在该职业的第一位英雄。
+	if hero_ids.is_empty():
+		return
+	var roles := _role_order()
+	if roles.is_empty():
+		return
+	var pos := roles.find(_role_of(my_hero_id()))
+	var next_role: String = str(roles[(pos + 1) % roles.size()]) if pos >= 0 else str(roles[0])
+	for i in range(hero_ids.size()):
+		if _role_of(str(hero_ids[i])) == next_role:
+			my_index = i
+			break
+	_update_hero_labels()
+	_refresh_conflict()
+	hero_changed.emit(my_hero_id())
+
+
+func _role_of(hero_id: String) -> String:
+	var info: Dictionary = hero_infos.get(hero_id, {})
+	return str(info.get("role", ""))
+
+
+func _role_order() -> Array:
+	# 固定职业顺序（与 heroes.json 的 6 类一致），只保留本局实际存在的职业。
+	var out: Array = []
+	for r in ["坦克", "战士", "刺客", "射手", "法师", "辅助"]:
+		for id in hero_ids:
+			if _role_of(str(id)) == r:
+				out.append(r)
+				break
+	return out
 
 
 func my_hero_id() -> String:
