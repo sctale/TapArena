@@ -834,6 +834,126 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(0, 42, -11), Vector3(24, 5, 2), "flat", _darker(fur, 0.8))
 			# 下颚厚皮
 			_b(boxes, Vector3(0, 53, 10.5), Vector3(19, 5, 2), "flat", _darker(cream, 0.9))
+		"dolphin":
+			# 浪浪：海豚。圆额 + 前突长吻 + 白肚 + 背鳍 + 水平尾鳍 + 侧鳍 + 头顶喷水孔。
+			_b(boxes, Vector3(0, 76, 4), Vector3(22, 8, 20), "fur", fur)
+			_b(boxes, Vector3(0, 62, 16.5), Vector3(12, 5, 10), "fur", fur)
+			_b(boxes, Vector3(0, 59.5, 17), Vector3(10, 3, 9), "flat", cream)
+			# 喷水孔 + 小水珠
+			_b(boxes, Vector3(0, 82.5, -2), Vector3(4, 2, 3), "flat", dark)
+			_b(boxes, Vector3(0, 85.5, -2), Vector3(2, 3, 2), "ice", Color(0.75, 0.95, 1.0))
+			# 白肚皮
+			_b(boxes, Vector3(0, 30, 10.4), Vector3(22, 18, 1.2), "flat", cream)
+			# 背鳍
+			_b(boxes, Vector3(0, 46, -12), Vector3(4, 14, 9), "fur", fur, {}, "body")
+			_b(boxes, Vector3(0, 48, -15), Vector3(3, 8, 4), "flat", dark, {}, "body")
+			# 水平尾鳍（两片后展）+ 尾柄
+			_b(boxes, Vector3(0, 28, -14), Vector3(7, 4, 8), "fur", fur)
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(9.0 * sx, 28, -21), Vector3(14, 3, 9), "fur", _darker(fur, 0.92))
+				_b(boxes, Vector3(12.0 * sx, 29.5, -24), Vector3(8, 2, 5), "flat", dark)
+			# 侧鳍（手臂外侧扁鳍）+ 脚蹼
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(25.5 * sx, 32, 2), Vector3(2.5, 11, 9), "fur", _darker(fur, 0.95))
+				_b(boxes, Vector3(8.0 * sx, 0.5, 10), Vector3(12, 2.5, 9), "fur", _darker(fur, 0.9))
+			# 贝壳项链：项链绳 + 金螺壳坠
+			_b(boxes, Vector3(0, 50, 11), Vector3(17, 2.5, 2), "flat", cream)
+			_b(boxes, Vector3(0, 44.5, 12.5), Vector3(5, 6, 3), "gold", Color("F2D88A"))
+			_b(boxes, Vector3(0, 45.5, 14.3), Vector3(1.5, 4, 1), "flat", cream)
+		"sloth":
+			# 懒懒：树懒。深色眼周 + 大白吻微笑 + 头顶呆毛 + 长爪 + 背挂小树枝。
+			# 眼罩画在眼睛后面一层，眼睛仍从前面透出。
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(5.5 * sx, 65.5, 12.2), Vector3(10, 8, 0.8), "flat", dark)
+				_b(boxes, Vector3(5.5 * sx, 73, 12.8), Vector3(6, 2, 1), "flat", cream)
+			_b(boxes, Vector3(0, 60, 13.5), Vector3(16, 9, 5), "flat", cream)
+			_b(boxes, Vector3(0, 62, 16.2), Vector3(6, 1.5, 1), "flat", dark)
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(2.8 * sx, 64.5, 16.2), Vector3(1.6, 1.6, 1), "flat", _darker(dark, 0.8))
+			# 头顶呆毛
+			_b(boxes, Vector3(2, 79, 0), Vector3(2.5, 5, 2.5), "fur", _darker(fur, 0.9))
+			_b(boxes, Vector3(4.5, 82.5, 0), Vector3(2, 3, 2), "fur", _darker(fur, 0.9))
+			# 长爪：每只手前面伸出三根奶油色弯爪
+			for sx in [-1, 1]:
+				for k in range(3):
+					_b(boxes, Vector3((18.0 + float(k) * 2.0) * sx, 27, 7.5),
+						Vector3(1.6, 7, 1.6), "flat", cream)
+			# 背挂小树枝 + 两片叶子
+			_b(boxes, Vector3(0, 54, -12), Vector3(18, 3, 3), "wood", Color.WHITE, {}, "body")
+			_b(boxes, Vector3(-4, 57, -12), Vector3(7, 3, 5), "flat", Color("6FAE4A"), {}, "body")
+			_b(boxes, Vector3(5, 57.5, -12), Vector3(6, 3, 4.5), "flat", Color("84C05E"), {}, "body")
+			# 裤脚毛边
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(8.0 * sx, 6, 0), Vector3(15, 3, 15), "fur", _darker(fur, 0.94))
+		"octopus":
+			# 墨墨：章鱼。圆鼓大头 + 六条触手裙摆（带吸盘）+ 头顶墨囊管 + 腕部吸点。
+			_b(boxes, Vector3(0, 76, 0), Vector3(23, 9, 21), "fur", fur)
+			_b(boxes, Vector3(0, 84, -1), Vector3(15, 4, 14), "fur", _darker(fur, 0.94))
+			# 眼周浅色盘
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(5.5 * sx, 68, 12.1), Vector3(7, 7, 0.8), "flat", cream)
+				_b(boxes, Vector3(9.0 * sx, 75, 7), Vector3(3, 3, 3), "flat", _darker(dark, 0.9))
+			# 头顶墨囊 + 喷口
+			_b(boxes, Vector3(0, 85.5, -6), Vector3(6, 4, 6), "flat", dark)
+			_b(boxes, Vector3(0, 89, -6), Vector3(2.5, 2, 2.5), "flat", _darker(dark, 0.8))
+			# 六条触手裙摆：上段外弯 + 下段内卷 + 吸盘点
+			for k in range(6):
+				var ang := TAU * float(k) / 6.0 + 0.26
+				var tx: float = cos(ang)
+				var tz: float = sin(ang)
+				_b(boxes, Vector3(tx * 13.0, 16, tz * 11.0), Vector3(6.5, 11, 6.5), "fur", fur, {}, "body")
+				_b(boxes, Vector3(tx * 16.5, 6, tz * 14.0), Vector3(5, 9, 5), "fur", _darker(fur, 0.93), {}, "body")
+				_b(boxes, Vector3(tx * 18.5, 1.5, tz * 15.5), Vector3(3.5, 4, 3.5), "flat", dark, {}, "body")
+				_b(boxes, Vector3(tx * 19.5, 5, tz * 16.6), Vector3(1.3, 1.3, 1.3), "flat", cream, {}, "body")
+			# 腕部吸点
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(23.0 * sx, 31, 4), Vector3(1.2, 1.2, 1.2), "flat", cream)
+				_b(boxes, Vector3(23.0 * sx, 36, 4), Vector3(1.2, 1.2, 1.2), "flat", cream)
+		"spider":
+			# 丝丝：蜘蛛。四只小眼 + 斜眉 + 背菱形红纹 + 两对侧腿 + 纺器 + 小尖牙。
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(5.5 * sx, 68.5, 12.7), Vector3(4.6, 4.6, 2), "flat", cream)
+				_b(boxes, Vector3(5.5 * sx, 68.5, 14.2), Vector3(2.4, 2.4, 1), "flat", dark)
+				_b(boxes, Vector3(5.5 * sx, 68.5, 14.8), Vector3(0.9, 0.9, 0.5), "flat", Color.WHITE)
+				_b(boxes, Vector3(10.5 * sx, 72.5, 12.6), Vector3(2.4, 2.4, 1.5), "flat", dark)
+				_b(boxes, Vector3(6.0 * sx, 72.8, 12.9), Vector3(5, 1.6, 1), "flat", dark)
+				_b(boxes, Vector3(2.5 * sx, 59, 13.5), Vector3(2, 3, 2), "flat", cream)
+			# 背菱形花纹
+			_b(boxes, Vector3(0, 38, -11), Vector3(8, 11, 1.5), "flat", accent)
+			_b(boxes, Vector3(0, 42.5, -11.4), Vector3(4.5, 6, 1.2), "flat", dark)
+			# 两对额外侧腿（静态挂 body，形成多足剪影）
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(24.0 * sx, 38, -4), Vector3(12, 3, 3), "fur", _darker(fur, 0.9), {}, "body")
+				_b(boxes, Vector3(30.0 * sx, 30, -4), Vector3(3, 14, 3), "fur", _darker(fur, 0.9), {}, "body")
+				_b(boxes, Vector3(30.0 * sx, 27, -4), Vector3(2.6, 3, 2.6), "flat", dark, {}, "body")
+				_b(boxes, Vector3(23.0 * sx, 20, -8), Vector3(10, 2.6, 2.6), "fur", _darker(fur, 0.9), {}, "body")
+				_b(boxes, Vector3(27.5 * sx, 12, -8), Vector3(2.6, 12, 2.6), "fur", _darker(fur, 0.9), {}, "body")
+				_b(boxes, Vector3(27.5 * sx, 10, -8), Vector3(2.2, 2.6, 2.2), "flat", dark, {}, "body")
+			# 纺器
+			_b(boxes, Vector3(0, 14, -12.5), Vector3(6, 6, 5), "flat", dark)
+			_b(boxes, Vector3(0, 16, -15), Vector3(3, 3, 2), "flat", cream)
+		"eagle":
+			# 凌凌：鹰。白首罩 + 黑眉 + 金黄弯喙 + 胸羽 + 肩后翼羽 + 扇形尾羽 + 金爪尖。
+			_b(boxes, Vector3(0, 56, 0), Vector3(27, 22, 25), "flat", cream)
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(5.5 * sx, 72, 12.9), Vector3(6, 2, 1.2), "flat", dark)
+			# 金黄弯喙：根 + 上钩 + 下钩
+			_b(boxes, Vector3(0, 64, 15), Vector3(5, 6, 6), "gold", Color("F2C14E"))
+			_b(boxes, Vector3(0, 61.5, 18.5), Vector3(3.2, 4, 4), "gold", Color("D9A62E"))
+			_b(boxes, Vector3(0, 60, 19.5), Vector3(2, 3, 2), "gold", Color("D9A62E"))
+			# 白色胸羽 + 羽尾白端
+			_b(boxes, Vector3(0, 30, 10.4), Vector3(20, 16, 1.2), "flat", cream)
+			# 肩后翼羽（跟随手臂摆动）：外片 + 覆羽 + 暗羽尖
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(26.5 * sx, 40, -4), Vector3(4, 14, 18), "fur", fur, {}, "arm_l" if sx < 0 else "arm_r")
+				_b(boxes, Vector3(27.0 * sx, 46, -12), Vector3(3, 10, 12), "flat", cream, {}, "arm_l" if sx < 0 else "arm_r")
+				_b(boxes, Vector3(27.0 * sx, 50, -19), Vector3(2.5, 6, 7), "flat", dark, {}, "arm_l" if sx < 0 else "arm_r")
+			# 扇形尾羽
+			_b(boxes, Vector3(0, 26, -16), Vector3(10, 3.5, 12), "fur", fur)
+			_b(boxes, Vector3(0, 26, -22), Vector3(11, 3, 4), "flat", cream)
+			# 金色爪尖
+			for sx in [-1, 1]:
+				_b(boxes, Vector3(8.0 * sx, 0.5, 9.5), Vector3(9, 2, 5), "gold", Color("E8B93A"))
 		_:
 			pass
 	_gear_boxes(boxes, id, cream, dark)
@@ -1257,6 +1377,66 @@ static func _gear_boxes(boxes: Array, id: String, cream: Color, dark: Color) -> 
 			_w(boxes, Vector3(-27.6, 35, 3), Vector3(0.8, 10, 8), "flat", Color("D8D3B8"), "arm_l", srot, so)
 			_w(boxes, Vector3(20, 32, 4), Vector3(5, 16, 5), "stone", Color("46556B"), "arm_r")
 			_w(boxes, Vector3(20, 42, 4), Vector3(9, 5, 9), "gold", Color.WHITE, "arm_r")
+		"dolphin":
+			# 潮汐号角：金螺壳 + 浪花环；左腕小水盾。
+			_wrap(boxes, Vector3(20, 31, 5), dark, "arm_r")
+			var rot := Vector3(deg_to_rad(10.0), 0, deg_to_rad(-8.0))
+			var o := Vector3(20, 30, 5)
+			_w(boxes, Vector3(20, 26, 5), Vector3(3.4, 30, 3.4), "cream", Color.WHITE, "arm_r", rot, o)
+			_w(boxes, Vector3(20, 56, 5), Vector3(9, 6, 7), "gold", Color("F2D88A"), "arm_r", rot, o)
+			_w(boxes, Vector3(20, 61, 5), Vector3(6, 5, 5), "gold", Color("E8C878"), "arm_r", rot, o)
+			_w(boxes, Vector3(20, 64.5, 5), Vector3(3.5, 3, 3.5), "gold", Color("FFFAE0"), "arm_r", rot, o)
+			_w(boxes, Vector3(20, 58, 5.6), Vector3(1.2, 4, 1.2), "flat", Color("BFA050"), "arm_r", rot, o)
+			_w(boxes, Vector3(-24, 32, 2), Vector3(3.6, 9, 14), "ice", Color(0.85, 0.97, 1.0), "arm_l")
+			_w(boxes, Vector3(-24.8, 34, 2), Vector3(1.2, 4, 10), "flat", Color(0.96, 1.0, 1.0), "arm_l")
+		"sloth":
+			# 树墩盾：圆木纹盾面 + 苔藓边；爪节护手。
+			_wrap(boxes, Vector3(-20, 31, 4), dark, "arm_l")
+			var srot := Vector3(0, deg_to_rad(18.0), deg_to_rad(3.0))
+			var so := Vector3(-21, 32, 3)
+			_w(boxes, Vector3(-24, 34, 3), Vector3(5, 24, 24), "log_side", Color(0.86, 0.79, 0.66), "arm_l", srot, so)
+			_w(boxes, Vector3(-26.6, 34, 3), Vector3(1.0, 16, 16), "wood", Color(0.93, 0.87, 0.72), "arm_l", srot, so)
+			_w(boxes, Vector3(-27.3, 34, 3), Vector3(0.6, 8, 8), "wood", Color(0.80, 0.70, 0.52), "arm_l", srot, so)
+			_w(boxes, Vector3(-24.6, 46, 3), Vector3(1.6, 3, 12), "leaves", Color("7cbf4a"), "arm_l", srot, so)
+			_w(boxes, Vector3(-24.6, 22, 3), Vector3(1.6, 3, 9), "leaves", Color("8fc45c"), "arm_l", srot, so)
+			for sx in [-1, 1]:
+				_w(boxes, Vector3(20.0 * sx, 27, 4), Vector3(7, 3, 7), "flat", cream, "arm_r" if sx > 0 else "arm_l")
+		"octopus":
+			# 墨笔法杖：木杆 + 紫毫笔头 + 墨滴。
+			_wrap(boxes, Vector3(20, 31, 5), dark, "arm_r")
+			var rot := Vector3(deg_to_rad(8.0), 0, deg_to_rad(-8.0))
+			var o := Vector3(20, 30, 5)
+			_w(boxes, Vector3(20, 26, 5), Vector3(3.2, 42, 3.2), "wood", Color.WHITE, "arm_r", rot, o)
+			_w(boxes, Vector3(20, 66, 5), Vector3(8, 5, 6), "gold", Color("D8B45A"), "arm_r", rot, o)
+			_w(boxes, Vector3(20, 72, 5), Vector3(6, 8, 5), "flat", Color("7A3A5E"), "arm_r", rot, o)
+			_w(boxes, Vector3(20, 77.5, 5), Vector3(3, 4, 3), "flat", Color("4A2038"), "arm_r", rot, o)
+			_w(boxes, Vector3(20, 80, 5.4), Vector3(1.6, 2, 1.6), "glow", Color("E8A0B8"), "arm_r", rot, o)
+		"spider":
+			# 双丝刃：两把短匕 + 红纹握把。
+			for sx in [-1, 1]:
+				var part := "arm_r" if sx > 0 else "arm_l"
+				_wrap(boxes, Vector3(20.0 * sx, 31, 5), dark, part)
+				var rot := Vector3(deg_to_rad(6.0), 0, deg_to_rad(-10.0 * float(sx)))
+				var o := Vector3(20.0 * sx, 30, 5)
+				_w(boxes, Vector3(20.0 * sx, 26, 5), Vector3(3.2, 9, 3.2), "wood", Color.WHITE, part, rot, o)
+				_w(boxes, Vector3(20.0 * sx, 35, 5), Vector3(7, 2, 4), "flat", Color("E86A6A"), part, rot, o)
+				_w(boxes, Vector3(20.0 * sx, 37, 5), Vector3(2.6, 18, 1.8), "flat", Color("dfe8f0"), part, rot, o)
+				_w(boxes, Vector3(20.0 * sx, 45, 5.8), Vector3(1.0, 6, 0.8), "flat", Color("f8fbff"), part, rot, o)
+		"eagle":
+			# 长弓：弓臂 + 弓弦 + 金色羽饰。
+			_wrap(boxes, Vector3(-20, 31, 7), dark, "arm_l")
+			var rot := Vector3(deg_to_rad(6.0), 0, deg_to_rad(-6.0))
+			var o := Vector3(-20, 30, 7)
+			_w(boxes, Vector3(-21.5, 26, 7), Vector3(4.6, 10.4, 4.6), "wood", Color.WHITE, "arm_l", rot, o)
+			_w(boxes, Vector3(-21, 36, 7), Vector3(4.6, 12.4, 4.6), "wood", Color.WHITE, "arm_l", rot, o)
+			_w(boxes, Vector3(-21, 16, 7), Vector3(4.6, 12.4, 4.6), "wood", Color.WHITE, "arm_l", rot, o)
+			_w(boxes, Vector3(-20, 46, 7), Vector3(4.8, 3.2, 3.6), "wood", Color.WHITE, "arm_l", rot, o)
+			_w(boxes, Vector3(-20, 12, 7), Vector3(4.8, 3.2, 3.6), "wood", Color.WHITE, "arm_l", rot, o)
+			_w(boxes, Vector3(-19.2, 12, 7), Vector3(1, 37, 1), "flat", cream, "arm_l", rot, o)
+			_w(boxes, Vector3(-20, 29, 6.2), Vector3(4, 5, 2), "gold", Color("F2C14E"), "arm_l", rot, o)
+			_w(boxes, Vector3(-20, 47, 6.2), Vector3(3, 4, 2), "gold", Color("D9A62E"), "arm_l", rot, o)
+			_w(boxes, Vector3(-20, 11.4, 6.2), Vector3(3, 4, 2), "gold", Color("D9A62E"), "arm_l", rot, o)
+			_w(boxes, Vector3(-20, 31, 15), Vector3(1.2, 1.2, 14), "wood", Color.WHITE, "arm_l")
 
 
 # 人形骨架：腿 / 鞋 / 躯干 / 腰带 / 手臂 / 手套 / 头 / 眼高光 / 腮红 / 嘴
@@ -1307,6 +1487,25 @@ static func swarm_bees(atlas: PixelAtlas) -> ArrayMesh:
 		_b(boxes, bp + Vector3(0, 0.3, 4.0), Vector3(3.4, 3, 3), "flat", dark)
 		_b(boxes, bp + Vector3(2.8, 2.8, -0.5), Vector3(3, 0.6, 4), "flat", wing)
 		_b(boxes, bp + Vector3(-2.8, 2.8, -0.5), Vector3(3, 0.6, 4), "flat", wing)
+	return VoxelModel.mesh(atlas, boxes)
+
+
+static func wave_wall(atlas: PixelAtlas, variant: int = 0) -> ArrayMesh:
+	# 巨浪推进（4.71）：一道向前行进的浪墙，合并成单网格（1 次 draw call）。
+	var boxes: Array = []
+	var water := Color("7FD8F0")
+	var deep := Color("4FA8C8")
+	var foam := Color("EAF9FF")
+	for i in range(9):
+		var x := -80.0 + float(i) * 20.0
+		var h := 26.0 + float((i * 7 + variant * 3) % 3) * 8.0
+		_b(boxes, Vector3(x, 2, 0), Vector3(22, h, 14), "water", water)
+		_b(boxes, Vector3(x, 2 + h - 3, 0), Vector3(20, 6, 12), "water", deep)
+		# 浪花顶：错落的小团白沫
+		_b(boxes, Vector3(x + 3, 2 + h + 2, 2), Vector3(14, 5, 8), "cream", foam)
+		_b(boxes, Vector3(x - 4, 2 + h + 6, -2), Vector3(8, 3, 5), "cream", foam)
+	# 底部白浪带
+	_b(boxes, Vector3(0, 0, 0), Vector3(202, 3, 18), "cream", Color(0.94, 0.99, 1.0))
 	return VoxelModel.mesh(atlas, boxes)
 
 

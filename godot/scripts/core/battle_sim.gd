@@ -27,7 +27,7 @@ const RIVER_BOSS := 6
 const NEUTRAL := 2
 # 不需要敌方目标的自身/区域技能；其余方向型技能走智能瞄准。
 const SELF_SKILL_KINDS := ["aoe", "radial", "heal", "heal_zone", "shield", "vanish",
-	"spin", "taunt", "fear", "mark"]
+	"spin", "taunt", "fear", "mark", "delay", "field", "wave"]
 # 需要按弹速做提前量预判的技能。
 const LEAD_SKILL_KINDS := ["projectile", "splash", "boomerang", "beam", "cone", "multi"]
 
@@ -114,6 +114,17 @@ class Unit:
 	var poison_gap: float = 0.5
 	var poison_dmg: float = 0.0
 	var poison_src = null
+	# 4.71 树懒「慢半拍」：delay_t 期间受到的伤害按 delay_ratio 记入 delay_pool，
+	# 之后由 step_delay_pool 缓慢结算。默认 0 不影响任何旧单位。
+	var delay_t: float = 0.0
+	var delay_ratio: float = 0.55
+	var delay_pool: float = 0.0
+	var delay_tick: float = 0.0
+	var delay_src = null
+	# 4.71 章鱼墨云：blind_t 期间 AI 迷茫，不索敌不攻击不施法。
+	var blind_t: float = 0.0
+	# 4.71 树懒时光黏滞：sticky_t 期间速度降到 0.32（比普通减速更强）。
+	var sticky_t: float = 0.0
 
 	var atk_anim: float = 0.0
 	var cast_anim: float = 0.0
@@ -202,6 +213,13 @@ class Zone:
 	var color := Color.WHITE
 	# 治疗区域：每秒给区域内友军回复最大生命的比例。
 	var heal_pct: float = 0.0
+	# 4.71 领域扩展：sticky>0 用强减速代替普通减速；blind>0 刷新敌方英雄迷茫；
+	# dot_dps>0 时每 0.5 秒对区域内敌人结算一次伤害（需要 src）。
+	var sticky: float = 0.0
+	var blind: float = 0.0
+	var dot_dps: float = 0.0
+	var dot_t: float = 0.0
+	var src = null
 
 class Potion:
 	var team: int = 0
@@ -1683,6 +1701,7 @@ func step(dt: float) -> void:
 
 	step_swarms(dt)
 	step_poisons(dt)
+	step_delay_pool(dt)
 	step_projectiles(dt)
 	step_zones(dt)
 	cleanup_dead()
@@ -1902,7 +1921,7 @@ func _lane_move_along(m, delta: float, speed: float, dt: float) -> bool:
 	m.face_dir = to
 	m.facing = 1.0 if to.x >= 0.0 else -1.0
 	m.moving = true
-	var slow_k := 0.55 if m.slow_t > 0.0 else 1.0
+	var slow_k := 0.32 if m.sticky_t > 0.0 else (0.55 if m.slow_t > 0.0 else 1.0)
 	move_to(m, m.pos + to * minf(speed * slow_k * dt, d))
 	m.walk_t += dt
 	return true
@@ -1971,6 +1990,9 @@ func step_unit(u, dt: float) -> void:
 	u.mark_t = maxf(0.0, u.mark_t - dt)
 	u.fear_t = maxf(0.0, u.fear_t - dt)
 	u.taunt_t = maxf(0.0, u.taunt_t - dt)
+	u.blind_t = maxf(0.0, u.blind_t - dt)
+	u.sticky_t = maxf(0.0, u.sticky_t - dt)
+	u.delay_t = maxf(0.0, u.delay_t - dt)
 	u.buff_dmg_t = maxf(0.0, u.buff_dmg_t - dt)
 	u.buff_speed_t = maxf(0.0, u.buff_speed_t - dt)
 	u.guard_t = maxf(0.0, u.guard_t - dt)
@@ -2072,14 +2094,14 @@ func step_hero(h, dt: float) -> void:
 			if h.atk_anim <= 0.0 and h.cast_anim <= 0.0:
 				h.face_dir = dir
 			h.facing = 1.0 if dir.x >= 0.0 else -1.0
-			var speed_k := 1.0 if h.fear_t > 0.0 else (0.55 if h.slow_t > 0.0 else 1.0)
+			var speed_k := 1.0 if h.fear_t > 0.0 else (0.32 if h.sticky_t > 0.0 else (0.55 if h.slow_t > 0.0 else 1.0))
 			move_to(h, h.pos + dir * (speed_of(h) * speed_k * dt))
 			h.walk_t += dt
 	else:
 		step_hero_ai(h, dt)
 
 	# 恐惧期间不能普攻：被吓到只会抱头跑，先拉开距离。
-	if h.fear_t > 0.0:
+	if h.fear_t > 0.0 or (h.blind_t > 0.0 and not h.is_player):
 		return
 	# 普攻按王者式优先级选目标：英雄 > 残血单位 > 建筑；远程弹道追踪目标。
 	var target = pick_attack_target(h)
@@ -2192,6 +2214,12 @@ func hero_shot_style(id: String) -> String:
 			return "bubble"
 		"vermilion_bird":
 			return "star"
+		"dolphin":
+			return "bubble"
+		"octopus":
+			return "bubble"
+		"eagle":
+			return "feather"
 	return "cube"
 
 
@@ -2213,6 +2241,13 @@ func _step_spin(h, dt: float) -> void:
 
 func step_hero_ai(h, dt: float) -> void:
 	var hp_p: float = h.hp / h.max_hp
+	# 4.71 墨云致盲：AI 英雄在墨云里短暂迷茫，不索敌、不施法，只会左右张望。
+	if h.blind_t > 0.0:
+		h.moving = false
+		h.facing = 1.0 if sin(clock * 3.0 + float(h.uid)) >= 0.0 else -1.0
+		h.atk_target = null
+		h.ai_target = null
+		return
 	# 恐惧：被猛狮吼到后短暂往远离施法者的方向跑。
 	if h.fear_t > 0.0 and h.fear_src != null and h.fear_src.is_alive():
 		var away_f: Vector2 = h.pos - h.fear_src.pos
@@ -2359,7 +2394,7 @@ func move_ai(h, dir: Vector2, dt: float, speed_k: float) -> void:
 	if h.atk_anim <= 0.0 and h.cast_anim <= 0.0:
 		h.face_dir = dir
 	h.moving = true
-	var slow_k := 1.0 if h.fear_t > 0.0 else (0.55 if h.slow_t > 0.0 else 1.0)
+	var slow_k := 1.0 if h.fear_t > 0.0 else (0.32 if h.sticky_t > 0.0 else (0.55 if h.slow_t > 0.0 else 1.0))
 	move_to(h, h.pos + dir * (speed_of(h) * speed_k * slow_k * dt))
 	h.walk_t += dt
 
@@ -2375,7 +2410,7 @@ func step_hero_skills(h, hp_p: float, retreat: bool) -> void:
 		if h.cds[i] > 0.0:
 			continue
 		var kind := str(s.get("kind", ""))
-		var support := kind == "heal" or kind == "shield" or kind == "taunt" or kind == "heal_zone" or kind == "vanish"
+		var support := kind == "heal" or kind == "shield" or kind == "taunt" or kind == "heal_zone" or kind == "vanish" 			or kind == "delay"
 		if retreat and not support:
 			continue
 
@@ -2424,6 +2459,13 @@ func step_hero_skills(h, hp_p: float, retreat: bool) -> void:
 				use = nearest_hero(h, float(s.get("range", 460))) != null and rng.randf() < 0.6
 			"swarm":
 				use = nearest_enemy(h, float(s.get("range", 660))) != null and rng.randf() < 0.5
+			"delay":
+				use = hp_p < 0.72 and enemy_hero_near(h, 430.0)
+			"field":
+				var field_n := count_enemies_around(h, float(s.get("radius", 240)), -1.0)
+				use = field_n >= 2 or (field_n >= 1 and nearest_hero(h, float(s.get("radius", 240))) != null)
+			"wave":
+				use = nearest_enemy(h, float(s.get("range", 560))) != null and rng.randf() < 0.5
 			"boomerang", "beam", "chain", "blink":
 				var range_kind := float(s.get("range", 420))
 				var kind_foe = nearest_enemy(h, range_kind)
@@ -2835,7 +2877,7 @@ func step_minion(m, dt: float) -> void:
 		m.face_dir = to
 	m.facing = 1.0 if to.x >= 0.0 else -1.0
 	m.moving = true
-	var slow_k := 0.55 if m.slow_t > 0.0 else 1.0
+	var slow_k := 0.32 if m.sticky_t > 0.0 else (0.55 if m.slow_t > 0.0 else 1.0)
 	if float(push_t[m.team]) > 0.0:
 		slow_k *= 1.0 + float(verdict_cfg.get("push_boost", 0.3))
 	move_to(m, m.pos + to * (m.move_speed * slow_k * dt))
@@ -2983,6 +3025,12 @@ func step_swarms(dt: float) -> void:
 				continue
 			hits[u.uid] = true
 			hit_with_fx(u, float(sw["dmg"]), sw["src"], 0.0, sw["color"])
+			if str(sw.get("mode", "bees")) == "wave":
+				# 4.71 巨浪：推退并减速，不挂毒。
+				move_to(u, u.pos + (sw["dir"] as Vector2) * float(sw.get("knock", 40.0)))
+				u.slow_t = maxf(u.slow_t, float(sw.get("slow", 1.2)))
+				float_text.emit(Vector3(u.pos.x, u.height + 20.0, u.pos.y), "被浪冲走了！", Color(0.6, 0.9, 1.0))
+				continue
 			# 蜇中毒：同一次蜂群对同一个单位只挂一层毒（不叠加）。
 			u.poison_t = float(sw["poison_time"])
 			u.poison_tick_t = float(sw["poison_gap"])
@@ -3012,6 +3060,25 @@ func step_poisons(dt: float) -> void:
 		fx.emit("poison_tick", Vector3(u.pos.x, u.height * 0.5, u.pos.y), Color(0.6, 0.95, 0.35), 0.0)
 		float_text.emit(Vector3(u.pos.x, u.height + 14.0, u.pos.y), "-" + str(roundi(u.poison_dmg)),
 			Color(0.62, 0.95, 0.38))
+
+
+func step_delay_pool(dt: float) -> void:
+	# 4.71 慢半拍：延迟池每 0.25 秒结算四分之一，走统一 kill 流程（只是晚点疼）。
+	for h in heroes:
+		if h.delay_pool <= 0.0 or not h.is_alive():
+			continue
+		h.delay_tick -= dt
+		if h.delay_tick > 0.0:
+			continue
+		h.delay_tick = 0.5
+		var chunk: float = h.delay_pool * 0.25
+		h.delay_pool = maxf(0.0, h.delay_pool - chunk)
+		h.hp -= chunk
+		h.hurt_anim = maxf(h.hurt_anim, 0.10)
+		float_text.emit(Vector3(h.pos.x, h.height + 20.0, h.pos.y), "-" + str(roundi(chunk)),
+			Color(0.85, 0.80, 0.55))
+		if h.hp <= 0.0:
+			kill(h, h.delay_src)
 
 
 func step_projectiles(dt: float) -> void:
@@ -3170,6 +3237,14 @@ func deal_damage(target, amount: float, src, reflect := true) -> void:
 		var absorb := minf(target.shield, amount)
 		target.shield -= absorb
 		amount -= absorb
+
+	# 4.71 慢半拍：开启期间受到的伤害按比例先记账，稍后由 step_delay_pool 缓慢结算。
+	# 反伤等 reflect=false 的间接伤害不入池，避免递归。
+	if reflect and target.delay_t > 0.0 and target.kind == HERO and amount > 0.0:
+		var deferred: float = amount * target.delay_ratio
+		target.delay_pool += deferred
+		target.delay_src = src
+		amount -= deferred
 
 	var hp_damage := maxf(0.0, minf(amount, maxf(target.hp, 0.0)))
 	target.hp -= amount
@@ -3413,6 +3488,12 @@ func respawn(h) -> void:
 	h.fear_src = null
 	h.taunt_t = 0.0
 	h.taunt_src = null
+	h.blind_t = 0.0
+	h.sticky_t = 0.0
+	h.delay_t = 0.0
+	h.delay_pool = 0.0
+	h.delay_tick = 0.0
+	h.delay_src = null
 	h.spin_t = 0.0
 	h.spin_tick = 0.0
 	h.vanish_t = 0.0
@@ -3781,6 +3862,12 @@ func step_zones(dt: float) -> void:
 		if z.t >= z.life:
 			zones.remove_at(i)
 			continue
+		var dot_due := false
+		if z.dot_dps > 0.0:
+			z.dot_t -= dt
+			if z.dot_t <= 0.0:
+				z.dot_t += 0.5
+				dot_due = true
 		for u in units:
 			if not u.is_alive():
 				continue
@@ -3791,7 +3878,17 @@ func step_zones(dt: float) -> void:
 				if z.heal_pct > 0.0 and u.kind == HERO:
 					u.hp = minf(u.max_hp, u.hp + u.max_hp * z.heal_pct * dt)
 				continue
-			u.slow_t = maxf(u.slow_t, z.slow)
+			if z.sticky > 0.0:
+				# 4.71 时光黏滞：强减速，比普通减速明显更慢。
+				u.sticky_t = maxf(u.sticky_t, 0.35)
+			else:
+				u.slow_t = maxf(u.slow_t, z.slow)
+			# 4.71 墨云：敌方英雄在云中短暂迷茫（只影响 AI，玩家不受影响）。
+			if z.blind > 0.0 and u.kind == HERO and not u.is_player:
+				u.blind_t = maxf(u.blind_t, z.blind)
+			# 持续伤害只打单位，不伤建筑；每 0.5 秒结算一次。
+			if dot_due and z.dot_dps > 0.0 and u.kind != TOWER and u.kind != BASE:
+				deal_damage(u, z.dot_dps * 0.5, z.src)
 
 
 func cleanup_dead() -> void:
@@ -4270,6 +4367,55 @@ func cast(h, s: Dictionary, index: int) -> void:
 				"hit": {},
 			})
 			fx.emit("burst", Vector3(h.pos.x + aim_dir.x * 46.0, 26.0, h.pos.y + aim_dir.y * 46.0), color, 0.0)
+		"wave":
+			# 巨浪推进（4.71）：一道向前行进的浪墙，撞到的敌人受伤、被推退并减速。
+			swarms.append({
+				"mode": "wave",
+				"pos": h.pos + aim_dir * 40.0,
+				"dir": aim_dir,
+				"travelled": 0.0,
+				"range": float(s.get("range", 560.0)),
+				"speed": float(s.get("speed", 300.0)),
+				"radius": radius,
+				"team": h.team,
+				"src": h,
+				"dmg": dmg,
+				"knock": float(s.get("knock", 40.0)),
+				"slow": float(s.get("slow", 1.2)),
+				"color": color,
+				"hit": {},
+			})
+			fx.emit("burst", Vector3(h.pos.x + aim_dir.x * 40.0, 20.0, h.pos.y + aim_dir.y * 40.0), color, 0.0)
+			fx.emit("ring", Vector3(h.pos.x, 6.0, h.pos.y), color, 90.0)
+		"delay":
+			# 慢半拍（4.71）：一段时间内受到的伤害大半记账，之后缓慢结算。
+			h.delay_t = float(s.get("delay_time", 3.0))
+			h.delay_ratio = clampf(float(s.get("delay_ratio", 0.55)), 0.0, 0.9)
+			h.delay_pool = 0.0
+			h.delay_tick = 0.0
+			fx.emit("ring", Vector3(h.pos.x, 6.0, h.pos.y), color, 110.0)
+			fx.emit("burst", Vector3(h.pos.x, 30.0, h.pos.y), color, 0.0)
+			float_text.emit(Vector3(h.pos.x, h.height + 24.0, h.pos.y), "慢半拍！", color)
+		"field":
+			# 领域（4.71）：树懒时光黏滞 / 章鱼墨云。范围里有敌人就盖在敌群上，
+			# 没有目标才铺在脚下——远程法师不用贴脸放墨云。
+			var fpos: Vector2 = h.pos
+			var ffoe = _best_skill_hero(h, radius + 80.0)
+			if ffoe != null:
+				fpos = ffoe.pos
+			else:
+				fpos = h.pos + aim_dir * radius * 0.45
+			var fz = make_zone(fpos, radius, float(s.get("life", 3.5)),
+				float(s.get("slow", 0.0)), h.team, color)
+			fz.sticky = float(s.get("sticky", 0.0))
+			fz.blind = float(s.get("blind", 0.0))
+			fz.dot_dps = float(s.get("dot", 0.0)) * skill_power(h)
+			fz.src = h
+			zones.append(fz)
+			fx.emit("ring", Vector3(fpos.x, 6.0, fpos.y), color, radius)
+			fx.emit("burst", Vector3(fpos.x, 26.0, fpos.y), color, 0.0)
+			float_text.emit(Vector3(h.pos.x, h.height + 24.0, h.pos.y),
+				"时光黏滞！" if fz.sticky > 0.0 else "墨云蔽日！", color)
 		"multi":
 			var multi_target = aim
 			var center: Vector2 = h.pos + aim_dir * 200.0

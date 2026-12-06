@@ -18,6 +18,7 @@ const HERO_DESIGN_H := {
 	"qilin": 89.0, "azure_dragon": 89.0, "white_tiger": 88.0,
 	"bee": 88.0, "squirrel": 88.0, "chameleon": 88.0, "firefly": 88.0, "rhino": 90.0,
 	"vermilion_bird": 90.0, "black_tortoise": 88.0,
+	"dolphin": 88.0, "sloth": 88.0, "octopus": 88.0, "spider": 78.0, "eagle": 88.0,
 }
 
 var sim = null
@@ -670,6 +671,21 @@ func cast_action_for(hero_id: String, index: int, kind: String) -> String:
 			"rhino":
 				# 4.55 大招改「怒犀狂奔」（冲刺），用前冲姿态；二技能护盾走 kind 兜底 pray。
 				return "charge"
+			"dolphin":
+				# 4.71 巨浪推进：双手前推的施法姿态。
+				return "cast"
+			"sloth":
+				# 4.71 时光黏滞：趴地铺开时间领域。
+				return "slam"
+			"octopus":
+				# 4.71 墨云蔽日：原地转圈喷墨，把云撒满一圈。
+				return "twirl"
+			"spider":
+				# 4.71 天罗地网：下压撒网。
+				return "slam"
+			"eagle":
+				# 4.71 神鹰扑食：俯冲扑杀。
+				return "dive"
 	match kind:
 		"aoe":
 			return "spin"
@@ -1652,11 +1668,13 @@ func _shot_mesh(style: String) -> Mesh:
 
 func _sync_swarms() -> void:
 	# 4.54 万蜂风暴：sim.swarms 按序增加/消散，节点按索引对齐建删；整队网格 + 轻微起伏。
+	# 4.71 巨浪推进复用同一数组：mode=="wave" 时换成浪墙网格、贴地不浮。
 	var live: int = sim.swarms.size() if sim != null else 0
 	while swarm_nodes.size() > live:
 		var old: Node3D = swarm_nodes.pop_back()
 		old.queue_free()
 	var swarm_mesh: ArrayMesh = _model("swarm_bees", func(): return BlockModels.swarm_bees(atlas))
+	var wave_mesh: ArrayMesh = _model("swarm_wave", func(): return BlockModels.wave_wall(atlas, 0))
 	while swarm_nodes.size() < live:
 		var n := Node3D.new()
 		var mi := MeshInstance3D.new()
@@ -1672,7 +1690,16 @@ func _sync_swarms() -> void:
 		var at: Vector2 = sw["pos"]
 		var dir: Vector2 = sw["dir"]
 		var nd: Node3D = swarm_nodes[i]
-		nd.position = Vector3(at.x, 4.0 + sin(t * 9.0 + float(i) * 1.7) * 2.0, at.y)
+		var is_wave := str(sw.get("mode", "bees")) == "wave"
+		var mi: MeshInstance3D = nd.get_child(0)
+		var want_mesh: ArrayMesh = wave_mesh if is_wave else swarm_mesh
+		if mi.mesh != want_mesh:
+			mi.mesh = want_mesh
+			mi.material_override = _mesh_material(want_mesh)
+		if is_wave:
+			nd.position = Vector3(at.x, 0.0, at.y)
+		else:
+			nd.position = Vector3(at.x, 4.0 + sin(t * 9.0 + float(i) * 1.7) * 2.0, at.y)
 		nd.rotation.y = atan2(dir.x, dir.y)
 
 
@@ -3315,6 +3342,186 @@ func _spawn_signature(style: String, pos: Vector3, color: Color, radius: float) 
 					Vector3(pos.x + cos(ang) * 26.0, 6.0, pos.z + sin(ang) * 26.0),
 					0.5, 0.6, 1.1, Vector3(cos(ang) * 46.0, 0, sin(ang) * 46.0), Vector3.ZERO,
 					Vector3(0, -ang, 0))
+		# ---------- 4.71 新英雄 15 个签名 ----------
+		"echo_ping":
+			# 回声浪圈：三圈水环由内向外扩散 + 五颗声波点飞散。
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), Color(0.62, 0.92, 1.0), 46.0, 0.55)
+			_spawn_ring(Vector3(pos.x, 9.0, pos.z), Color(0.72, 0.96, 1.0), 78.0, 0.6)
+			_spawn_ring(Vector3(pos.x, 12.0, pos.z), Color(0.82, 0.98, 1.0), 112.0, 0.65)
+			var ep := _box_mesh("sig_echo_dot", 5, 3, 5)
+			for i in range(5):
+				var ang := TAU * float(i) / 5.0 + 0.3
+				_add_fx_mesh(ep, _fx_mat(Color(0.85, 0.98, 1.0), 0.9),
+					c + Vector3(cos(ang) * 14.0, 0, sin(ang) * 14.0), 0.4, 0.5, 1.0,
+					Vector3(cos(ang) * 120.0, 18.0, sin(ang) * 120.0), Vector3.ZERO)
+		"fin_wake":
+			# 逐浪冲：身后斜向三道水痕 + 泡沫点，冲浪尾迹感。
+			var fw := _box_mesh("sig_fin_wake", 40, 4, 6)
+			for i in range(3):
+				_add_fx_mesh(fw, _fx_mat(Color(0.7, 0.94, 1.0), 0.85),
+					c + Vector3((float(i) - 1.0) * 12.0, float(i) * 5.0 - 6.0, -16.0),
+					0.22, 0.45, 1.25, Vector3(0, 4, 140), Vector3.ZERO, Vector3(0, 0.22, 0.15))
+			var fb := _fx_mesh("sig_fin_foam", func():
+				var sm := SphereMesh.new()
+				sm.radius = 3.5
+				sm.height = 6.0
+				sm.radial_segments = 6
+				sm.rings = 3
+				return sm)
+			for i in range(5):
+				_add_fx_mesh(fb, _fx_mat(Color(0.95, 1.0, 1.0), 0.8),
+					c + Vector3(-16.0 + 8.0 * float(i), -6.0, -10.0), 0.3, 0.4, 0.9,
+					Vector3(0, 22, 90), Vector3(2, 3, 2))
+		"tide_wall":
+			# 巨浪推进起手：脚下大水环 + 一排向前上升的白水花。
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 120.0), 0.6)
+			var tw := _fx_mesh("sig_tide_bub", func():
+				var sm := SphereMesh.new()
+				sm.radius = 6.0
+				sm.height = 11.0
+				sm.radial_segments = 8
+				sm.rings = 4
+				return sm)
+			for i in range(6):
+				var fx_off := -40.0 + 16.0 * float(i)
+				_add_fx_mesh(tw, _fx_mat(Color(0.9, 0.99, 1.0), 0.85),
+					Vector3(pos.x + fx_off, 8.0, pos.z + 10.0), 0.5, 0.5, 1.15,
+					Vector3(fx_off * 0.4, 42.0 + float(i % 3) * 14.0, 80.0), Vector3.ZERO)
+		"slow_clock":
+			# 慢半拍：头顶三颗沙粒缓缓下落 + 两圈慢缓环。
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), Color(0.9, 0.82, 0.55), 66.0, 0.7)
+			_spawn_ring(Vector3(pos.x, 10.0, pos.z), Color(0.85, 0.78, 0.5), 48.0, 0.6)
+			var sc := _box_mesh("sig_slow_sand", 3, 3, 3)
+			for i in range(3):
+				_add_fx_mesh(sc, _fx_mat(Color(0.95, 0.86, 0.55), 0.9),
+					Vector3(pos.x - 8.0 + 8.0 * float(i), 64.0 + float(i) * 8.0, pos.z),
+					0.5, 0.9, 0.35, Vector3(0, -14, 0), Vector3.ZERO)
+		"sloth_swat":
+			# 慢慢拍：三根粗短奶油爪痕向前慢扫 + 一圈慢尘。
+			var sl := _box_mesh("sig_sloth_claw", 30, 7, 9)
+			for i in range(3):
+				_add_fx_mesh(sl, _fx_mat(Color(0.92, 0.85, 0.68), 0.9),
+					c + Vector3((float(i) - 1.0) * 14.0, 4.0 - float(i) * 3.0, -10.0),
+					0.3, 0.6, 1.2, Vector3(0, 6, 110), Vector3.ZERO, Vector3(0, 0, 0.25))
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 90.0), 0.5)
+		"time_drip":
+			# 时光黏滞：大环 + 八颗时间滴缓慢外扩下坠，像时间变黏。
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 200.0), 0.75)
+			_spawn_ring(Vector3(pos.x, 10.0, pos.z), Color(0.98, 0.9, 0.62), maxf(radius * 0.6, 120.0), 0.65)
+			var td := _box_mesh("sig_time_drop", 4, 7, 4)
+			for i in range(8):
+				var ang := TAU * float(i) / 8.0
+				_add_fx_mesh(td, _fx_mat(Color(0.95, 0.85, 0.5), 0.85),
+					c + Vector3(cos(ang) * 22.0, 0, sin(ang) * 22.0), 0.7, 0.85, 1.1,
+					Vector3(cos(ang) * 26.0, -18.0, sin(ang) * 26.0), Vector3.ZERO)
+		"ink_cone":
+			# 墨汁喷溅：扇形深紫墨点前喷 + 一圈墨渍环。
+			var ik := _box_mesh("sig_ink_drop", 6, 6, 6)
+			for i in range(7):
+				var ang := -0.75 + 0.25 * float(i)
+				_add_fx_mesh(ik, _fx_mat(Color(0.55, 0.22, 0.42), 0.9),
+					c + Vector3(sin(ang) * 20.0, -4.0 + float(i % 3) * 5.0, 12.0),
+					0.4, 0.5, 1.05, Vector3(sin(ang) * 150.0, 10.0, 120.0), Vector3(3, 4, 3))
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 100.0), 0.5)
+		"ink_jet":
+			# 喷墨推进：身后一团深色墨雾向后喷 + 两颗水珠。
+			var ij := _fx_mesh("sig_ink_jet", func():
+				var sm := SphereMesh.new()
+				sm.radius = 7.0
+				sm.height = 13.0
+				sm.radial_segments = 8
+				sm.rings = 4
+				return sm)
+			for i in range(4):
+				_add_fx_mesh(ij, _fx_mat(Color(0.42, 0.18, 0.33), 0.75),
+					c + Vector3((float(i) - 1.5) * 8.0, -4.0 + float(i) * 3.0, -14.0),
+					0.5, 0.45, 1.3, Vector3(0, 6, -120.0), Vector3.ZERO)
+			var ib := _box_mesh("sig_ink_bub", 4, 4, 4)
+			for i in range(3):
+				_add_fx_mesh(ib, _fx_mat(color, 0.8),
+					c + Vector3(-10.0 + 10.0 * float(i), 4.0, -6.0), 0.4, 0.4, 0.9,
+					Vector3(0, 30, -60.0), Vector3(2, 3, 2))
+		"ink_cloud":
+			# 墨云蔽日：一大圈上升的深紫墨雾球 + 双层环。
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 220.0), 0.7)
+			_spawn_ring(Vector3(pos.x, 10.0, pos.z), Color(0.48, 0.24, 0.38), maxf(radius * 0.62, 140.0), 0.6)
+			var ic := _fx_mesh("sig_ink_cloud", func():
+				var sm := SphereMesh.new()
+				sm.radius = 9.0
+				sm.height = 17.0
+				sm.radial_segments = 8
+				sm.rings = 4
+				return sm)
+			for i in range(7):
+				var ang := TAU * float(i) / 7.0
+				_add_fx_mesh(ic, _fx_mat(Color(0.38, 0.16, 0.30), 0.7),
+					pos + Vector3(cos(ang) * 30.0, 8.0 + float(i % 3) * 10.0, sin(ang) * 30.0),
+					0.7, 0.8, 1.25, Vector3(cos(ang) * 14.0, 38.0, sin(ang) * 14.0), Vector3.ZERO)
+		"thread_shot":
+			# 弹丝：一缕细白丝线笔直前冲 + 端点丝结。
+			var ts := _box_mesh("sig_thread", 3, 3, 46)
+			_add_fx_mesh(ts, _fx_mat(Color(0.94, 0.9, 1.0), 0.95), c + Vector3(0, -4.0, 14.0),
+				0.3, 0.4, 1.1, Vector3(0, 0, 220.0), Vector3.ZERO)
+			var tk := _box_mesh("sig_thread_knot", 6, 6, 6)
+			_add_fx_mesh(tk, _fx_mat(Color(0.88, 0.82, 1.0), 0.9), c + Vector3(0, -4.0, 34.0),
+				0.4, 0.35, 1.0, Vector3(0, 6, 140.0), Vector3.ZERO)
+		"web_swing":
+			# 荡丝：一条丝线斜向上前方拉出 + 落点丝屑环。
+			var ws := _box_mesh("sig_web_line", 3, 3, 60)
+			_add_fx_mesh(ws, _fx_mat(Color(0.9, 0.86, 1.0), 0.9), c + Vector3(0, 22.0, 10.0),
+				0.3, 0.4, 1.0, Vector3(0, 26, 120.0), Vector3.ZERO, Vector3(0.5, 0, 0))
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 90.0), 0.4)
+			var wd := _box_mesh("sig_web_bit", 4, 3, 4)
+			for i in range(5):
+				var ang := TAU * float(i) / 5.0
+				_add_fx_mesh(wd, _fx_mat(Color(0.82, 0.76, 1.0), 0.8),
+					c + Vector3(cos(ang) * 16.0, -4.0, sin(ang) * 16.0), 0.35, 0.5, 0.9,
+					Vector3(cos(ang) * 46.0, 10.0, sin(ang) * 46.0), Vector3(2, 4, 2))
+		"web_ult":
+			# 天罗地网：八向蛛网辐射线 + 大网环 + 网心。
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 200.0), 0.7)
+			_spawn_ring(Vector3(pos.x, 8.0, pos.z), Color(0.82, 0.74, 1.0), maxf(radius * 0.6, 120.0), 0.6)
+			var wn := _box_mesh("sig_web_spoke", 4, 3, 56)
+			for i in range(8):
+				var ang := TAU * float(i) / 8.0
+				_add_fx_mesh(wn, _fx_mat(Color(0.9, 0.85, 1.0), 0.8),
+					Vector3(pos.x + cos(ang) * 40.0, 6.0, pos.z + sin(ang) * 40.0), 0.45, 0.6, 1.1,
+					Vector3(cos(ang) * 90.0, 0, sin(ang) * 90.0), Vector3.ZERO, Vector3(0, -ang, PI * 0.5))
+		"feather_fan":
+			# 羽刃：五根羽片呈扇形前射。
+			var ff := _box_mesh("sig_feather_blade", 4, 3, 34)
+			for i in range(5):
+				var ang := deg_to_rad(-30.0 + 15.0 * float(i))
+				_add_fx_mesh(ff, _fx_mat(Color(1.0, 0.93, 0.7), 0.95),
+					c + Vector3(0, -2.0, 10.0), 0.32, 0.42, 1.1,
+					Vector3(sin(ang) * 170.0, 0, 170.0 * cos(ang)), Vector3.ZERO,
+					Vector3(0, ang, 0.2))
+		"wing_flick":
+			# 振翅：背后左右各三片翼羽向后展开 + 白羽飘落。
+			var wf := _box_mesh("sig_wing_feather", 4, 3, 26)
+			for sx in [-1, 1]:
+				for i in range(3):
+					_add_fx_mesh(wf, _fx_mat(Color(1.0, 0.96, 0.82), 0.9),
+						c + Vector3(10.0 * float(sx), 4.0 + float(i) * 6.0, -8.0),
+						0.4, 0.55, 1.0, Vector3(60.0 * float(sx), 24.0, -40.0), Vector3.ZERO,
+						Vector3(0.3, 0.4 * float(sx), 0.5 * float(sx)))
+			var wl := _box_mesh("sig_wing_leaf", 3, 2, 6)
+			for i in range(4):
+				_add_fx_mesh(wl, _fx_mat(Color(0.97, 0.94, 0.86), 0.75),
+					c + Vector3(-8.0 + 6.0 * float(i), 10.0, 2.0), 0.35, 0.7, 0.8,
+					Vector3(6.0 - 3.0 * float(i), -12.0, -20.0), Vector3(0, 6, 0))
+		"eagle_dive":
+			# 神鹰扑食：高空鹰影（V 翼）俯冲下落 + 落地环。
+			var ed1 := _box_mesh("sig_eagle_wing_l", 26, 3, 7)
+			var ed2 := _box_mesh("sig_eagle_wing_r", 26, 3, 7)
+			var edy := 64.0
+			_add_fx_mesh(ed1, _fx_mat(Color(0.35, 0.24, 0.14), 0.8),
+				Vector3(pos.x - 14.0, edy, pos.z - 8.0), 0.5, 0.42, 1.0,
+				Vector3(-6.0, -120.0, 14.0), Vector3.ZERO, Vector3(0.2, -0.5, 0.35))
+			_add_fx_mesh(ed2, _fx_mat(Color(0.35, 0.24, 0.14), 0.8),
+				Vector3(pos.x + 14.0, edy, pos.z - 8.0), 0.5, 0.42, 1.0,
+				Vector3(6.0, -120.0, 14.0), Vector3.ZERO, Vector3(0.2, 0.5, -0.35))
+			_spawn_ring(Vector3(pos.x, 6.0, pos.z), color, maxf(radius, 160.0), 0.55)
 		_:
 			return false
 	return true

@@ -864,6 +864,48 @@ func ult_icon(hero_id: String) -> ImageTexture:
 			_add(ops, _line_mask(Vector2(9, 10), Vector2(11, 14), 1.0), INK)
 			_add(ops, _poly_mask([Vector2(8, 2), Vector2(5, 8), Vector2(11, 8)]), YELLOW)
 			_add(ops, _poly_mask([Vector2(8, 4), Vector2(6.5, 7.5), Vector2(9.5, 7.5)]), Color("fff2c8"))
+		"dolphin":
+			# 巨浪推进：三道蓝色浪弧 + 白色浪花。
+			_add(ops, _poly_mask([Vector2(2, 11), Vector2(4, 5), Vector2(8, 8), Vector2(12, 4),
+				Vector2(14, 10)]), Color("7FD8F0"))
+			_add(ops, _line_mask(Vector2(2, 12), Vector2(14, 12), 1.6), Color("4FA8C8"))
+			for i in range(4):
+				_add(ops, _rect_mask(2 + i * 3, 6 + (i % 2) * 2, 2, 2), Color("EAF9FF"))
+			_add(ops, _rect_mask(11, 2, 2, 2), Color("BFF3FF"))
+		"sloth":
+			# 时光黏滞：沙漏 + 缓流沙。
+			_add(ops, _rect_mask(4, 2, 8, 2), BROWN)
+			_add(ops, _rect_mask(4, 12, 8, 2), BROWN)
+			_add(ops, _poly_mask([Vector2(5, 4), Vector2(11, 4), Vector2(8, 8)]), Color("E8D48A"))
+			_add(ops, _poly_mask([Vector2(5, 12), Vector2(11, 12), Vector2(8, 8)]), Color("D9B958"))
+			_add(ops, _rect_mask(7, 7, 2, 2), Color("FFE9A0"))
+			_add(ops, _rect_mask(8, 9, 1, 2), Color("C9B458"))
+		"octopus":
+			# 墨云蔽日：深紫墨云团 + 下坠墨滴。
+			_add(ops, _disc_mask(5.0, 6.5, 3.0), Color("5E3A52"))
+			_add(ops, _disc_mask(8.0, 5.5, 3.6), Color("4A2C42"))
+			_add(ops, _disc_mask(11.0, 6.5, 2.8), Color("5E3A52"))
+			for i in range(3):
+				_add(ops, _rect_mask(4 + i * 3, 10 + (i % 2), 1, 3), Color("B65C7A"))
+			_add(ops, _rect_mask(10, 3, 2, 2), Color("E8A0B8"))
+		"spider":
+			# 天罗地网：放射网 + 外环 + 中心结。
+			_add(ops, _ring_mask(8.0, 8.0, 6.6, 5.8), Color("B49AE0"))
+			for i in range(8):
+				var a := TAU * float(i) / 8.0
+				_add(ops, _line_mask(Vector2(8.0 + cos(a) * 1.6, 8.0 + sin(a) * 1.6),
+					Vector2(8.0 + cos(a) * 6.2, 8.0 + sin(a) * 6.2), 1.0), Color("DCCBF2"))
+			_add(ops, _disc_mask(8.0, 8.0, 1.6), Color("5E4A78"))
+			_add(ops, _rect_mask(7, 7, 2, 2), Color("E86A6A"))
+		"eagle":
+			# 神鹰扑食：俯冲鹰 V 形 + 三条风线。
+			_add(ops, _line_mask(Vector2(2, 3), Vector2(8, 9), 2.6), Color("5E3C1E"))
+			_add(ops, _line_mask(Vector2(14, 3), Vector2(8, 9), 2.6), Color("5E3C1E"))
+			_add(ops, _poly_mask([Vector2(8, 8), Vector2(6, 12), Vector2(10, 12)]), Color("F2C14E"))
+			_add(ops, _rect_mask(7, 12, 2, 2), Color("D9A62E"))
+			_add(ops, _line_mask(Vector2(3, 11), Vector2(5, 11), 1.0), Color("F5EFE2"))
+			_add(ops, _line_mask(Vector2(11, 11), Vector2(13, 11), 1.0), Color("F5EFE2"))
+			_add(ops, _rect_mask(8, 2, 2, 2), Color("F5EFE2"))
 		_:
 			_add(ops, _diamond_mask(8, 8, 4), YELLOW)
 	var t := _compose(ops)

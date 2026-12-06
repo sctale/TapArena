@@ -159,6 +159,12 @@ RECIPES = {
     "chameleon": ("stab", dict(dur=0.20)),
     "firefly": ("magic", dict(base=1300.0)),
     "rhino": ("thud", dict(f0=70.0)),
+    # 4.71 新英雄：海豚水花 / 树懒慢重拍 / 章鱼墨泡 / 蛛丝刺 / 鹰羽弓弦。
+    "dolphin": ("water", {}),
+    "sloth": ("thud", dict(f0=54.0)),
+    "octopus": ("water", {}),
+    "spider": ("stab", dict(dur=0.16)),
+    "eagle": ("bow", dict(f0=320.0)),
 }
 
 FUNCS = {"slash": slash, "thud": thud, "wood": wood, "magic": magic,

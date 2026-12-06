@@ -59,6 +59,12 @@ LINES = [
     ("chameleon", "彩彩", "girl", "变色漩涡", "tianxin_xiaoling",                         0.98,  0, "舌头一弹，躲不掉的。"),
     ("firefly", "闪闪", "girl", "萤火风暴", "female-chengshu",                            1.02,  1, "萤火亮起来，照着他！"),
     ("rhino", "壮壮", "boy", "大地践踏", "clever_boy",                                    0.96, -2, "低头——冲过去！"),
+    # 4.71 新英雄：音色继续互不重复（3 女 2 男 → 总 21 女 19 男）。
+    ("dolphin", "浪浪", "girl", "巨浪推进", "danya_xuejie",                               1.06,  1, "海浪来啦，快闪开！"),
+    ("sloth", "懒懒", "boy", "时光黏滞", "Chinese (Mandarin)_Kind-hearted_Elder",          0.92, -1, "时间，慢慢来。"),
+    ("octopus", "墨墨", "girl", "墨云蔽日", "Chinese (Mandarin)_Mature_Woman",             1.08,  0, "墨云遮日！"),
+    ("spider", "丝丝", "girl", "天罗地网", "Arrogant_Miss",                               1.04,  1, "天罗地网，别想跑！"),
+    ("eagle", "凌凌", "boy", "神鹰扑食", "Chinese (Mandarin)_Southern_Young_Man",          1.02,  0, "神鹰俯冲，抓住你了！"),
 ]
 
 

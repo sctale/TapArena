@@ -67,6 +67,8 @@ func _bust(ops: Array, id: String, fur: Color, cream: Color, dark: Color, accent
 		"azure_dragon": Color("F2C14E"), "white_tiger": Color("F2C14E"),
 		"vermilion_bird": Color("F2C14E"), "black_tortoise": Color("F2C14E"),
 		"bee": Color("E8802E"),
+		"dolphin": Color("8FE3D9"), "sloth": Color("C9B458"), "octopus": Color("E8A0B8"),
+		"spider": Color("E86A6A"), "eagle": Color("F2C14E"),
 	}.get(id, accent)
 	_add(ops, _rect(8, 24, 16, 3), scarf)
 	_add(ops, _rect(13, 26, 6, 2), _lighter(scarf, 0.10))
@@ -340,6 +342,63 @@ func _bust(ops: Array, id: String, fur: Color, cream: Color, dark: Color, accent
 			_add(ops, _rect(13, 17, 6, 5), cream)
 			_add(ops, _rect(15, 18, 2, 2), dark)
 			_add(ops, _rect(8, 24, 16, 3), dark)
+		"dolphin":
+			# 浪浪：圆额 + 宽吻 + 头顶喷水孔水珠 + 侧鳍。
+			_add(ops, _rect(10, 3, 12, 3), _lighter(fur, 0.1))
+			_add(ops, _rect(13, 17, 6, 4), cream)
+			_add(ops, _rect(15, 18, 2, 2), dark)
+			_add(ops, _rect(15, 1, 2, 2), dark)
+			_add(ops, _disc(16, 0, 1.3), Color(0.8, 0.96, 1.0))
+			_add(ops, _rect(4, 23, 4, 5), _darker(fur, 0.9))
+			_add(ops, _rect(24, 23, 4, 5), _darker(fur, 0.9))
+		"sloth":
+			# 懒懒：深色眼周大眼圈 + 重画的大眼 + 大白吻 + 呆毛。
+			for sx in [-1, 1]:
+				_add(ops, _rect(9 if sx < 0 else 18, 9, 6, 7), dark)
+			for sx in [-1, 1]:
+				var ex := 10 if sx < 0 else 18
+				_add(ops, _rect(ex, 10, 4, 4), Color("fbf8ef"))
+				_add(ops, _rect(ex + 1, 11, 2, 2), dark)
+				_add(ops, _rect(ex + 1, 11, 1, 1), Color.WHITE)
+			_add(ops, _rect(12, 17, 8, 4), cream)
+			_add(ops, _rect(15, 18, 2, 2), dark)
+			_add(ops, _rect(15, 2, 2, 3), _darker(fur, 0.88))
+			_add(ops, _rect(17, 0, 2, 2), _darker(fur, 0.88))
+		"octopus":
+			# 墨墨：圆鼓头顶 + 眼周浅盘 + 触手裙摆 + 头顶墨囊口。
+			_add(ops, _rect(8, 1, 16, 4), fur)
+			for sx in [-1, 1]:
+				_add(ops, _rect(9 if sx < 0 else 18, 9, 6, 6), cream)
+			for sx in [-1, 1]:
+				var ex2 := 10 if sx < 0 else 18
+				_add(ops, _rect(ex2, 10, 4, 4), Color("fbf8ef"))
+				_add(ops, _rect(ex2 + 1, 11, 2, 2), dark)
+				_add(ops, _rect(ex2 + 1, 11, 1, 1), Color.WHITE)
+			for k in range(5):
+				_add(ops, _rect(6 + k * 4, 25, 4, 5), _darker(fur, 0.9))
+				_add(ops, _disc(8 + k * 4, 30, 1.2), cream)
+			_add(ops, _rect(15, 0, 2, 2), dark)
+		"spider":
+			# 丝丝：四眼 + 斜眉 + 小尖牙 + 头顶红点。
+			for sx in [-1, 1]:
+				var ex3 := 10 if sx < 0 else 19
+				_add(ops, _rect(ex3, 10, 3, 3), Color("fbf8ef"))
+				_add(ops, _rect(ex3 + 1, 10, 1, 1), dark)
+				_add(ops, _rect(8 if sx < 0 else 22, 7, 2, 2), dark)
+				_add(ops, _rect(9 if sx < 0 else 19, 8, 4, 1), dark)
+			_add(ops, _rect(12, 16, 8, 5), cream)
+			_add(ops, _rect(14, 20, 1, 2), cream)
+			_add(ops, _rect(17, 20, 1, 2), cream)
+			_add(ops, _rect(15, 3, 2, 2), accent)
+		"eagle":
+			# 凌凌：白首罩 + 重画锐眼黑眉 + 金黄弯喙。
+			_add(ops, _rect(10, 4, 12, 19), cream)
+			for sx in [-1, 1]:
+				_add(ops, _rect(10 if sx < 0 else 20, 8, 4, 2), dark)
+				_add(ops, _rect(11 if sx < 0 else 18, 10, 4, 4), Color("fbf8ef"))
+				_add(ops, _rect(12 if sx < 0 else 19, 11, 2, 2), dark)
+			_add(ops, _poly([Vector2(14, 17), Vector2(18, 17), Vector2(16, 21)]), Color("F2C14E"))
+			_add(ops, _rect(15, 20, 2, 2), Color("D9A62E"))
 
 	# 配件层：与 3D 模型一致，按角色补帽子/盾牌/法杖/花环/挎包等，保证选人卡能看出人设。
 	match id:

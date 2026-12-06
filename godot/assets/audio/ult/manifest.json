@@ -350,6 +350,56 @@
       "line": "低头——冲过去！",
       "dur": 1.68,
       "lead": 0.01
+    },
+    {
+      "hero": "dolphin",
+      "name": "浪浪",
+      "gender": "girl",
+      "ult": "巨浪推进",
+      "voice": "danya_xuejie",
+      "line": "海浪来啦，快闪开！",
+      "dur": 1.98,
+      "lead": 0.01
+    },
+    {
+      "hero": "sloth",
+      "name": "懒懒",
+      "gender": "boy",
+      "ult": "时光黏滞",
+      "voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+      "line": "时间，慢慢来。",
+      "dur": 2.72,
+      "lead": 0.0
+    },
+    {
+      "hero": "octopus",
+      "name": "墨墨",
+      "gender": "girl",
+      "ult": "墨云蔽日",
+      "voice": "Chinese (Mandarin)_Mature_Woman",
+      "line": "墨云遮日！",
+      "dur": 1.42,
+      "lead": 0.01
+    },
+    {
+      "hero": "spider",
+      "name": "丝丝",
+      "gender": "girl",
+      "ult": "天罗地网",
+      "voice": "Arrogant_Miss",
+      "line": "天罗地网，别想跑！",
+      "dur": 1.7,
+      "lead": 0.01
+    },
+    {
+      "hero": "eagle",
+      "name": "凌凌",
+      "gender": "boy",
+      "ult": "神鹰扑食",
+      "voice": "Chinese (Mandarin)_Southern_Young_Man",
+      "line": "神鹰俯冲，抓住你了！",
+      "dur": 1.68,
+      "lead": 0.0
     }
   ],
   "failed": []

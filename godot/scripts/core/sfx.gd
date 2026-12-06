@@ -44,6 +44,12 @@ const HERO_AUDIO := {
 	"chameleon": {"cast0": 560.0, "cast1": 1180.0, "wave": "sine", "hit0": 500.0, "hit1": 320.0, "noise": 0.14, "shoot": 980.0},
 	"firefly": {"cast0": 820.0, "cast1": 1760.0, "wave": "sine", "hit0": 760.0, "hit1": 560.0, "noise": 0.08, "shoot": 1120.0},
 	"rhino": {"cast0": 160.0, "cast1": 380.0, "wave": "square", "hit0": 130.0, "hit1": 60.0, "noise": 0.70, "shoot": 0.0},
+	# 4.71 新英雄音色：海豚水鸣 / 树懒低沉 / 章鱼墨泡 / 蛛丝细刺 / 鹰唳清亮。
+	"dolphin": {"cast0": 620.0, "cast1": 1450.0, "wave": "sine", "hit0": 560.0, "hit1": 380.0, "noise": 0.10, "shoot": 900.0},
+	"sloth": {"cast0": 200.0, "cast1": 460.0, "wave": "square", "hit0": 160.0, "hit1": 70.0, "noise": 0.55, "shoot": 0.0},
+	"octopus": {"cast0": 480.0, "cast1": 1100.0, "wave": "sine", "hit0": 420.0, "hit1": 260.0, "noise": 0.16, "shoot": 820.0},
+	"spider": {"cast0": 800.0, "cast1": 1650.0, "wave": "triangle", "hit0": 720.0, "hit1": 480.0, "noise": 0.22, "shoot": 0.0},
+	"eagle": {"cast0": 880.0, "cast1": 1980.0, "wave": "triangle", "hit0": 800.0, "hit1": 1200.0, "noise": 0.10, "shoot": 1180.0},
 }
 
 var enabled := true

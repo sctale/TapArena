@@ -19,17 +19,17 @@ func _process(_delta: float) -> bool:
 		if main.home == null:
 			failures.append("启动后没有首页")
 		else:
-			if main.home.heroes.size() != 35:
-				failures.append("首页英雄数量不是 35，实际 %d" % main.home.heroes.size())
+			if main.home.heroes.size() != 40:
+				failures.append("首页英雄数量不是 40，实际 %d" % main.home.heroes.size())
 			# 两排视口：默认最后一张在视口外，滚到底后完整可见，底部栏不动。
 			if main.home.max_grid_scroll() <= 0.0:
-				failures.append("35 人首页没有可滚动内容")
+				failures.append("40 人首页没有可滚动内容")
 			var grid_vp: Rect2 = main.home._grid_rect()
-			if grid_vp.encloses(main.home.card_rect(34)):
-				failures.append("第 35 张卡默认就在两排视口内")
+			if grid_vp.encloses(main.home.card_rect(39)):
+				failures.append("第 40 张卡默认就在两排视口内")
 			main.home.set_grid_scroll(main.home.max_grid_scroll())
-			if not grid_vp.encloses(main.home.card_rect(34)):
-				failures.append("滚到底后第 35 张卡不可见")
+			if not grid_vp.encloses(main.home.card_rect(39)):
+				failures.append("滚到底后第 40 张卡不可见")
 			main.home.set_grid_scroll(0.0)
 			# 网格内上滑应产生滚动，且松手不误触卡片。
 			var gc: Vector2 = grid_vp.get_center()
@@ -168,8 +168,8 @@ func _process(_delta: float) -> bool:
 		else:
 			if not main.home.mode_5v5:
 				failures.append("5v5 模式没有切换")
-			if main.home.heroes.size() != 35:
-				failures.append("5v5 首页英雄数量不是 35，实际 %d" % main.home.heroes.size())
+			if main.home.heroes.size() != 40:
+				failures.append("5v5 首页英雄数量不是 40，实际 %d" % main.home.heroes.size())
 			if main.home.max_grid_scroll() <= 0.0:
 				failures.append("5v5 首页没有可滚动内容")
 			main.home._tap(main.home.start_rect().get_center())
@@ -256,13 +256,13 @@ func _check_audio_assets() -> void:
 	if main.view == null:
 		failures.append("音频检查时没有视图")
 		return
-	# 4.52：普攻音与大招语音均为 35 位全覆盖。
-	if main.view.audio_atk.size() != 35 or main.view.audio_ult.size() != 35:
+	# 4.52：普攻音与大招语音均为全部英雄覆盖（4.71 起 40 位）。
+	if main.view.audio_atk.size() != 40 or main.view.audio_ult.size() != 40:
 		failures.append("视图音频池未加载完整：atk=%d ult=%d" % [
 			main.view.audio_atk.size(), main.view.audio_ult.size()])
 	if main.view.audio_pool.is_empty():
 		failures.append("视图没有 3D 音频播放器")
-	# 台词 manifest：35 条（新 5 条为合成啾鸣占位，待 mmx 恢复后替换真实台词）、男女 18/17、音色不重复。
+	# 台词 manifest：40 条（4.71 新 5 条为 mmx 真语音）、男女 21/19、音色不重复。
 	var mpath := "res://assets/audio/ult/manifest.json"
 	if not FileAccess.file_exists(mpath):
 		failures.append("缺少 ult/manifest.json")
@@ -272,8 +272,8 @@ func _check_audio_assets() -> void:
 			failures.append("ult/manifest.json 解析失败")
 		else:
 			var lines: Array = mdata["lines"]
-			if lines.size() != 35:
-				failures.append("台词 manifest 不是 35 条：%d" % lines.size())
+			if lines.size() != 40:
+				failures.append("台词 manifest 不是 40 条：%d" % lines.size())
 			var genders := {"boy": 0, "girl": 0}
 			var voices: Dictionary = {}
 			for e in lines:
@@ -288,8 +288,8 @@ func _check_audio_assets() -> void:
 				if voices.has(v):
 					failures.append("台词音色重复：" + v)
 				voices[v] = true
-			if genders["boy"] != 17 or genders["girl"] != 18:
-				failures.append("台词男女数量不是 17/18：%d/%d" % [genders["boy"], genders["girl"]])
+			if genders["boy"] != 19 or genders["girl"] != 21:
+				failures.append("台词男女数量不是 19/21：%d/%d" % [genders["boy"], genders["girl"]])
 	if main.view.voice_pool.size() != 4:
 		failures.append("台词播放器池不是 4 个：%d" % main.view.voice_pool.size())
 	else:
@@ -342,7 +342,7 @@ func _check_base_clear(tag: String) -> void:
 
 
 func _check_roster_art() -> void:
-	# 35 位英雄的模型部件 / 头像 / 大招图标都能生成，调色板 ≤64。
+	# 40 位英雄的模型部件 / 头像 / 大招图标都能生成，调色板 ≤64。
 	if main.sim == null or main.view == null:
 		failures.append("阵容检查时没有战斗视图")
 		return
@@ -353,8 +353,8 @@ func _check_roster_art() -> void:
 	var portraits = Portraits.new()
 	var icons = Icons.new()
 	var ids: Array = main.sim.defs_by_id.keys()
-	if ids.size() != 35:
-		failures.append("英雄定义不是 35 位：%d" % ids.size())
+	if ids.size() != 40:
+		failures.append("英雄定义不是 40 位：%d" % ids.size())
 	var checked := 0
 	for id in ids:
 		var d: Dictionary = main.sim.defs_by_id[id]
@@ -428,8 +428,8 @@ func _check_roster_art() -> void:
 		if icons.ult_icon(str(id)) == null:
 			failures.append(str(id) + " 大招图标生成失败")
 		checked += 1
-	if checked == 35:
-		print("ROSTER_OK art=35 audio=35")
+	if checked == 40:
+		print("ROSTER_OK art=40 audio=40")
 
 
 func _check_cast_actions() -> void:

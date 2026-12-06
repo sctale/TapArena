@@ -219,7 +219,7 @@ func _init() -> void:
 
 	var roster_issues := _roster_checks()
 	if roster_issues.is_empty():
-		print("HEROES_OK roster=35 skills=3 range<=500")
+		print("HEROES_OK roster=40 skills=3 range<=500")
 	else:
 		failures += 1
 		for issue in roster_issues:
@@ -304,6 +304,14 @@ func _init() -> void:
 		failures += 1
 		for issue in multi_issues:
 			print("MULTIKILL_FAIL " + issue)
+
+	var hero71_issues := _hero71_checks()
+	if hero71_issues.is_empty():
+		print("HERO71_OK wave/delay/field/blind/stun/pierce/behind")
+	else:
+		failures += 1
+		for issue in hero71_issues:
+			print("HERO71_FAIL " + issue)
 
 	if failures == 0:
 		print("SIM_OK matches=%d dt=%.4f" % [MATCHES, DT])
@@ -1726,7 +1734,8 @@ func _composition_checks() -> Array:
 		"monkey", "elephant", "penguin", "sheep", "bat",
 		"croc", "giraffe", "raccoon", "koala", "peacock",
 		"qilin", "azure_dragon", "white_tiger", "vermilion_bird", "black_tortoise",
-		"bee", "squirrel", "chameleon", "firefly", "rhino"]
+		"bee", "squirrel", "chameleon", "firefly", "rhino",
+		"dolphin", "sloth", "octopus", "spider", "eagle"]
 	for mode5 in [false, true]:
 		var want := 5 if mode5 else 3
 		var tag := "5v5" if mode5 else "3v3"
@@ -2115,6 +2124,135 @@ func _boss_air_checks() -> Array:
 	return issues
 
 
+func _hero71_checks() -> Array:
+	# 4.71 五位新英雄机制真效：巨浪/慢半拍/黏滞/墨云/蛛网/羽刃穿透/神鹰身后落点。
+	var issues: Array = []
+	# 巨浪推进：生成浪墙、伤敌推退减速、超程消散。
+	var sw = BattleSimScript.new()
+	sw.setup("dolphin", 0, 9410)
+	var pw = sw.player
+	pw.level = 2
+	pw.invuln_t = 0.0
+	var ew = sw.heroes[3]
+	ew.pos = pw.pos + Vector2(150, 0)
+	ew.prev_pos = ew.pos
+	ew.invuln_t = 0.0
+	ew.stun_t = 10.0
+	sw.player_move = Vector2.RIGHT
+	pw.move_dir = Vector2.RIGHT
+	var wx0: float = ew.pos.x
+	var whp0: float = ew.hp
+	sw.try_cast(pw, 2)
+	if sw.swarms.size() != 1 or str(sw.swarms[0].get("mode", "")) != "wave":
+		issues.append("巨浪推进没有生成浪墙")
+	else:
+		for k in range(80):
+			sw.step(DT)
+		if ew.hp >= whp0:
+			issues.append("巨浪没有伤到路径敌人")
+		if ew.pos.x <= wx0 + 12.0:
+			issues.append("巨浪没有推退敌人")
+		if ew.slow_t <= 0.0:
+			issues.append("巨浪没有减速")
+		for k in range(160):
+			sw.step(DT)
+		if sw.swarms.size() != 0:
+			issues.append("巨浪超程后没有消散")
+	# 慢半拍：伤害大半入池、延迟缓慢结算。
+	var sd = BattleSimScript.new()
+	sd.setup("sloth", 0, 9411)
+	var pd = sd.player
+	pd.level = 2
+	pd.invuln_t = 0.0
+	sd.try_cast(pd, 0)
+	if pd.delay_t <= 0.0:
+		issues.append("慢半拍没有开启")
+	var dhp0: float = pd.hp
+	sd.deal_damage(pd, 200.0, sd.heroes[3])
+	if pd.hp < dhp0 - 120.0:
+		issues.append("慢半拍没有延后大部分伤害")
+	if pd.delay_pool <= 0.0:
+		issues.append("慢半拍没有进入延迟池")
+	var pool0: float = pd.delay_pool
+	for k in range(80):
+		sd.step(DT)
+	if pd.delay_pool >= pool0:
+		issues.append("延迟池没有缓慢结算")
+	# 时光黏滞：领域生成、敌人吃强减速。
+	var sf_ = BattleSimScript.new()
+	sf_.setup("sloth", 0, 9412)
+	var pf = sf_.player
+	pf.level = 2
+	var ef = sf_.heroes[3]
+	ef.pos = pf.pos + Vector2(100, 0)
+	ef.prev_pos = ef.pos
+	ef.stun_t = 10.0
+	var zc: int = sf_.zones.size()
+	sf_.try_cast(pf, 2)
+	if sf_.zones.size() <= zc:
+		issues.append("时光黏滞没有生成领域")
+	elif float(sf_.zones[zc].sticky) <= 0.0:
+		issues.append("时光黏滞领域缺少强减速标记")
+	else:
+		for k in range(30):
+			sf_.step(DT)
+		if ef.sticky_t <= 0.0:
+			issues.append("敌人没有吃到黏滞强减速")
+	# 墨云蔽日：领域生成、敌方 AI 英雄迷茫。
+	var so = BattleSimScript.new()
+	so.setup("octopus", 0, 9413)
+	var po = so.player
+	po.level = 2
+	var eo = so.heroes[3]
+	eo.pos = po.pos + Vector2(100, 0)
+	eo.prev_pos = eo.pos
+	eo.stun_t = 10.0
+	so.try_cast(po, 2)
+	for k in range(30):
+		so.step(DT)
+	if eo.blind_t <= 0.0:
+		issues.append("墨云没有让敌方英雄迷茫")
+	# 天罗地网：范围内敌人被定身一秒以上。
+	var ss = BattleSimScript.new()
+	ss.setup("spider", 0, 9414)
+	var ps = ss.player
+	ps.level = 2
+	var es = ss.heroes[3]
+	es.pos = ps.pos + Vector2(90, 0)
+	es.prev_pos = es.pos
+	es.stun_t = 0.0
+	es.invuln_t = 0.0
+	ss.try_cast(ps, 2)
+	if es.stun_t < 1.0:
+		issues.append("天罗地网定身不足 1 秒（%.2f）" % es.stun_t)
+	# 羽刃：弹道带穿透。
+	var se = BattleSimScript.new()
+	se.setup("eagle", 0, 9415)
+	se.try_cast(se.player, 0)
+	if se.shots.is_empty() or int(se.shots[se.shots.size() - 1].pierce) < 2:
+		issues.append("羽刃没有穿透属性")
+	# 神鹰扑食：跃向目标身后。
+	var se2 = BattleSimScript.new()
+	se2.setup("eagle", 0, 9416)
+	var pe = se2.player
+	pe.level = 2
+	var ee = se2.heroes[3]
+	ee.pos = pe.pos + Vector2(260, 10)
+	ee.prev_pos = ee.pos
+	ee.invuln_t = 0.0
+	ee.stun_t = 10.0
+	var ex2: float = ee.pos.x
+	se2.try_cast(pe, 2)
+	if str(pe.move_skill_kind) != "leap":
+		issues.append("神鹰扑食没有起跳")
+	else:
+		for k in range(60):
+			se2.step(DT)
+		if pe.pos.x <= ex2 + 40.0:
+			issues.append("神鹰扑食没有落到敌人身后")
+	return issues
+
+
 func _roster_checks() -> Array:
 	# 4.30/4.42：30 位英雄都能建局，三条技能都能释放且不产生 NaN。
 	var issues: Array = []
@@ -2123,7 +2261,8 @@ func _roster_checks() -> Array:
 		"monkey", "elephant", "penguin", "sheep", "bat",
 		"croc", "giraffe", "raccoon", "koala", "peacock",
 		"qilin", "azure_dragon", "white_tiger", "vermilion_bird", "black_tortoise",
-		"bee", "squirrel", "chameleon", "firefly", "rhino"]
+		"bee", "squirrel", "chameleon", "firefly", "rhino",
+		"dolphin", "sloth", "octopus", "spider", "eagle"]
 	for id in ids:
 		var sim = BattleSimScript.new()
 		sim.setup(id, 0, 660)
@@ -2149,7 +2288,12 @@ func _roster_checks() -> Array:
 		if foe != null:
 			foe.pos = h.pos + Vector2(160, 0)
 			foe.prev_pos = foe.pos
+			# 4.71：40 人池里红方可能刷出蜘蛛/犀牛这类带硬控的英雄，近身会抢先
+			# 控住玩家导致后续 try_cast 全部失败。测试期间让对手站着不动（stun），
+			# 只当靶子，不干预玩家施法。
+			foe.stun_t = 12.0
 		for i in range(3):
+			h.stun_t = 0.0
 			h.cds[i] = 0.0
 			sim.try_cast(h, i)
 			if h.cast_index != i or str(h.cast_kind) != str(h.skills[i].get("kind", "")):
