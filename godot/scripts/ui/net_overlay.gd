@@ -8,7 +8,13 @@ var color := Color("F2C14E")
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Node3D 父级下 set_anchors_preset 不会刷新尺寸，显式 anchor+offset（与 HUD 同款）。
+	anchor_right = 1.0
+	anchor_bottom = 1.0
+	offset_left = 0.0
+	offset_top = 0.0
+	offset_right = 0.0
+	offset_bottom = 0.0
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
