@@ -72,6 +72,13 @@ func _process(delta: float) -> void:
 	var vp_now := get_viewport_rect().size
 	if size != vp_now:
 		size = vp_now
+	if _root != null:
+		var want_pos := Vector2(PAD_L, PAD_T)
+		var want_size := Vector2(maxf(vp_now.x - PAD_L - PAD_R, 320.0),
+			maxf(vp_now.y - PAD_T - PAD_B, 200.0))
+		if _root.position != want_pos or _root.size != want_size:
+			_root.position = want_pos
+			_root.size = want_size
 	anim += delta
 	if _wait_label != null and _wait_label.is_visible_in_tree():
 		_wait_label.modulate.a = 0.6 + 0.4 * sin(anim * 2.2)
@@ -135,7 +142,10 @@ func _mk_label(text: String, size := 24, color := DEEP, align := HORIZONTAL_ALIG
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.horizontal_alignment = align
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# 关键：不能用自动换行。autowrap 的 Label 最小宽度是 1，在 HBox 里分不到宽度
+	# 就会逐字竖排并把整行撑得极高（真机实测：标题竖排、卡片被顶出屏幕）。
+	# 需要换行的地方都已有显式换行符；宽度由父容器或 expand 分配。
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return l
 
 
@@ -225,18 +235,18 @@ func _spacer(min_h := 0.0) -> Control:
 
 # ---------------- 布局 ----------------
 
+const PAD_L := 130.0
+const PAD_R := 130.0
+const PAD_T := 30.0
+const PAD_B := 26.0
+
+
 func _build() -> void:
-	var margin := MarginContainer.new()
-	margin.anchor_right = 1.0
-	margin.anchor_bottom = 1.0
-	margin.add_theme_constant_override("margin_left", 130)
-	margin.add_theme_constant_override("margin_right", 130)
-	margin.add_theme_constant_override("margin_top", 30)
-	margin.add_theme_constant_override("margin_bottom", 26)
-	add_child(margin)
+	# Node3D 父级下锚点不随运行时尺寸重排（真机实证：内容被压成竖排细条）。
+	# 布局根直接挂本控件，由 _process 每帧显式同步 position/size，与背景 _draw 同源。
 	_root = VBoxContainer.new()
 	_root.add_theme_constant_override("separation", 16)
-	margin.add_child(_root)
+	add_child(_root)
 
 	# 顶行：右侧模式胶囊
 	var top_bar := HBoxContainer.new()
