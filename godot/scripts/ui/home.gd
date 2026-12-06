@@ -5,6 +5,7 @@ extends Control
 # 点卡片弹出人物介绍与三技能详情；头像使用 32×32 半身像。
 
 signal start_requested(hero_id: String, difficulty: int, mode_5v5: bool)
+signal net_requested
 signal ui_click
 
 
@@ -61,6 +62,7 @@ var drag_last_ms := 0
 var lbl_title: Label
 var lbl_sub: Label
 var lbl_start: Label
+var lbl_net: Label
 var lbl_easy: Label
 var lbl_challenge: Label
 var lbl_mode3: Label
@@ -488,6 +490,13 @@ func start_rect() -> Rect2:
 		w, b.size.y * 0.58)
 
 
+func net_rect() -> Rect2:
+	# 5.0 局域网合作入口：模式与难度按钮之间的空白带。
+	var b := _bar_rect()
+	return Rect2(b.position.x + b.size.x * 0.195, b.position.y + b.size.y * 0.30,
+		b.size.x * 0.095, b.size.y * 0.58)
+
+
 func hint_rect() -> Rect2:
 	var b := _bar_rect()
 	return Rect2(b.position.x + b.size.x * 0.515, b.position.y + b.size.y * 0.36,
@@ -584,6 +593,7 @@ func _make_labels() -> void:
 	lbl_title = _mk_label(int(h * 0.072), GOLD, HORIZONTAL_ALIGNMENT_LEFT)
 	lbl_sub = _mk_label(int(h * 0.026), Color(1, 0.97, 0.88, 0.92), HORIZONTAL_ALIGNMENT_LEFT)
 	lbl_start = _mk_label(int(h * 0.040), INK)
+	lbl_net = _mk_label(int(h * 0.030), CREAM)
 	lbl_easy = _mk_label(int(h * 0.028), INK)
 	lbl_challenge = _mk_label(int(h * 0.028), INK)
 	lbl_mode3 = _mk_label(int(h * 0.022), INK)
@@ -661,6 +671,8 @@ func _refresh_labels() -> void:
 	lbl_mode_tag.text = "模式"
 	_place(lbl_diff_tag, diff_tag_rect())
 	lbl_diff_tag.text = "难度"
+	_place(lbl_net, net_rect())
+	lbl_net.text = "联机"
 	_place(lbl_start, start_rect())
 	lbl_start.text = "开始冒险"
 	_place(lbl_hint, hint_rect())
@@ -784,6 +796,11 @@ func _draw() -> void:
 
 	_panel(_bar_rect(), PANEL_DEEP)
 
+	var nr := net_rect()
+	draw_rect(nr, Color("3f7d8c"))
+	_outline(nr, PANEL_DARK, 3.0)
+	draw_rect(Rect2(nr.position + Vector2(4, 4), Vector2(nr.size.x - 8, 3)),
+		Color(1, 1, 1, 0.30))
 	var start := start_rect()
 	draw_rect(Rect2(start.position - Vector2(6, 6), start.size + Vector2(12, 12)),
 		Color(1.0, 0.86, 0.40, 0.10 + 0.06 * sin(bg_t * 2.6)))
@@ -1063,6 +1080,10 @@ func _tap(pos: Vector2) -> void:
 			queue_redraw()
 			return
 
+	if net_rect().has_point(pos):
+		ui_click.emit()
+		net_requested.emit()
+		return
 	if mode3_rect().has_point(pos):
 		if mode_5v5:
 			mode_5v5 = false

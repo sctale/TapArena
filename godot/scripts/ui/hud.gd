@@ -644,7 +644,7 @@ func _update_labels() -> void:
 		return
 	var h := _safe().size.y
 	var show_battle: bool = not paused and not sim.over
-	var p = sim.player
+	var p = sim.viewer_hero()
 	if lbl_perf != null:
 		if perf_text != "" and show_battle:
 			var safe2 := _safe()
@@ -893,7 +893,7 @@ func _update_panel_labels() -> void:
 					continue
 				var u = list[i]
 				var nm := str(u.def.get("name", "?"))
-				if u == sim.player:
+				if u == sim.viewer_hero():
 					_set_label(l, "%s（你）" % nm)
 					_set_color(l, GOLD)
 				else:
@@ -982,7 +982,7 @@ func _draw_battle_bg(safe: Rect2) -> void:
 
 func _draw_battle_icons(safe: Rect2) -> void:
 	var h := safe.size.y
-	var p = sim.player
+	var p = sim.viewer_hero()
 	if p != null:
 		var plate := _plate_rect(safe, h)
 		var av := plate.size.y * 0.86
@@ -997,7 +997,7 @@ func _draw_battle_icons(safe: Rect2) -> void:
 
 func _draw_objective(safe: Rect2, h: float) -> void:
 	# 在当前要拆的敌方建筑头顶挂一颗跳动的星星，提示「先打这里」。
-	if cam == null or sim == null or sim.player == null:
+	if cam == null or sim == null or sim.viewer_hero() == null:
 		return
 	var front = sim.front_structure(sim.BLUE)
 	if front == null or not front.is_alive():
@@ -1019,7 +1019,7 @@ func _draw_objective(safe: Rect2, h: float) -> void:
 
 func _draw_battle_fg(safe: Rect2) -> void:
 	var h := safe.size.y
-	var p = sim.player
+	var p = sim.viewer_hero()
 	if p != null:
 		_draw_player_plate_fg(safe, h, p)
 	_draw_score_fg(safe, h)
@@ -1067,7 +1067,7 @@ func _banner_rect(safe: Rect2, h: float) -> Rect2:
 
 
 func _draw_player_plate_bg(safe: Rect2, h: float) -> void:
-	var p = sim.player
+	var p = sim.viewer_hero()
 	if p == null:
 		return
 	var plate := _plate_rect(safe, h)
@@ -1266,13 +1266,13 @@ func _draw_minimap(safe: Rect2, h: float) -> void:
 		_add_ui_disc(mp, 8.0 * us * pulse, BLUE if sim.boss.team == sim.BLUE else enemy_c)
 	# 玩家：全场唯一的白色系标记（白环 + 亮青芯 + 白色朝向箭头）。
 	# 4.44.1 起与金色 BOSS/灵兽环分离语言：白环在绿底上一眼可辨，队友仍是普通蓝点。
-	if sim.player != null and sim.player.is_alive():
-		var mp := _mini_pos(inner, sim.render_pos(sim.player))
+	if sim.viewer_hero() != null and sim.viewer_hero().is_alive():
+		var mp := _mini_pos(inner, sim.render_pos(sim.viewer_hero()))
 		_add_ui_disc(mp, 10.8 * us, PANEL_DARK)
 		_add_ui_disc(mp, 9.8 * us, Color("f5eedc"))
 		_add_ui_disc(mp, 6.8 * us, PANEL_DARK)
 		_add_ui_disc(mp, 6.0 * us, Color("5fc8ff"))
-		var fd: Vector2 = sim.player.face_dir
+		var fd: Vector2 = sim.viewer_hero().face_dir
 		if fd.length_squared() > 0.0001:
 			fd = fd.normalized()
 			_add_seg(mp + fd * 6.0 * us, mp + fd * 16.0 * us, maxf(2.0, 3.0 * us),
@@ -1313,7 +1313,7 @@ func _draw_world_bars(safe: Rect2, h: float) -> void:
 			_add_rect(Rect2(br.position, Vector2(br.size.x * hp_k, br.size.y)),
 				Color("ffd76a") if u.kind == sim.RIVER_BOSS else (BLUE if u.team == sim.BLUE else Color("f07a63")))
 	for u in sim.heroes:
-		if not u.is_alive() or u == sim.player:
+		if not u.is_alive() or u == sim.viewer_hero():
 			continue
 		var rp: Vector2 = sim.render_pos(u)
 		var wp := Vector3(rp.x, u.height * 1.10 + 18.0, rp.y)
@@ -1347,7 +1347,7 @@ func _draw_world_bars(safe: Rect2, h: float) -> void:
 
 
 func _draw_skill_bg(safe: Rect2, h: float) -> void:
-	var p = sim.player
+	var p = sim.viewer_hero()
 	if p == null:
 		return
 	for i in range(3):
@@ -1363,7 +1363,7 @@ func _draw_skill_bg(safe: Rect2, h: float) -> void:
 
 
 func _draw_skill_icons(safe: Rect2, h: float) -> void:
-	var p = sim.player
+	var p = sim.viewer_hero()
 	if p == null:
 		return
 	for i in range(3):
@@ -1380,7 +1380,7 @@ func _draw_skill_icons(safe: Rect2, h: float) -> void:
 
 
 func _draw_skill_fg(safe: Rect2, h: float) -> void:
-	var p = sim.player
+	var p = sim.viewer_hero()
 	if p == null:
 		return
 	for i in range(3):
@@ -1536,7 +1536,7 @@ func _draw_result_bg(safe: Rect2) -> void:
 		for i in range(maxi(1, sim.team_size)):
 			var row := _result_row_rect(team, i)
 			var u = list[i] if i < list.size() else null
-			var is_me: bool = u != null and u == sim.player
+			var is_me: bool = u != null and u == sim.viewer_hero()
 			var fill := Color(0.20, 0.32, 0.38, 0.55) if team == sim.BLUE \
 				else Color(0.38, 0.24, 0.22, 0.55)
 			if is_me:
@@ -1570,7 +1570,7 @@ func _draw_result_icons(_safe_rect: Rect2) -> void:
 			var ps := minf(row.size.y * 0.68, c.size.x * 0.125)
 			var ar := Rect2(row.position.x + 6.0,
 				row.position.y + (row.size.y - ps) * 0.5, ps, ps)
-			if u == sim.player:
+			if u == sim.viewer_hero():
 				draw_rect(Rect2(ar.position - Vector2(3, 3), ar.size + Vector2(6, 6)),
 					GOLD, false, 2.0)
 			var portrait: Texture2D = icons.hero_portrait(u.hero_id, u.fur,

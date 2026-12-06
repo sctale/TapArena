@@ -8,6 +8,12 @@ const HudScript = preload("res://scripts/ui/hud.gd")
 const InputHubScript = preload("res://scripts/ui/input_hub.gd")
 const HomeScript = preload("res://scripts/ui/home.gd")
 const SfxScript = preload("res://scripts/core/sfx.gd")
+const NetProto = preload("res://scripts/net/net_protocol.gd")
+const NetMatchScript = preload("res://scripts/net/net_match.gd")
+const NetSessionScript = preload("res://scripts/net/net_session.gd")
+const LanDiscoveryScript = preload("res://scripts/net/lan_discovery.gd")
+const NetLobbyScript = preload("res://scripts/ui/net_lobby.gd")
+const NetOverlayScript = preload("res://scripts/ui/net_overlay.gd")
 
 const SIM_DT := 1.0 / 60.0
 
@@ -51,6 +57,18 @@ var dash_auto := false
 var cinematic := false
 var cinematic_until_ms := 0
 var cinematic_flash_until_ms := 0
+# 5.0 局域网合作：大厅会话 / 对局锁步 / 发现。
+var net_match = null
+var net_session = null
+var lan = null
+var net_lobby = null
+var net_overlay = null
+var net_peer_hero := ""
+var net_active := false
+var net_acc := 0.0
+var net_fatal_until_ms := 0
+var hero_names_cache: Dictionary = {}
+var _pending_start_payload := PackedByteArray()
 
 
 func _ready() -> void:
@@ -88,6 +106,209 @@ func _ready() -> void:
 		_show_home()
 
 
+# ---------------- 5.0 局域网合作：大厅与网络 ----------------
+
+func _open_net_lobby() -> void:
+	_stop_net()
+	_clear_scene()
+	Engine.max_fps = 30
+	match_active = false
+	paused = false
+	net_lobby = NetLobbyScript.new()
+	add_child(net_lobby)
+	net_lobby.set_my_hero(_hero_name_of(current_hero))
+	net_lobby.create_room_pressed.connect(_net_create_room)
+	net_lobby.join_room_pressed.connect(_net_join_room)
+	net_lobby.start_match_pressed.connect(_net_host_start)
+	net_lobby.leave_pressed.connect(_show_home)
+
+
+func _hero_name_of(id: String) -> String:
+	if hero_names_cache.is_empty():
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/heroes.json"))
+		if parsed != null:
+			for d in parsed.get("heroes", []):
+				hero_names_cache[str(d.get("id", ""))] = str(d.get("name", ""))
+	return str(hero_names_cache.get(id, id))
+
+
+func _net_create_room() -> void:
+	_stop_net()
+	lan = LanDiscoveryScript.new()
+	lan.start_host({"name": "萌兽峡谷 · 局域网房间", "port": NetProto.DEFAULT_PORT,
+		"state": "waiting", "ver": NetProto.VER})
+	net_session = NetSessionScript.new()
+	if not net_session.host(NetProto.DEFAULT_PORT):
+		net_session = null
+		net_lobby.set_error("创建房间失败：端口被占用，请重试")
+		return
+	net_session.message.connect(_net_lobby_message)
+	net_session.peer_connected.connect(func(_p): net_lobby.set_status("检测到设备，正在握手…"))
+	net_session.peer_disconnected.connect(func(_p):
+		net_peer_hero = ""
+		if net_lobby != null and net_lobby.view == "host_room":
+			net_lobby.show_host_room(LanDiscoveryScript.local_ips(), NetProto.DEFAULT_PORT,
+				_hero_name_of(current_hero)))
+	net_lobby.show_host_room(LanDiscoveryScript.local_ips(), NetProto.DEFAULT_PORT,
+		_hero_name_of(current_hero))
+
+
+func _net_host_start() -> void:
+	if net_session == null or net_peer_hero == "":
+		net_lobby.set_error("还没有队友加入")
+		return
+	if net_peer_hero == current_hero:
+		net_lobby.set_error("双方英雄重复了，请一方回首页换英雄")
+		return
+	if lan != null:
+		lan.stop()
+		lan = null
+	var seedv := int(Time.get_ticks_msec() % 1000000)
+	# START：seed u32 + diff u8 + mode u8 + p1 hero 8B + p2 hero 8B
+	var pl := PackedByteArray()
+	pl.resize(22)
+	pl.encode_u32(0, seedv)
+	pl.encode_u8(4, current_difficulty)
+	pl.encode_u8(5, 0)
+	_write_hero8(pl, 6, current_hero)
+	_write_hero8(pl, 14, net_peer_hero)
+	for p in net_session.clients:
+		net_session.send_to(p, NetProto.pack_msg(NetProto.MSG_START, pl), true)
+	net_active = true
+	_pending_start_payload = pl
+	_start_match(current_hero, current_difficulty, seedv, false, net_peer_hero, 1)
+
+
+func _net_join_room(ip: String) -> void:
+	_stop_net()
+	if net_lobby == null:
+		return
+	net_session = NetSessionScript.new()
+	if not net_session.join(ip, NetProto.DEFAULT_PORT):
+		net_session = null
+		net_lobby.set_error("连接失败：检查 IP 与同一 WiFi / 热点")
+		return
+	net_session.message.connect(_net_lobby_message)
+	net_session.peer_connected.connect(func(_p): _net_client_send_hello())
+	net_session.peer_disconnected.connect(func(_p):
+		if net_lobby != null:
+			net_lobby.set_error("房主已离开"))
+	net_lobby.enter_joining()
+
+
+func _net_client_send_hello() -> void:
+	if net_session == null or net_session.server_peer == null:
+		return
+	# HELLO：ver u8 + session u32 + last u32 + hero 8B + hash u32
+	var pl := PackedByteArray()
+	pl.resize(21)
+	pl.encode_u8(0, NetProto.VER)
+	pl.encode_u32(1, 0)
+	pl.encode_u32(5, 0)
+	_write_hero8(pl, 9, current_hero)
+	pl.encode_u32(17, _app_hash())
+	net_session.send_to(net_session.server_peer, NetProto.pack_msg(NetProto.MSG_HELLO, pl), true)
+
+
+func _write_hero8(buf: PackedByteArray, off: int, hero_id: String) -> void:
+	var raw := hero_id.to_utf8_buffer()
+	for i in range(8):
+		buf[off + i] = raw[i] if i < raw.size() else 0
+
+
+func _read_hero8(buf: PackedByteArray, off: int) -> String:
+	return buf.slice(off, off + 8).get_string_from_utf8().strip_edges()
+
+
+func _app_hash() -> int:
+	return NetProto.app_hash(FileAccess.get_file_as_string("res://data/heroes.json"),
+		FileAccess.get_file_as_string("res://data/rules.json"))
+
+
+func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
+	var t: int = NetProto.msg_type(data)
+	var pl: PackedByteArray = NetProto.msg_payload(data)
+	if t == NetProto.MSG_HELLO and net_lobby != null:
+		# 房主大厅：校验版本/数据，记录队友英雄。
+		if pl.size() < 21:
+			return
+		var ver: int = pl.decode_u8(0)
+		var ahash: int = pl.decode_u32(17)
+		var hero := _read_hero8(pl, 9)
+		if ver != NetProto.VER or ahash != _app_hash():
+			net_lobby.set_error("对方游戏版本不一致，请安装同一版本后重试")
+			return
+		net_peer_hero = hero
+		net_lobby.set_peer_joined(_hero_name_of(hero))
+		net_lobby.set_status("")
+	elif t == NetProto.MSG_WELCOME and net_lobby != null:
+		if pl.size() >= 3:
+			var ok: int = pl.decode_u8(0)
+			if ok == 2:
+				net_lobby.set_error("协议版本不一致，请更新到同一版本")
+			elif ok == 3:
+				net_lobby.set_error("双方游戏数据不一致，请安装同一版本")
+			else:
+				net_lobby.set_status("已加入房间，等待房主出发…")
+	elif t == NetProto.MSG_START and net_lobby != null:
+		# 客户端收到出发：按同一参数开局，自己作为 P2。
+		if pl.size() < 22:
+			return
+		var seedv: int = pl.decode_u32(0)
+		var diff: int = pl.decode_u8(4)
+		var p1 := _read_hero8(pl, 6)
+		var p2 := _read_hero8(pl, 14)
+		if p2 != current_hero:
+			# 房主记录的 P2 与本地不一致（双方数据不同步），拒绝进入。
+			net_lobby.set_error("房间英雄信息不一致，请重新加入")
+			return
+		net_active = true
+		_start_match(p1, diff, seedv, false, p2, 2)
+
+
+func _on_net_status(text: String, color := Color("F2C14E")) -> void:
+	if net_overlay != null:
+		net_overlay.set_msg(text, color)
+
+
+func _on_net_fatal(text: String) -> void:
+	if net_overlay != null:
+		net_overlay.set_msg(text, Color("E86A5A"))
+	net_fatal_until_ms = Time.get_ticks_msec() + 2200
+
+
+func _on_net_pause(v: bool) -> void:
+	paused = v
+	if hud != null:
+		hud.paused = v
+	Engine.max_fps = 30 if v else 60
+	Engine.time_scale = 1.0
+	if v and net_overlay != null:
+		net_overlay.set_msg("已暂停（双方同步）", Color("9BD9F0"))
+	elif net_overlay != null:
+		net_overlay.set_msg("")
+
+
+func _stop_net() -> void:
+	if net_match != null:
+		net_match.close()
+		net_match = null
+	if net_session != null:
+		net_session.close()
+		net_session = null
+	if lan != null:
+		lan.stop()
+		lan = null
+	if net_lobby != null:
+		net_lobby.queue_free()
+		net_lobby = null
+	net_overlay = null
+	net_active = false
+	net_peer_hero = ""
+	net_acc = 0.0
+	net_fatal_until_ms = 0
+
+
 func _clear_scene() -> void:
 	for child in get_children():
 		if child == sfx:
@@ -103,6 +324,7 @@ func _clear_scene() -> void:
 
 
 func _show_home() -> void:
+	_stop_net()
 	_clear_scene()
 	Engine.max_fps = 30
 	match_active = false
@@ -122,6 +344,7 @@ func _show_home() -> void:
 			break
 	home._refresh_labels()
 	home.start_requested.connect(_on_home_start)
+	home.net_requested.connect(_open_net_lobby)
 	home.ui_click.connect(_on_ui_click)
 
 
@@ -134,7 +357,8 @@ func _on_ui_click() -> void:
 		sfx.play("click")
 
 
-func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 := false) -> void:
+func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 := false,
+		p2_hero := "", net_mode := 0) -> void:
 	current_hero = hero_id
 	current_difficulty = difficulty
 	current_seed = seed_value
@@ -154,7 +378,10 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 	Engine.max_fps = 60
 
 	sim = BattleSimScript.new()
-	sim.setup(hero_id, difficulty, seed_value, mode_5v5)
+	sim.setup(hero_id, difficulty, seed_value, mode_5v5, p2_hero)
+	if net_mode == 2:
+		# 客户端以 P2（自己的英雄）为本机视角。
+		sim.set_viewer(sim.player2)
 
 	view = BattleViewScript.new()
 	view.process_priority = 0
@@ -165,7 +392,8 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 
 	cam = CameraRigScript.new()
 	add_child(cam)
-	cam.set_target(Vector3(sim.player.pos.x, 0, sim.player.pos.y))
+	var v0 = sim.viewer_hero()
+	cam.set_target(Vector3(v0.pos.x, 0, v0.pos.y))
 	cam.snap()
 
 	# 调试：`-- --look-base` 把镜头固定在蓝方基地，用于核对素材颜色。
@@ -326,6 +554,29 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 	sim.match_ended.connect(_on_match_ended)
 	sim.banner.connect(_on_banner)
 
+	# 5.0 联机装配：输入走 NetMatch 代理，帧驱动交给 _process 的联机分支。
+	if net_mode != 0 and net_session != null:
+		if net_lobby != null:
+			net_lobby.queue_free()
+			net_lobby = null
+		net_match = NetMatchScript.new()
+		net_match.status_changed.connect(_on_net_status)
+		net_match.fatal.connect(_on_net_fatal)
+		net_match.peer_left.connect(func(): _on_net_status("队友已离开，AI 接管", Color("FFB15A")))
+		net_match.pause_changed.connect(_on_net_pause)
+		input_hub.net_input = net_match.net_input
+		if net_mode == 1:
+			net_match.attach_host(net_session, sim)
+			if _pending_start_payload.size() > 0:
+				net_match.last_start_payload = _pending_start_payload
+			_pending_start_payload = PackedByteArray()
+		else:
+			net_match.attach_client(net_session, sim)
+		net_overlay = NetOverlayScript.new()
+		hud.add_child(net_overlay)
+		net_acc = 0.0
+		net_active = true
+
 	# 调试：直接触发峡谷巨兽（5v5 为 4:00，3v3 为 3:00），检查模型与推进。
 	if "--boss" in OS.get_cmdline_user_args():
 		sim.clock = sim.boss_time - 0.1
@@ -436,6 +687,18 @@ func _p95_ms(samples: Array) -> float:
 
 func _process(delta: float) -> void:
 	if sim == null:
+		# 5.0 大厅阶段：驱动房间发现与 fatal 计时（无战斗模拟）。
+		if net_lobby != null:
+			var now_l := Time.get_ticks_msec()
+			net_acc += delta
+			if net_acc >= 0.5:
+				net_acc = 0.0
+				if lan != null:
+					lan.poll(now_l)
+					net_lobby.set_rooms(lan.live_rooms())
+			if net_fatal_until_ms > 0 and now_l >= net_fatal_until_ms:
+				net_fatal_until_ms = 0
+				_show_home()
 		return
 
 	fps_frames += 1
@@ -444,6 +707,10 @@ func _process(delta: float) -> void:
 		frame_ms_samples.append(delta * 1000.0)
 		if frame_ms_samples.size() > 240:
 			frame_ms_samples.pop_front()
+	if net_fatal_until_ms > 0 and net_match != null and Time.get_ticks_msec() >= net_fatal_until_ms:
+		net_fatal_until_ms = 0
+		_show_home()
+		return
 	if sim.over and Engine.max_fps != 30:
 		Engine.max_fps = 30
 	if now_ms - fps_start_ms >= 5000:
@@ -473,26 +740,51 @@ func _process(delta: float) -> void:
 		hud.perf_text = perf_text
 
 	if not paused:
-		if walk_debug.length_squared() > 0.01 and sim.player != null:
+		if walk_debug.length_squared() > 0.01 and sim.player != null and net_match == null:
 			sim.player_move = walk_debug
-		if auto_run and walk_debug.length_squared() < 0.01 and sim.player != null:
+		if auto_run and walk_debug.length_squared() < 0.01 and sim.player != null and net_match == null:
 			sim.player_move = Vector2(1, 0)
 			if dash_auto and sim.player.cds[0] <= 0.0:
 				sim.set_skill(0)
 		var t0 := Time.get_ticks_usec()
-		sim_acc += delta
-		var steps := 0
-		while sim_acc >= SIM_DT and steps < 6:
-			sim.step(SIM_DT)
-			sim_acc -= SIM_DT
-			steps += 1
-		sim.interp_alpha = clampf(sim_acc / SIM_DT, 0.0, 1.0)
-		sim_us_total += Time.get_ticks_usec() - t0
-		sim_frames += steps
-		if sim.player != null and camera_follow:
-			# 4.61 死亡观战：玩家倒下后镜头切到最近的存活队友，机位与视角参数和玩家一致。
-			var cam_unit = sim.player
-			if sim.player.is_alive():
+		if net_match != null:
+			# 5.0 联机：房主按固定步进生成权威帧；客户端按收到帧推进。
+			net_match.poll_session()
+			if net_match.role == net_match.Role.HOST:
+				sim_acc += delta
+				var hs := 0
+				while sim_acc >= SIM_DT and hs < 6:
+					sim_acc -= SIM_DT
+					hs += 1
+					net_match.host_step()
+				sim.interp_alpha = clampf(sim_acc / SIM_DT, 0.0, 1.0)
+				sim_frames += hs
+			else:
+				net_match.client_frame()
+				net_acc += delta
+				var ci := 0
+				while net_acc >= SIM_DT and ci < 6:
+					net_acc -= SIM_DT
+					ci += 1
+					net_match.client_input_tick()
+				sim.interp_alpha = 1.0
+				sim_frames += 1
+			sim_us_total += Time.get_ticks_usec() - t0
+		else:
+			sim_acc += delta
+			var steps := 0
+			while sim_acc >= SIM_DT and steps < 6:
+				sim.step(SIM_DT)
+				sim_acc -= SIM_DT
+				steps += 1
+			sim.interp_alpha = clampf(sim_acc / SIM_DT, 0.0, 1.0)
+			sim_us_total += Time.get_ticks_usec() - t0
+			sim_frames += steps
+		var cam_viewer = sim.viewer_hero()
+		if cam_viewer != null and camera_follow:
+			# 4.61 死亡观战：本机视角英雄倒下后镜头切到最近的存活队友，机位参数一致。
+			var cam_unit = cam_viewer
+			if cam_viewer.is_alive():
 				was_alive = true
 				spectate_uid = -1
 				if hud != null:
@@ -534,18 +826,19 @@ func _process(delta: float) -> void:
 func _spectate_target():
 	# 4.61 死亡观战目标：优先保持当前观战对象，死了/失效就换离玩家倒下点最近的存活队友；
 	# 全队倒下时返回 null（镜头停在原处）。只选同队英雄，不与敌方观战混淆。
-	if sim == null or sim.player == null:
+	var vh = sim.viewer_hero() if sim != null else null
+	if vh == null:
 		return null
 	var alive: Array = []
 	for h in sim.heroes:
-		if h != sim.player and h.team == sim.player.team and h.is_alive():
+		if h != vh and h.team == vh.team and h.is_alive():
 			alive.append(h)
 	if alive.is_empty():
 		return null
 	for h in alive:
 		if h.uid == spectate_uid:
 			return h
-	var from: Vector2 = sim.player.pos
+	var from: Vector2 = vh.pos
 	var best = alive[0]
 	for h in alive:
 		if h.pos.distance_to(from) < best.pos.distance_to(from):
@@ -565,6 +858,10 @@ func _on_hitstop(seconds: float) -> void:
 func _toggle_pause() -> void:
 	if sim == null or sim.over:
 		return
+	if net_match != null:
+		# 联机暂停走协议（房主裁决，双端在 tick 边界同步）。
+		net_match.request_pause()
+		return
 	paused = not paused
 	hud.paused = paused
 	Engine.max_fps = 30 if paused else 60
@@ -576,6 +873,9 @@ func _toggle_pause() -> void:
 
 
 func _restart() -> void:
+	if net_match != null:
+		_show_home()
+		return
 	_start_match(current_hero, current_difficulty, current_seed + 1, current_mode_5v5)
 
 
@@ -621,8 +921,9 @@ func _on_fx(kind: String, _pos: Vector3, _color: Color, radius: float) -> void:
 
 func _on_sfx(key: String, pos: Vector2) -> void:
 	var listener := Vector2.ZERO
-	if sim != null and sim.player != null:
-		listener = sim.render_pos(sim.player)
+	var vh2 = sim.viewer_hero() if sim != null else null
+	if vh2 != null:
+		listener = sim.render_pos(vh2)
 	if sfx != null:
 		sfx.play(key, 0.0, pos, listener)
 	if key == "boom" and cam != null:

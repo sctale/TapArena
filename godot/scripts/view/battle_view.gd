@@ -1143,8 +1143,9 @@ func _sync_units(delta: float) -> void:
 					item["ruins"].visible = not alive
 				# 玩家走到建筑后方时把建筑挖空（抖动裁剪），保证角色轮廓清楚可见。
 				var fade_target := 0.0
-				if alive and sim.player != null and sim.player.is_alive():
-					var pp: Vector2 = sim.render_pos(sim.player)
+				var vh = sim.viewer_hero() if sim != null else null
+				if alive and vh != null and vh.is_alive():
+					var pp: Vector2 = sim.render_pos(vh)
 					if pp.y < u.pos.y - 8.0 and absf(pp.x - u.pos.x) < u.radius * 1.15 \
 							and (u.pos.y - pp.y) < 240.0:
 						fade_target = 0.70
@@ -2129,8 +2130,9 @@ func _flush_audio() -> void:
 	if audio_queue.is_empty():
 		return
 	var listen := Vector2.ZERO
-	if sim.player != null:
-		listen = sim.render_pos(sim.player)
+	var vh2 = sim.viewer_hero() if sim != null else null
+	if vh2 != null:
+		listen = sim.render_pos(vh2)
 	var voices: Array = []
 	var effects: Array = []
 	for req in audio_queue:

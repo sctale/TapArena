@@ -9,6 +9,8 @@ signal sound_toggle
 
 var sim = null
 var hud = null
+# 5.0 联机输入代理：非空时输入不再直接写 sim（由 net_match 采样发送/落帧）。
+var net_input = null
 var move := Vector2.ZERO
 var joy_active := false
 var joy_center := Vector2.ZERO
@@ -17,6 +19,14 @@ var joy_finger := -1
 # 4.67：开场输入锁（毫秒时间戳）。
 var input_lock_until_ms := 0
 var joy_radius := 130.0
+
+
+func try_skill(i: int) -> bool:
+	# 5.0：联机时本地按下先进入待发送队列（合法性由权威模拟裁决），单机照旧。
+	if net_input != null:
+		net_input.press(i)
+		return true
+	return sim.set_skill(i)
 
 
 func attach(s, h) -> void:
@@ -71,7 +81,7 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 			return
 		for i in range(3):
 			if hud.skill_rect(i).has_point(pos):
-				var ok: bool = sim.set_skill(i)
+				var ok: bool = try_skill(i)
 				hud.press_skill(i, ok)
 				return
 		if joy_finger == -1 and _in_joy_zone(pos):
@@ -123,11 +133,11 @@ func _handle_key(keycode: int) -> void:
 		return
 	match keycode:
 		KEY_Q, KEY_1:
-			hud.press_skill(0, sim.set_skill(0))
+			hud.press_skill(0, try_skill(0))
 		KEY_E, KEY_2:
-			hud.press_skill(1, sim.set_skill(1))
+			hud.press_skill(1, try_skill(1))
 		KEY_R, KEY_3:
-			hud.press_skill(2, sim.set_skill(2))
+			hud.press_skill(2, try_skill(2))
 
 
 func _process(_delta: float) -> void:
@@ -153,12 +163,17 @@ func _process(_delta: float) -> void:
 			move = kb.normalized()
 		else:
 			move = Vector2.ZERO
-	sim.player_move = move
+	if net_input != null:
+		net_input.move = move
+	else:
+		sim.player_move = move
 
 
 func _zero_move() -> void:
 	move = Vector2.ZERO
-	if sim != null:
+	if net_input != null:
+		net_input.move = Vector2.ZERO
+	elif sim != null:
 		sim.player_move = Vector2.ZERO
 
 

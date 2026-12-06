@@ -180,6 +180,7 @@ apk_expansion/SALT=""
 apk_expansion/public_key=""
 permissions/custom_permissions=PackedStringArray()
 permissions/access_network_state=false
+permissions/internet=true
 "@
 Write-Utf8NoBom (Join-Path $Proj "export_presets.cfg") $presetText
 
@@ -198,6 +199,16 @@ if (-not $SkipSim) {
     $flowOut = Invoke-Godot @("--headless", "--path", $Proj, "--script", "res://tests/flow_headless.gd")
     if ($flowOut -notmatch "FLOW_OK") {
         throw "首页/战斗流程回归未通过：缺少 FLOW_OK"
+    }
+    Write-Host "==> 双模拟器确定性回归（NETSIM）" -ForegroundColor Cyan
+    $netsimOut = Invoke-Godot @("--headless", "--path", $Proj, "--script", "res://tests/net_sync_sim.gd")
+    if ($netsimOut -notmatch "NETSIM_OK") {
+        throw "双模拟器确定性回归未通过：缺少 NETSIM_OK"
+    }
+    Write-Host "==> 双端锁步回归（NET）" -ForegroundColor Cyan
+    $netOut = Invoke-Godot @("--headless", "--path", $Proj, "--script", "res://tests/net_headless.gd")
+    if ($netOut -notmatch "NET_OK") {
+        throw "双端锁步回归未通过：缺少 NET_OK"
     }
 }
 
@@ -235,6 +246,10 @@ if ($badging -notmatch "native-code: 'arm64-v8a'") {
 }
 if ($certs -notmatch "CN=TapArena") {
     throw "APK 签名证书不是 TapArena"
+}
+# 5.0 联机：Manifest 必须包含 INTERNET（局域网联机必需）。
+if ($badging -notmatch "uses-permission: name='android.permission.INTERNET'") {
+    throw "APK Manifest 缺少 android.permission.INTERNET（局域网联机必需）"
 }
 
 $Out = Join-Path $Repo ("TapArena-v{0}.apk" -f $Version)

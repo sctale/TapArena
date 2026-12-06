@@ -137,6 +137,8 @@ class Unit:
 	var walk_t: float = 0.0
 	var moving: bool = false
 	var is_player: bool = false
+	# 5.0 局域网合作：第二位玩家（客户端）。
+	var is_player2: bool = false
 
 	var ai_think: float = 0.0
 	var ai_target = null
@@ -248,6 +250,12 @@ var towers_red: Array = []
 var base_blue = null
 var base_red = null
 var player = null
+# 5.0 局域网合作：第二位玩家（蓝方第 2 位英雄）与本机视角英雄。
+# 单机时 player2 == null、viewer_unit == null（viewer 即 player），零行为变化。
+var player2 = null
+var player2_move := Vector2.ZERO
+var skill2_pressed: Array = [false, false, false]
+var viewer_unit = null
 var boss = null
 var boss_spawned := false
 var boss_team := -1
@@ -348,11 +356,16 @@ static func color_of(hex: String, fallback := Color.WHITE) -> Color:
 	return Color.from_string(hex.trim_prefix("#"), fallback)
 
 
-func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := false) -> void:
+func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := false,
+		p2_hero := "") -> void:
 	load_data()
 	rng.seed = seed_value
 	five_v_five = mode_5v5
 	team_size = 3
+	player2 = null
+	player2_move = Vector2.ZERO
+	skill2_pressed = [false, false, false]
+	viewer_unit = null
 
 	units.clear()
 	heroes.clear()
@@ -476,11 +489,13 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 	for p in mid_raw:
 		lane.append(Vector2(float(p[0]), float(p[1])))
 
+	# 5.0 局域网合作：p2_hero 非空时蓝方第 2 位固定给玩家 2，队友池排除两位玩家。
+	var coop := p2_hero != "" and p2_hero != player_hero
 	var others: Array = []
 	for d in heroes_data:
 		var hid := str(d.get("id", ""))
 		# 3v3 与 5v5 都开放全部英雄（4.42 起 30 位），只是上场人数不同。
-		if hid != player_hero:
+		if hid != player_hero and (not coop or hid != p2_hero):
 			others.append(hid)
 	for i in range(others.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
@@ -531,9 +546,16 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 
 	# 4.56 职业唯一阵容（参考王者荣耀）：玩家职业不进队友池，同队职业互不重复，
 	# 队友按「缺前排补前排、缺输出补输出」的优先级补位；红方同一规则生成。
-	var allies: Array = _pick_distinct_roles(others, team_size - 1,
-		[_role_of(player_hero)], _prefer_allies(team_size, player_hero))
-	var blue_ids: Array = [player_hero] + allies
+	var allies: Array = []
+	var blue_ids: Array = []
+	if coop:
+		allies = _pick_distinct_roles(others, team_size - 2,
+			[_role_of(player_hero), _role_of(p2_hero)], _prefer_allies(team_size, player_hero))
+		blue_ids = [player_hero, p2_hero] + allies
+	else:
+		allies = _pick_distinct_roles(others, team_size - 1,
+			[_role_of(player_hero)], _prefer_allies(team_size, player_hero))
+		blue_ids = [player_hero] + allies
 	var red_ids: Array = _pick_distinct_roles(others, team_size, [], _prefer_red(team_size))
 	var lanes_5 := [1, 0, 2, 1, 0]
 	if five_v_five:
@@ -544,6 +566,9 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 			if i == 0:
 				h.is_player = true
 				player = h
+			elif coop and i == 1:
+				h.is_player2 = true
+				player2 = h
 		for i in range(team_size):
 			make_hero(str(red_ids[i]), RED, i, int(red_lanes[i]))
 	else:
@@ -553,17 +578,23 @@ func setup(player_hero: String, difficulty: int, seed_value: int, mode_5v5 := fa
 			if i == 0:
 				h.is_player = true
 				player = h
+			elif coop and i == 1:
+				h.is_player2 = true
+				player2 = h
 		for i in range(team_size):
 			var lane_id: int = lanes_5[i] if five_v_five else 1
 			make_hero(str(red_ids[i]), RED, i, lane_id)
 
 	started = true
 	wave_t = 3.0
-	if five_v_five:
+	if coop:
+		banner.emit("双人合作！两人一起推掉敌方水晶", 3.0)
+	elif five_v_five:
 		banner.emit("三路推进 → 拆掉两座塔，就能进攻敌方水晶！", 3.6)
 	else:
 		banner.emit("往右走 → 先拆两座蘑菇塔，再点亮敌方水晶！", 3.6)
-	print("[SIM] seed=%d player=%s difficulty=%s mode=%s" % [seed_value, player_hero, diff_name, "5v5" if five_v_five else "3v3"])
+	print("[SIM] seed=%d player=%s%s difficulty=%s mode=%s" % [seed_value, player_hero,
+		("+p2=" + p2_hero) if coop else "", diff_name, "5v5" if five_v_five else "3v3"])
 
 
 func load_data() -> void:
@@ -2073,30 +2104,36 @@ func step_unit(u, dt: float) -> void:
 		step_structure(u)
 
 
+func _consume_human(h, move: Vector2, pressed: Array, dt: float) -> void:
+	# 5.0 玩家输入消费：P1/P2 共用；技能最高优先级，先消费技能再移动，
+	# 保证一边跑一边放技能不丢输入，位移技能也能用当帧的摇杆方向。
+	for i in range(3):
+		if pressed[i]:
+			pressed[i] = false
+			try_cast(h, i)
+	var dir: Vector2 = move
+	h.moving = dir.length() > 0.1
+	if h.moving:
+		dir = dir.normalized()
+		h.move_dir = dir
+		# 挥砍/施法期间保持面向目标或施法方向，动作结束再回到移动方向，避免朝向抖动。
+		if h.atk_anim <= 0.0 and h.cast_anim <= 0.0:
+			h.face_dir = dir
+		h.facing = 1.0 if dir.x >= 0.0 else -1.0
+		var speed_k := 1.0 if h.fear_t > 0.0 else (0.32 if h.sticky_t > 0.0 else (0.55 if h.slow_t > 0.0 else 1.0))
+		move_to(h, h.pos + dir * (speed_of(h) * speed_k * dt))
+		h.walk_t += dt
+
+
 func step_hero(h, dt: float) -> void:
 	_step_spin(h, dt)
 	if h.move_skill_t > 0.0:
 		_step_move_skill(h, dt)
 		return
 	if h.is_player:
-		# 技能最高优先级：先消费技能输入，再处理移动，保证一边跑一边放技能不丢输入，
-		# 位移技能也能用当帧的摇杆方向。
-		for i in range(3):
-			if skill_pressed[i]:
-				skill_pressed[i] = false
-				try_cast(h, i)
-		var dir: Vector2 = player_move
-		h.moving = dir.length() > 0.1
-		if h.moving:
-			dir = dir.normalized()
-			h.move_dir = dir
-			# 挥砍/施法期间保持面向目标或施法方向，动作结束再回到移动方向，避免朝向抖动。
-			if h.atk_anim <= 0.0 and h.cast_anim <= 0.0:
-				h.face_dir = dir
-			h.facing = 1.0 if dir.x >= 0.0 else -1.0
-			var speed_k := 1.0 if h.fear_t > 0.0 else (0.32 if h.sticky_t > 0.0 else (0.55 if h.slow_t > 0.0 else 1.0))
-			move_to(h, h.pos + dir * (speed_of(h) * speed_k * dt))
-			h.walk_t += dt
+		_consume_human(h, player_move, skill_pressed, dt)
+	elif h.is_player2:
+		_consume_human(h, player2_move, skill2_pressed, dt)
 	else:
 		step_hero_ai(h, dt)
 
@@ -3942,6 +3979,112 @@ func end_match(winner_team: int, reason := "水晶被摧毁") -> void:
 		banner.emit("胜利！水晶亮起来了" if winner_team == BLUE else "水晶被点亮了…再来一局？", 6.0)
 		sfx.emit("win" if winner_team == BLUE else "lose", Vector2.INF)
 	match_ended.emit(winner_team)
+
+
+func viewer_hero():
+	# 5.0 本机视角英雄：房主为 P1、客户端为 P2；单机时 viewer_unit 为空，等价于 player。
+	return viewer_unit if viewer_unit != null else player
+
+
+func set_viewer(u) -> void:
+	viewer_unit = u
+
+
+func takeover_p2() -> void:
+	# 断线 AI 接管：P2 交还 AI（确定性模拟的一部分，两端需在约定 tick 同时翻转）。
+	if player2 == null:
+		return
+	player2.is_player2 = false
+	player2_move = Vector2.ZERO
+	skill2_pressed = [false, false, false]
+
+
+func resume_p2() -> void:
+	# 重连恢复：P2 重新由客户端玩家控制（同样按约定 tick 切换）。
+	if player2 == null:
+		return
+	player2.is_player2 = true
+	player2_move = Vector2.ZERO
+	skill2_pressed = [false, false, false]
+
+
+func _fnv_i(hsh: int, v: int) -> int:
+	for k in range(4):
+		hsh = hsh ^ ((v >> (k * 8)) & 0xFF)
+		hsh = (hsh * 16777619) & 0xFFFFFFFF
+	return hsh
+
+
+func _fnv_q(hsh: int, v: float) -> int:
+	# 量化到 0.01 再折叠，避免浮点展示位噪声掩盖真实分叉。
+	return _fnv_i(hsh, int(round(v * 100.0)))
+
+
+func state_digest() -> int:
+	# 5.0 锁步同步摘要：覆盖影响未来模拟的主要状态，按稳定数组顺序折叠。
+	# 两端每 30 tick 对比一次；不一致即判定同步分叉（记录后受控结束）。
+	var hsh: int = 0x811C9DC5
+	hsh = _fnv_i(hsh, int(round(clock * 1000.0)))
+	hsh = _fnv_i(hsh, int(rng.state & 0x7FFFFFFF))
+	hsh = _fnv_i(hsh, int(wave_t * 1000.0))
+	hsh = _fnv_i(hsh, 1 if boss_spawned else 0)
+	hsh = _fnv_i(hsh, boss_team)
+	hsh = _fnv_i(hsh, boss_home_team)
+	hsh = _fnv_i(hsh, int(team_buff_t[0] * 1000.0))
+	hsh = _fnv_i(hsh, int(team_buff_t[1] * 1000.0))
+	hsh = _fnv_i(hsh, int(tide_buff_t[0] * 1000.0))
+	hsh = _fnv_i(hsh, int(tide_buff_t[1] * 1000.0))
+	hsh = _fnv_i(hsh, int(flame_buff_t[0] * 1000.0))
+	hsh = _fnv_i(hsh, int(flame_buff_t[1] * 1000.0))
+	hsh = _fnv_i(hsh, 1 if over else 0)
+	hsh = _fnv_i(hsh, winner)
+	for h in heroes:
+		hsh = _fnv_i(hsh, h.uid)
+		hsh = _fnv_q(hsh, h.pos.x)
+		hsh = _fnv_q(hsh, h.pos.y)
+		hsh = _fnv_q(hsh, h.hp)
+		hsh = _fnv_i(hsh, h.level)
+		for c in h.cds:
+			hsh = _fnv_i(hsh, int(round(c * 1000.0)))
+		for t in [h.stun_t, h.slow_t, h.fear_t, h.taunt_t, h.mark_t, h.blind_t,
+				h.sticky_t, h.delay_t, h.poison_t, h.invuln_t, h.spin_t, h.shield_t,
+				h.vanish_t, h.ambush_t, h.respawn_t]:
+			hsh = _fnv_i(hsh, int(round(float(t) * 1000.0)))
+		hsh = _fnv_i(hsh, 1 if h.is_player2 else 0)
+	for u in units:
+		if u.kind == HERO:
+			continue
+		if u.kind == MINION:
+			hsh = _fnv_q(hsh, u.pos.x)
+			hsh = _fnv_q(hsh, u.pos.y)
+			hsh = _fnv_q(hsh, u.hp)
+		else:
+			hsh = _fnv_i(hsh, u.uid)
+			hsh = _fnv_q(hsh, u.hp)
+			hsh = _fnv_q(hsh, u.pos.x)
+			hsh = _fnv_q(hsh, u.pos.y)
+	hsh = _fnv_i(hsh, shots.size())
+	for p in shots:
+		hsh = _fnv_q(hsh, p.pos.x)
+		hsh = _fnv_q(hsh, p.pos.y)
+		hsh = _fnv_q(hsh, p.dmg)
+	hsh = _fnv_i(hsh, zones.size())
+	for z in zones:
+		hsh = _fnv_q(hsh, z.pos.x)
+		hsh = _fnv_q(hsh, z.pos.y)
+		hsh = _fnv_q(hsh, z.t)
+	hsh = _fnv_i(hsh, swarms.size())
+	for sw in swarms:
+		hsh = _fnv_q(hsh, sw["pos"].x)
+		hsh = _fnv_q(hsh, sw["pos"].y)
+		hsh = _fnv_q(hsh, float(sw["travelled"]))
+	hsh = _fnv_i(hsh, pending.size())
+	for it in pending:
+		hsh = _fnv_i(hsh, int(round(float(it["t"]) * 1000.0)))
+	hsh = _fnv_i(hsh, potions.size())
+	for pt in potions:
+		hsh = _fnv_i(hsh, 1 if pt.active else 0)
+	return hsh & 0xFFFFFFFF
 
 
 func try_cast(h, index: int) -> void:
