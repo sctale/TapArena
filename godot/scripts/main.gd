@@ -337,6 +337,8 @@ func _net_join_room(ip: String) -> void:
 	net_session = NetSessionScript.new()
 	if not net_session.join(ip, NetProto.DEFAULT_PORT):
 		net_session = null
+		# 5.5：连接失败要回到加入视图（否则键盘/列表被收起，用户无法重试）。
+		net_lobby.show_join_view()
 		net_lobby.set_error("连接失败：检查 IP 与同一 WiFi / 热点")
 		return
 	if OS.is_debug_build():
@@ -347,8 +349,14 @@ func _net_join_room(ip: String) -> void:
 			print("[NET] client connected, sending hello")
 		_net_client_send_hello())
 	net_session.peer_disconnected.connect(func(_p):
-		if net_lobby != null and net_join_deadline_ms > 0:
-			net_lobby.set_error("连接失败：确认两端在同一 WiFi/热点、IP 输入正确"))
+		if net_lobby == null:
+			return
+		# 5.5：断开后回到加入视图，用户可以重试。
+		net_lobby.show_join_view()
+		if net_join_deadline_ms > 0:
+			net_lobby.set_error("连接失败：确认两端在同一 WiFi/热点、IP 输入正确")
+		else:
+			net_lobby.set_error("与房主断开连接，可重新加入"))
 	net_join_deadline_ms = Time.get_ticks_msec() + 10000
 	net_lobby.enter_joining()
 
@@ -443,6 +451,8 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 				net_lobby.set_error("双方游戏数据不一致，请安装同一版本")
 			else:
 				net_lobby.set_status("已加入房间，等待房主出发…")
+				# 5.5：加入成功后收起房间列表与 IP 键盘，避免误触。
+				net_lobby.set_joined()
 				if "--net-cycle-hero" in OS.get_cmdline_user_args():
 					get_tree().create_timer(1.5).timeout.connect(func():
 						if net_lobby != null:
@@ -583,7 +593,9 @@ func _on_ui_click() -> void:
 
 func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 := false,
 		p2_hero := "", net_mode := 0) -> void:
-	current_hero = hero_id
+	# 5.5：客户端本机英雄是 P2（自己的选择）。沿用 hero_id（房主英雄）会让返回房间后
+	# 双方变成同一个英雄。
+	current_hero = p2_hero if (net_mode == 2 and p2_hero != "") else hero_id
 	current_difficulty = difficulty
 	current_seed = seed_value
 	current_mode_5v5 = mode_5v5
@@ -907,7 +919,8 @@ func _start_match(hero_id: String, difficulty: int, seed_value: int, mode_5v5 :=
 		hud.queue_redraw()
 
 	if OS.is_debug_build():
-		print("[MATCH] hero=%s difficulty=%d seed=%d mode=%s" % [hero_id, difficulty, seed_value, "5v5" if mode_5v5 else "3v3"])
+		print("[MATCH] hero=%s current=%s difficulty=%d seed=%d mode=%s" % [hero_id, current_hero,
+			difficulty, seed_value, "5v5" if mode_5v5 else "3v3"])
 
 
 func _p95_ms(samples: Array) -> float:
@@ -941,6 +954,7 @@ func _process(delta: float) -> void:
 					net_session.close()
 					net_session = null
 				if net_lobby != null:
+					net_lobby.show_join_view()
 					net_lobby.set_error("连接超时：确认房主已开房间、两端在同一 WiFi/热点，IP 优先用 192.168 开头的地址")
 		return
 

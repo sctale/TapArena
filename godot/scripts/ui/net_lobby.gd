@@ -54,11 +54,13 @@ var _mode_pill: PanelContainer
 var _mode_pill_label: Label
 var _mode_switch_btn: Button
 var _my_portrait: TextureRect
+var _my_placeholder: Label
 var _my_name_label: Label
 var _my_role_pill: PanelContainer
 var _my_role_label: Label
 var _my_blurb_label: Label
 var _peer_portrait: TextureRect
+var _peer_placeholder: Label
 var _peer_name_label: Label
 var _peer_role_pill: PanelContainer
 var _peer_role_label: Label
@@ -356,8 +358,14 @@ func _build_host_box() -> void:
 	_host_box.add_child(host_v)
 	host_v.add_child(_mk_label("房间已创建", 34, GOLD_DEEP))
 	host_v.add_child(_mk_label("让队友点「搜索并加入」，或直接抄下面的地址", 20, MIDTXT))
+	# 5.5：IP 大字旁加「复制」，点一下进剪贴板（省得手抄）。
+	var ip_row := HBoxContainer.new()
+	ip_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	ip_row.add_theme_constant_override("separation", 14)
 	_ip_main_label = _mk_label("—", 36, DEEP)
-	host_v.add_child(_ip_main_label)
+	ip_row.add_child(_ip_main_label)
+	ip_row.add_child(_ghost_btn("复制", func(): _copy_ip(), DEEP, 120, 56, 22))
+	host_v.add_child(ip_row)
 	_ip_more_label = _mk_label("", 19, SUB)
 	host_v.add_child(_ip_more_label)
 	host_v.add_child(_hssep())
@@ -443,12 +451,21 @@ func _build_hero_card(mine: bool) -> PanelContainer:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 16)
 	panel.add_child(hb)
+	# 5.5：头像与首页统一——「深色底板 + 描边」的方形卡片（原来裸贴图，比例和风格都对不上）。
+	var pr_wrap := PanelContainer.new()
+	pr_wrap.add_theme_stylebox_override("panel",
+		_style(Color("0f1512"), Color(0.86, 0.93, 0.84, 0.45), 2.0, 0, 4))
+	pr_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var pr := TextureRect.new()
-	pr.custom_minimum_size = Vector2(104, 104)
+	pr.custom_minimum_size = Vector2(120, 120)
 	pr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pr.stretch_mode = TextureRect.STRETCH_SCALE
 	pr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	hb.add_child(pr)
+	pr_wrap.add_child(pr)
+	# 等待队友时的占位头像（灰色问号）。
+	var ph := _mk_label("?", 56, Color(1, 1, 1, 0.26))
+	pr_wrap.add_child(ph)
+	hb.add_child(pr_wrap)
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -476,12 +493,14 @@ func _build_hero_card(mine: bool) -> PanelContainer:
 		btn_col.add_child(_ghost_btn("换英雄", func(): cycle_my_hero(), GREEN_TXT, 200, 66, 27))
 		hb.add_child(btn_col)
 		_my_portrait = pr
+		_my_placeholder = ph
 		_my_name_label = name_l
 		_my_role_pill = role_p
 		_my_role_label = role_l
 		_my_blurb_label = blurb
 	else:
 		_peer_portrait = pr
+		_peer_placeholder = ph
 		_peer_name_label = name_l
 		_peer_role_pill = role_p
 		_peer_role_label = role_l
@@ -699,20 +718,24 @@ func set_peer_hero(id: String) -> void:
 func _update_hero_labels() -> void:
 	if _my_name_label == null:
 		return
-	_fill_hero_card(_my_portrait, _my_name_label, _my_role_pill, _my_role_label,
+	_fill_hero_card(_my_portrait, _my_placeholder, _my_name_label, _my_role_pill, _my_role_label,
 		_my_blurb_label, my_hero_id(), "我")
-	_fill_hero_card(_peer_portrait, _peer_name_label, _peer_role_pill, _peer_role_label,
-		_peer_blurb_label, peer_hero_id, "队友")
+	_fill_hero_card(_peer_portrait, _peer_placeholder, _peer_name_label, _peer_role_pill,
+		_peer_role_label, _peer_blurb_label, peer_hero_id, "队友")
 
 
-func _fill_hero_card(pr: TextureRect, name_l: Label, role_p: PanelContainer, role_l: Label,
-		blurb_l: Label, hero_id: String, who: String) -> void:
+func _fill_hero_card(pr: TextureRect, ph: Label, name_l: Label, role_p: PanelContainer,
+		role_l: Label, blurb_l: Label, hero_id: String, who: String) -> void:
 	if hero_id == "":
 		pr.texture = null
+		if ph != null:
+			ph.visible = true
 		name_l.text = "%s：等待加入…" % who
 		role_p.visible = false
 		blurb_l.text = "队友点「搜索并加入」或输入你的 IP 就能进来。"
 		return
+	if ph != null:
+		ph.visible = false
 	var info: Dictionary = hero_infos.get(hero_id, {})
 	var name_txt := str(info.get("name", hero_names.get(hero_id, hero_id)))
 	name_l.text = "%s：%s" % [who, name_txt]
@@ -857,3 +880,17 @@ func enter_joining() -> void:
 	view = "join"
 	status_text = "正在连接房主…"
 	_refresh_views()
+
+
+func set_joined() -> void:
+	# 5.5：加入成功后收起房间列表与 IP 键盘，只留双方英雄卡 + 状态，避免误触。
+	view = "joined"
+	_refresh_views()
+
+
+func _copy_ip() -> void:
+	var txt := _ip_main_label.text if _ip_main_label != null else ""
+	if txt == "" or txt == "—":
+		return
+	DisplayServer.clipboard_set(txt)
+	set_status("已复制：%s" % txt)
