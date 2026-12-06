@@ -3,7 +3,8 @@ class_name NetProtocol
 # 所有消息以小端整数手写序列化，不使用 Variant 序列化（跨版本/跨端安全）。
 
 const MAGIC := 0x54413131        # "TA11"
-const VER := 5
+# 6：英雄 id 字段 8B → 16B（chameleon 等 9+ 字节 id 之前会被截断）。
+const VER := 6
 const DEFAULT_PORT := 47777
 const DISCOVERY_PORT := 47778
 const INPUT_DELAY_TICKS := 2     # 真机可调（2/3/4）
@@ -13,9 +14,9 @@ const DIGEST_EVERY := 30
 const FRAME_CACHE_MAX := 36000   # 覆盖 10 分钟对局
 
 # 消息类型
-const MSG_HELLO := 1       # client -> host: {magic u32, ver u8, session u32, last_tick u32, appver(utf8 10B), data_hash u32}
+const MSG_HELLO := 1       # client -> host: {ver u8, session u32, last_tick u32, hero 16B, hash u32} = 29B
 const MSG_WELCOME := 2     # host -> client: {ok u8, reason u8, session u32}
-const MSG_START := 3       # host -> client: {seed u32, difficulty u8, p1_hero 8B, p2_hero 8B, mode u8}
+const MSG_START := 3       # host -> client: {seed u32, difficulty u8, mode u8, p1_hero 16B, p2_hero 16B} = 38B
 const MSG_MOVE := 4        # client -> host: {seq u32, mx i16, my i16} 不可靠通道
 const MSG_SKILL := 5       # client -> host: {seq u32, skill u8} 可靠通道
 const MSG_SKILL_ACK := 6   # host -> client: {seq u32}
@@ -31,7 +32,10 @@ const MSG_RESUME_BEGIN := 15 # host -> client: {from_tick u32, to_tick u32, resu
 const MSG_RESUME_DATA := 16  # host -> client: {count u16, frames...}
 const MSG_RESUME_DONE := 17  # client -> host: {at_tick u32}
 const MSG_BYE := 18
-const MSG_HERO := 19    # 大厅换英雄同步：{hero 8B}（双向）
+const MSG_HERO := 19    # 大厅换英雄同步：{hero 16B}（双向）
+
+# 英雄 id 字段宽度（HELLO / START / HERO 共用）
+const HERO_BYTES := 16
 
 # 帧头标志
 const FLAG_P2_AI := 1

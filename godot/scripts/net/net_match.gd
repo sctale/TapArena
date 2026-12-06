@@ -17,6 +17,11 @@ const SIM_DT := 1.0 / 60.0
 const DELAY := 2          # 输入延迟（tick）；真机可调 2/3/4
 const REDUNDANT := 4      # 每包携带最近 4 帧
 const RESUME_AHEAD := 30  # 重连恢复控制前留的缓冲 tick
+# 5.2：客户端拿到首个权威帧之前的宽限。房主发完 START 要同步加载整场战斗
+# （体素模型 + HUD），Android 上常超过 6 秒；这期间房主不 poll 不发帧，
+# 客户端若按 6 秒判定「房主已离开」就会自己退回首页（真机实测现象）。
+const FIRST_FRAME_GRACE_MS := 25000
+const GRACE_NOTICE_MS := 2500
 
 enum Role { HOST, CLIENT }
 
@@ -56,6 +61,10 @@ var client_last_sent_move := Vector2.ZERO
 var client_skill_seq := 0
 var client_digest_hist: Dictionary = {}  # tick -> digest
 var client_expected_digest := {}          # tick -> digest（来自房主）
+# 5.2：attach 之后是否收到过对端任何包。开局双方都要同步加载整场战斗，
+# 加载期间对端不 poll 不发包，这里为 false 时用 FIRST_FRAME_GRACE_MS 宽限。
+var peer_rx_seen := false
+var grace_notified := false
 var catchup_until := 0            # 重连快进目标 tick（0=无）
 var catchup_resume_at := 0
 
@@ -99,6 +108,8 @@ func attach_host(sess, battle_sim) -> void:
 	session.peer_disconnected.connect(_on_host_peer_disconnected)
 	host_tick = 0
 	p2_controlled = true
+	peer_rx_seen = false
+	grace_notified = false
 	if sim.player2 != null:
 		sim.resume_p2()
 	running = true
@@ -124,6 +135,8 @@ func attach_client(sess, battle_sim) -> void:
 	session.message.connect(_on_client_message)
 	session.peer_disconnected.connect(_on_client_peer_disconnected)
 	next_frame = 1
+	peer_rx_seen = false
+	grace_notified = false
 	running = true
 	status_changed.emit("已进入对局")
 
@@ -137,6 +150,7 @@ func _on_host_peer_connected(peer_obj) -> void:
 		peer_obj.peer_disconnect()
 		return
 	peer = peer_obj
+	peer_rx_seen = true
 	peer_last_rx_ms = Time.get_ticks_msec()
 	status_changed.emit("队友已连接，等待确认…")
 
@@ -155,16 +169,17 @@ func _on_host_peer_disconnected(peer_obj) -> void:
 
 func _on_host_message(peer_obj, channel: int, data: PackedByteArray) -> void:
 	peer_last_rx_ms = Time.get_ticks_msec()
+	peer_rx_seen = true
 	var t: int = NP.msg_type(data)
 	var pl: PackedByteArray = NP.msg_payload(data)
 	match t:
 		NP.MSG_HELLO:
-			if pl.size() < 21:
+			if pl.size() < 29:
 				return
 			var ver: int = pl.decode_u8(0)
 			var sid: int = pl.decode_u32(1)
 			var last_tick: int = pl.decode_u32(5)
-			var ahash: int = pl.decode_u32(17)
+			var ahash: int = pl.decode_u32(25)
 			if ver != NP.VER:
 				session.send_to(peer_obj, NP.pack_msg(NP.MSG_WELCOME, _welcome_payload(2, 0)), true)
 				peer_obj.peer_disconnect()
@@ -228,7 +243,8 @@ func _on_host_message(peer_obj, channel: int, data: PackedByteArray) -> void:
 
 func _welcome_payload(ok: int, host_tick_now: int, resume_at := 0) -> PackedByteArray:
 	var b := PackedByteArray()
-	b.resize(13)
+	# 14B：offset 10 的 u32 需要 4 字节（原来 13B 会越界写入失败）。
+	b.resize(14)
 	b.encode_u8(0, ok)
 	b.encode_u8(1, 0)
 	b.encode_u32(2, session_id)
@@ -238,35 +254,49 @@ func _welcome_payload(ok: int, host_tick_now: int, resume_at := 0) -> PackedByte
 
 
 func _resend_frames(peer_obj, from_tick: int) -> void:
-	var tick := from_tick
-	while tick <= host_tick:
+	# 5.2：补发必须走协议包装。原来直接发裸帧，客户端 msg_type 取到的是 tick 低字节
+	# （日志里出现 type=68、69…），被当成未知消息丢弃，缺帧永远补不回来。
+	# 单次最多补 512 帧，避免一次 NACK 塞爆可靠通道。
+	var chunk := PackedByteArray()
+	var count := 0
+	var tick := maxi(1, from_tick)
+	var sent := 0
+	while tick <= host_tick and sent < 512:
 		if host_frame_cache.has(tick):
-			session.send_to(peer_obj, host_frame_cache[tick], true)
+			chunk.append_array(host_frame_cache[tick])
+			count += 1
+			sent += 1
+			if count >= 64:
+				_send_frame_chunk(peer_obj, chunk, count)
+				chunk = PackedByteArray()
+				count = 0
 		tick += 1
+	if count > 0:
+		_send_frame_chunk(peer_obj, chunk, count)
+
+
+func _send_frame_chunk(peer_obj, chunk: PackedByteArray, count: int) -> void:
+	var msg := PackedByteArray()
+	msg.resize(2)
+	msg.encode_u16(0, count)
+	msg.append_array(chunk)
+	session.send_to(peer_obj, NP.pack_msg(NP.MSG_RESUME_DATA, msg), true)
 
 
 func _send_resume_frames(peer_obj, from_tick: int, to_tick: int) -> void:
 	var chunk := PackedByteArray()
 	var count := 0
-	var header := PackedByteArray()
-	header.resize(2)
 	for t in range(from_tick, to_tick + 1):
 		if not host_frame_cache.has(t):
 			continue
 		chunk.append_array(host_frame_cache[t])
 		count += 1
 		if count >= 64:
-			header.encode_u16(0, count)
-			var msg := header.duplicate()
-			msg.append_array(chunk)
-			session.send_to(peer_obj, NP.pack_msg(NP.MSG_RESUME_DATA, msg), true)
+			_send_frame_chunk(peer_obj, chunk, count)
 			chunk = PackedByteArray()
 			count = 0
 	if count > 0:
-		header.encode_u16(0, count)
-		var msg2 := header.duplicate()
-		msg2.append_array(chunk)
-		session.send_to(peer_obj, NP.pack_msg(NP.MSG_RESUME_DATA, msg2), true)
+		_send_frame_chunk(peer_obj, chunk, count)
 
 
 func _host_step(delta: float) -> void:
@@ -307,6 +337,13 @@ func _host_step(delta: float) -> void:
 		flags |= NP.FLAG_P2_AI
 	if paused:
 		flags |= NP.FLAG_PAUSE
+	# 5.2：两端必须吃同一个量化后的输入。房主原来用原始浮点、客户端用帧里解码出的
+	# 1/10000 量化值，微小误差会让两端模拟分叉（摘要比对此前因键错位从未生效，
+	# 所以一直没暴露）。先量化再模拟与封帧，两端就完全一致了。
+	var q1 := NP.move_to_q(p1_move)
+	var q2 := NP.move_to_q(p2_move)
+	p1_move = NP.q_to_move(q1.x, q1.y)
+	p2_move = NP.q_to_move(q2.x, q2.y)
 	var frame_bytes: PackedByteArray = NP.encode_frame(t, flags, p1_move, p2_move, p1_skills, p2_skills)
 	host_frame_cache[t] = frame_bytes
 	while host_frame_cache.size() > NP.FRAME_CACHE_MAX:
@@ -370,15 +407,17 @@ func _on_client_peer_connected(peer_obj) -> void:
 	peer = peer_obj
 	peer_last_rx_ms = Time.get_ticks_msec()
 	status_changed.emit("已连接房主，正在握手…")
-	# HELLO：协议版本 + 会话 + 已模拟到的 tick + 数据哈希
+	# HELLO：协议版本 + 会话 + 已模拟到的 tick + 数据哈希（英雄 id 16B）
 	var pl := PackedByteArray()
-	pl.resize(21)
+	pl.resize(29)
 	pl.encode_u8(0, NP.VER)
 	pl.encode_u32(1, session_id)
 	pl.encode_u32(5, next_frame - 1)
 	pl.encode_u32(9, 0)
 	pl.encode_u32(13, 0)
-	pl.encode_u32(17, my_app_hash)
+	pl.encode_u32(17, 0)
+	pl.encode_u32(21, 0)
+	pl.encode_u32(25, my_app_hash)
 	session.send_to(peer_obj, NP.pack_msg(NP.MSG_HELLO, pl), true)
 
 
@@ -391,6 +430,7 @@ func _on_client_peer_disconnected(peer_obj) -> void:
 
 func _on_client_message(peer_obj, channel: int, data: PackedByteArray) -> void:
 	peer_last_rx_ms = Time.get_ticks_msec()
+	peer_rx_seen = true
 	var t: int = NP.msg_type(data)
 	var pl: PackedByteArray = NP.msg_payload(data)
 	match t:
@@ -498,8 +538,11 @@ func _client_consume(max_steps: int) -> void:
 		sim.skill2_pressed[2] = (p2s & 4) != 0
 		sim.step(SIM_DT)
 		steps += 1
-		if next_frame % NP.DIGEST_EVERY == 0:
-			client_digest_hist[next_frame - 1] = sim.state_digest()
+		# 摘要键必须与房主一致：房主在 tick t（t%30==0）发 digest(t)，
+		# 这里刚消费完 tick t（next_frame-1 == t），按 t 记录才能真正比对。
+		var done_tick: int = next_frame - 1
+		if done_tick % NP.DIGEST_EVERY == 0:
+			client_digest_hist[done_tick] = sim.state_digest()
 			while client_digest_hist.size() > 12:
 				var oldest := 0x7FFFFFFF
 				for k in client_digest_hist:
@@ -566,11 +609,19 @@ func poll_session() -> void:
 		last_heartbeat_ms = now
 		if peer != null:
 			session.send_to(peer, NP.pack_msg(NP.MSG_HEARTBEAT), false)
-	if peer != null and now - peer_last_rx_ms > NP.TIMEOUT_MS:
-		if role == Role.HOST:
-			_on_host_peer_disconnected(peer)
-		else:
-			_on_client_peer_disconnected(peer)
+	if peer != null:
+		var limit: int = NP.TIMEOUT_MS
+		if not peer_rx_seen:
+			# 开局对端还在同步加载整场战斗：给足宽限，别把队友判成「已离开」。
+			limit = FIRST_FRAME_GRACE_MS
+			if not grace_notified and now - peer_last_rx_ms > GRACE_NOTICE_MS:
+				grace_notified = true
+				status_changed.emit("等待队友加载对局…" if role == Role.HOST else "等待房主加载对局…")
+		if now - peer_last_rx_ms > limit:
+			if role == Role.HOST:
+				_on_host_peer_disconnected(peer)
+			else:
+				_on_client_peer_disconnected(peer)
 
 
 func host_step() -> void:

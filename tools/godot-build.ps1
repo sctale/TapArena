@@ -179,8 +179,10 @@ apk_expansion/enable=false
 apk_expansion/SALT=""
 apk_expansion/public_key=""
 permissions/custom_permissions=PackedStringArray()
-permissions/access_network_state=false
+permissions/access_network_state=true
 permissions/internet=true
+permissions/access_wifi_state=true
+permissions/change_wifi_multicast_state=true
 "@
 Write-Utf8NoBom (Join-Path $Proj "export_presets.cfg") $presetText
 
@@ -250,6 +252,10 @@ if ($certs -notmatch "CN=TapArena") {
 # 5.0 联机：Manifest 必须包含 INTERNET（局域网联机必需）。
 if ($badging -notmatch "uses-permission: name='android.permission.INTERNET'") {
     throw "APK Manifest 缺少 android.permission.INTERNET（局域网联机必需）"
+}
+# 5.2 房间发现：没有组播锁权限时 Android 会丢弃广播/组播包，房间永远搜不到。
+if ($badging -notmatch "uses-permission: name='android.permission.CHANGE_WIFI_MULTICAST_STATE'") {
+    throw "APK Manifest 缺少 android.permission.CHANGE_WIFI_MULTICAST_STATE（房间发现必需）"
 }
 
 $Out = Join-Path $Repo ("TapArena-v{0}.apk" -f $Version)

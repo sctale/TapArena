@@ -10,6 +10,13 @@ extends RefCounted
 const PORT := 47778
 const PROBE := "TA5?PROBE"
 const ROOM := "TA5?ROOM:"
+# 5.2：房间过期 3s → 6s、房主宣告 1s → 0.5s、客户端探测 0.8s → 0.4s
+# （真机上单个 UDP 包丢失很常见，抖动就消失会让列表一直是空的）。
+const EXPIRE_MS := 6000
+const ANNOUNCE_MS := 500
+const PROBE_MS := 400
+# 每轮单播扫描的地址数：广播被过滤 / 热点隔离时靠它兜底找到房间。
+const SCAN_PER_ROUND := 32
 
 var udp := PacketPeerUDP.new()
 var active := false
@@ -18,6 +25,34 @@ var room_info := {}          # 房主：{"name","port","state","ver","mode"}
 var rooms: Dictionary = {}   # 客户端：ip -> {"info": Dictionary, "ts": int}
 var last_probe_ms := 0
 var last_announce_ms := 0
+var scan_cursor := 0
+static var _multicast_lock = null
+
+
+static func _acquire_multicast_lock() -> void:
+	# Android 默认会过滤组播/广播包，持有 MulticastLock 才能稳定收到房间宣告。
+	# 拿不到（权限/机型差异）就静默降级，靠子网单播扫描与手动 IP 兜底。
+	if OS.get_name() != "Android" or _multicast_lock != null:
+		return
+	if not Engine.has_singleton("JavaClassWrapper"):
+		return
+	var activity = Engine.get_singleton("GodotActivity")
+	if activity == null:
+		return
+	var wifi = activity.call("getSystemService", "wifi")
+	if wifi == null:
+		return
+	_multicast_lock = wifi.call("newMulticastLock", "TapArenaLan")
+	if _multicast_lock == null:
+		return
+	_multicast_lock.call("setReferenceCounted", true)
+	_multicast_lock.call("acquire")
+
+
+static func _release_multicast_lock() -> void:
+	if _multicast_lock != null:
+		_multicast_lock.call("release")
+		_multicast_lock = null
 
 
 func start_host(info: Dictionary) -> bool:
@@ -27,6 +62,7 @@ func start_host(info: Dictionary) -> bool:
 	if err != OK:
 		return false
 	udp.set_broadcast_enabled(true)
+	_acquire_multicast_lock()
 	active = true
 	return true
 
@@ -40,6 +76,10 @@ func start_client() -> bool:
 	if err != OK:
 		return false
 	udp.set_broadcast_enabled(true)
+	rooms.clear()
+	last_probe_ms = 0
+	scan_cursor = 0
+	_acquire_multicast_lock()
 	active = true
 	return true
 
@@ -47,6 +87,7 @@ func start_client() -> bool:
 func stop() -> void:
 	active = false
 	udp.close()
+	_release_multicast_lock()
 
 
 static func local_ipv4s() -> Array:
@@ -84,6 +125,31 @@ static func _broadcast_targets() -> Array:
 	return targets
 
 
+static func _subnet_bases() -> Array:
+	var out: Array = []
+	for raw_ip in local_ipv4s():
+		var ip := str(raw_ip)
+		var parts: PackedStringArray = ip.split(".")
+		if parts.size() == 4 and not ip.begins_with("127."):
+			var base := "%s.%s.%s." % [parts[0], parts[1], parts[2]]
+			if not out.has(base):
+				out.append(base)
+	return out
+
+
+func _scan_targets() -> Array:
+	# 本机每个 /24 网段轮转单播探测 1..254：广播被过滤或热点隔离时靠它找到房间。
+	var out: Array = []
+	var mine := local_ipv4s()
+	for base in _subnet_bases():
+		for k in range(SCAN_PER_ROUND):
+			var host := 1 + ((scan_cursor + k) % 254)
+			var t := str(base) + str(host)
+			if not mine.has(t) and not out.has(t):
+				out.append(t)
+	return out
+
+
 func poll(now_ms: int) -> void:
 	if not active:
 		return
@@ -102,14 +168,14 @@ func poll(now_ms: int) -> void:
 				rooms[ip] = {"info": parsed, "ts": now_ms}
 	# 过期清理
 	for ip in rooms.keys():
-		if now_ms - int(rooms[ip]["ts"]) > 3000:
+		if now_ms - int(rooms[ip]["ts"]) > EXPIRE_MS:
 			rooms.erase(ip)
 	if is_host:
-		# 主动宣告：每 1 秒广播房间（客户端不必依赖探测命中）。
-		if now_ms - last_announce_ms >= 1000:
+		# 主动宣告：每 0.5 秒广播房间（客户端不必依赖探测命中）。
+		if now_ms - last_announce_ms >= ANNOUNCE_MS:
 			last_announce_ms = now_ms
 			_send_room_all()
-	elif now_ms - last_probe_ms >= 800:
+	elif now_ms - last_probe_ms >= PROBE_MS:
 		last_probe_ms = now_ms
 		probe()
 
@@ -117,7 +183,10 @@ func poll(now_ms: int) -> void:
 func probe() -> void:
 	if not active or is_host:
 		return
-	for t in _broadcast_targets():
+	var targets := _broadcast_targets()
+	targets.append_array(_scan_targets())
+	scan_cursor = (scan_cursor + SCAN_PER_ROUND) % 254
+	for t in targets:
 		udp.set_dest_address(t, PORT)
 		udp.put_packet(PROBE.to_utf8_buffer())
 

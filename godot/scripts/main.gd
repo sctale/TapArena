@@ -69,6 +69,7 @@ var net_acc := 0.0
 var net_fatal_until_ms := 0
 var net_join_deadline_ms := 0
 var hero_names_cache: Dictionary = {}
+var hero_infos_cache: Dictionary = {}
 var _pending_start_payload := PackedByteArray()
 
 
@@ -109,6 +110,8 @@ func _ready() -> void:
 	# --net-create 进一步直接创建房间（核对房间页/白屏修复）。
 	if "--net-create" in args:
 		call_deferred("_debug_net_create")
+	elif "--net-join-view" in args:
+		call_deferred("_debug_net_join_view")
 	elif "--net-lobby" in args:
 		call_deferred("_open_net_lobby")
 	# 调试：--net-auto-start 房主在队友加入后自动出发（双进程 E2E）；--net-join=IP 自动加入。
@@ -130,6 +133,13 @@ func _debug_net_join(ip: String) -> void:
 	_net_join_room(ip)
 
 
+func _debug_net_join_view() -> void:
+	# 调试：直接进加入视图（核对房间列表与游戏内 IP 键盘布局）。
+	_open_net_lobby()
+	if net_lobby != null:
+		net_lobby.show_join_view()
+
+
 func _open_net_lobby() -> void:
 	# 进联机前从首页实时同步：英雄（当前选中卡）、难度、模式——外面选什么就联机什么。
 	if home != null:
@@ -146,34 +156,59 @@ func _open_net_lobby() -> void:
 	add_child(net_lobby)
 	net_lobby.set_mode(current_mode_5v5)
 	var choices := _hero_choices()
-	net_lobby.set_hero_choices(choices["ids"], choices["names"], current_hero)
+	net_lobby.set_hero_choices(choices["ids"], choices["names"], choices["infos"], current_hero)
 	net_lobby.create_room_pressed.connect(_net_create_room)
 	net_lobby.join_room_pressed.connect(_net_join_room)
 	net_lobby.start_match_pressed.connect(_net_host_start)
 	net_lobby.leave_pressed.connect(_show_home)
 	net_lobby.hero_changed.connect(_net_my_hero_changed)
+	# 5.2：进大厅就开始 UDP 房间发现（此前客户端从未启动发现，列表永远空）。
+	_start_lan_client()
+
+
+func _start_lan_client() -> void:
+	if lan != null:
+		lan.stop()
+	lan = LanDiscoveryScript.new()
+	if not lan.start_client():
+		lan = null
+
+
+func _load_hero_cache() -> void:
+	if not hero_names_cache.is_empty():
+		return
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/heroes.json"))
+	if parsed == null:
+		return
+	for d in parsed.get("heroes", []):
+		var id := str(d.get("id", ""))
+		hero_names_cache[id] = str(d.get("name", ""))
+		hero_infos_cache[id] = {
+			"name": str(d.get("name", "")),
+			"title": str(d.get("title", "")),
+			"role": str(d.get("role", "")),
+			"blurb": str(d.get("blurb", "")),
+			"fur": Color(str(d.get("fur", "#FFFFFF"))),
+			"cream": Color(str(d.get("cream", "#FFFFFF"))),
+			"dark": Color(str(d.get("dark", "#000000"))),
+			"accent": Color(str(d.get("accent", "#FFFFFF"))),
+		}
 
 
 func _hero_choices() -> Dictionary:
+	_load_hero_cache()
 	var ids: Array = []
 	var names: Dictionary = {}
-	if hero_names_cache.is_empty():
-		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/heroes.json"))
-		if parsed != null:
-			for d in parsed.get("heroes", []):
-				hero_names_cache[str(d.get("id", ""))] = str(d.get("name", ""))
+	var infos: Dictionary = {}
 	for id in hero_names_cache:
 		ids.append(id)
 		names[id] = hero_names_cache[id]
-	return {"ids": ids, "names": names}
+		infos[id] = hero_infos_cache.get(id, {})
+	return {"ids": ids, "names": names, "infos": infos}
 
 
 func _hero_name_of(id: String) -> String:
-	if hero_names_cache.is_empty():
-		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/heroes.json"))
-		if parsed != null:
-			for d in parsed.get("heroes", []):
-				hero_names_cache[str(d.get("id", ""))] = str(d.get("name", ""))
+	_load_hero_cache()
 	return str(hero_names_cache.get(id, id))
 
 
@@ -182,7 +217,7 @@ func _net_my_hero_changed(hero_id: String) -> void:
 	if net_session == null:
 		return
 	var pl := PackedByteArray()
-	pl.resize(8)
+	pl.resize(NetProto.HERO_BYTES)
 	_write_hero8(pl, 0, hero_id)
 	var msg := NetProto.pack_msg(NetProto.MSG_HERO, pl)
 	if net_session.server_peer != null:
@@ -231,14 +266,14 @@ func _net_host_start() -> void:
 		lan.stop()
 		lan = null
 	var seedv := int(Time.get_ticks_msec() % 1000000)
-	# START：seed u32 + diff u8 + mode u8 + p1 hero 8B + p2 hero 8B
+	# START：seed u32 + diff u8 + mode u8 + p1 hero 16B + p2 hero 16B = 38B
 	var pl := PackedByteArray()
-	pl.resize(22)
+	pl.resize(38)
 	pl.encode_u32(0, seedv)
 	pl.encode_u8(4, current_difficulty)
 	pl.encode_u8(5, 1 if current_mode_5v5 else 0)
 	_write_hero8(pl, 6, current_hero)
-	_write_hero8(pl, 14, net_peer_hero)
+	_write_hero8(pl, 22, net_peer_hero)
 	for p in net_session.clients:
 		net_session.send_to(p, NetProto.pack_msg(NetProto.MSG_START, pl), true)
 	net_active = true
@@ -252,6 +287,8 @@ func _net_join_room(ip: String) -> void:
 	_stop_net_core()
 	if net_lobby == null:
 		return
+	# 保持房间发现继续跑（连接失败时列表还在）。
+	_start_lan_client()
 	net_session = NetSessionScript.new()
 	if not net_session.join(ip, NetProto.DEFAULT_PORT):
 		net_session = null
@@ -274,25 +311,26 @@ func _net_join_room(ip: String) -> void:
 func _net_client_send_hello() -> void:
 	if net_session == null or net_session.server_peer == null:
 		return
-	# HELLO：ver u8 + session u32 + last u32 + hero 8B + hash u32
+	# HELLO：ver u8 + session u32 + last u32 + hero 16B + hash u32 = 29B
 	var pl := PackedByteArray()
-	pl.resize(21)
+	pl.resize(29)
 	pl.encode_u8(0, NetProto.VER)
 	pl.encode_u32(1, 0)
 	pl.encode_u32(5, 0)
 	_write_hero8(pl, 9, current_hero)
-	pl.encode_u32(17, _app_hash())
+	pl.encode_u32(25, _app_hash())
 	net_session.send_to(net_session.server_peer, NetProto.pack_msg(NetProto.MSG_HELLO, pl), true)
 
 
 func _write_hero8(buf: PackedByteArray, off: int, hero_id: String) -> void:
+	# 5.2：英雄 id 字段 8B → 16B（chameleon 等 9+ 字节 id 之前会被截断）。
 	var raw := hero_id.to_utf8_buffer()
-	for i in range(8):
+	for i in range(NetProto.HERO_BYTES):
 		buf[off + i] = raw[i] if i < raw.size() else 0
 
 
 func _read_hero8(buf: PackedByteArray, off: int) -> String:
-	return buf.slice(off, off + 8).get_string_from_utf8().strip_edges()
+	return buf.slice(off, off + NetProto.HERO_BYTES).get_string_from_utf8().strip_edges()
 
 
 func _app_hash() -> int:
@@ -307,10 +345,10 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 	var pl: PackedByteArray = NetProto.msg_payload(data)
 	if t == NetProto.MSG_HELLO and net_lobby != null:
 		# 房主大厅：校验版本/数据，记录队友英雄。
-		if pl.size() < 21:
+		if pl.size() < 29:
 			return
 		var ver: int = pl.decode_u8(0)
-		var ahash: int = pl.decode_u32(17)
+		var ahash: int = pl.decode_u32(25)
 		var hero := _read_hero8(pl, 9)
 		if ver != NetProto.VER or ahash != _app_hash():
 			net_lobby.set_error("对方游戏版本不一致，请安装同一版本后重试")
@@ -320,8 +358,9 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 		net_lobby.set_peer_joined(_hero_name_of(hero))
 		net_lobby.set_status("")
 		# 大厅应答 WELCOME：客户端据此清除连接超时并进入"等待出发"。
+		# 载荷 14B（原来 13B 时 offset 10 的 u32 越界，写入失败）。
 		var welcome := PackedByteArray()
-		welcome.resize(13)
+		welcome.resize(14)
 		welcome.encode_u8(0, 0)
 		welcome.encode_u32(2, 0)
 		welcome.encode_u32(6, 0)
@@ -334,7 +373,7 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 				if net_lobby != null and net_peer_hero != "":
 					_net_host_start())
 	elif t == NetProto.MSG_HERO and net_lobby != null:
-		if pl.size() >= 8:
+		if pl.size() >= NetProto.HERO_BYTES:
 			net_peer_hero = _read_hero8(pl, 0)
 			net_lobby.set_peer_hero(net_peer_hero)
 			if OS.is_debug_build():
@@ -355,13 +394,13 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 							net_lobby.cycle_my_hero())
 	elif t == NetProto.MSG_START and net_lobby != null:
 		# 客户端收到出发：按同一参数开局，自己作为 P2。
-		if pl.size() < 22:
+		if pl.size() < 38:
 			return
 		var seedv: int = pl.decode_u32(0)
 		var diff: int = pl.decode_u8(4)
 		var mode5: bool = pl.decode_u8(5) == 1
 		var p1 := _read_hero8(pl, 6)
-		var p2 := _read_hero8(pl, 14)
+		var p2 := _read_hero8(pl, 22)
 		if p2 != current_hero:
 			# 房主记录的 P2 与本地不一致（双方数据不同步），拒绝进入。
 			net_lobby.set_error("房间英雄信息不一致，请重新加入")
@@ -382,7 +421,8 @@ func _on_net_status(text: String, color := Color("F2C14E")) -> void:
 func _on_net_fatal(text: String) -> void:
 	if net_overlay != null:
 		net_overlay.set_msg(text, Color("E86A5A"))
-	net_fatal_until_ms = Time.get_ticks_msec() + 2200
+	# 5.2：给足时间看清原因（原来 2.2 秒一闪就回首页）。
+	net_fatal_until_ms = Time.get_ticks_msec() + 4000
 
 
 func _on_net_pause(v: bool) -> void:
@@ -807,7 +847,7 @@ func _process(delta: float) -> void:
 			if net_session != null:
 				net_session.poll()
 			net_acc += delta
-			if net_acc >= 0.5:
+			if net_acc >= 0.1:
 				net_acc = 0.0
 				if lan != null:
 					lan.poll(now_l)
