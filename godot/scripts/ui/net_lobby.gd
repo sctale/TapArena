@@ -10,6 +10,8 @@ signal create_room_pressed
 signal join_room_pressed(ip: String)
 signal start_match_pressed
 signal leave_pressed
+# 5.6：房主「解散房间」回到大厅主视图（不再直接回首页）。
+signal close_room_pressed
 signal hero_changed(hero_id: String)
 # 5.4：房间内切换 3v3 / 5v5（房主可点，同步给队友）。
 signal mode_changed(mode_5v5: bool)
@@ -41,6 +43,9 @@ var peer_hero_id := ""
 var mode5 := false
 # 5.4：只有房主能切模式（队友点击给提示）。
 var can_switch_mode := false
+# 5.6：正在连接/已加入的房间 IP（列表里该行按钮变「已加入」并禁用，防重复点击卡死）。
+var joining_ip := ""
+var joined := false
 # 手动输入的房主 IP：用游戏内数字键盘输入，不弹系统软键盘（会挡住输入框）。
 var ip_text := ""
 
@@ -68,7 +73,7 @@ var _peer_blurb_label: Label
 var _conflict_label: Label
 var _main_box: HBoxContainer
 var _host_box: PanelContainer
-var _join_box: VBoxContainer
+var _join_box: HBoxContainer
 var _status_label: Label
 var _rooms_box: VBoxContainer
 var _ip_display: Label
@@ -377,51 +382,60 @@ func _build_host_box() -> void:
 	_start_btn = _primary_btn("出发！", func(): start_match_pressed.emit(), 340, 84)
 	_start_btn.disabled = true
 	btn_row.add_child(_start_btn)
-	btn_row.add_child(_ghost_btn("解散房间", func(): leave_pressed.emit(), DANGER, 200, 84, 26))
+	btn_row.add_child(_ghost_btn("解散房间", func(): close_room_pressed.emit(), DANGER, 200, 84, 26))
 	host_v.add_child(btn_row)
 
 
 func _build_join_box() -> void:
-	# ---- 加入视图：房间列表 + 游戏内 IP 数字键盘 ----
-	_join_box = VBoxContainer.new()
-	_join_box.add_theme_constant_override("separation", 10)
+	# ---- 加入视图：左「附近的房间」列表 / 右「手动输入房主 IP」整块，左右等宽对称 ----
+	_join_box = HBoxContainer.new()
+	_join_box.add_theme_constant_override("separation", 28)
 	_root.add_child(_join_box)
-	var join_head := HBoxContainer.new()
-	join_head.add_theme_constant_override("separation", 14)
-	join_head.add_child(_mk_label("附近的房间", 24, MIDTXT, HORIZONTAL_ALIGNMENT_LEFT))
-	join_head.add_child(_spacer())
-	join_head.add_child(_ghost_btn("← 返回", func():
-		view = "main"
-		_refresh_views(), DEEP, 150, 52, 22))
-	_join_box.add_child(join_head)
+
+	# 左列：房间列表
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 10)
+	var left_head := HBoxContainer.new()
+	left_head.add_theme_constant_override("separation", 14)
+	left_head.add_child(_mk_label("附近的房间", 26, MIDTXT, HORIZONTAL_ALIGNMENT_LEFT))
+	left_head.add_child(_spacer())
+	left_head.add_child(_ghost_btn("← 返回", func(): show_main_view(), DEEP, 150, 52, 22))
+	left.add_child(left_head)
 	_rooms_box = VBoxContainer.new()
 	_rooms_box.add_theme_constant_override("separation", 10)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 150)
+	scroll.custom_minimum_size = Vector2(0, 300)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_rooms_box)
-	_join_box.add_child(scroll)
-	_join_box.add_child(_hssep())
-	# IP 显示框：不用 LineEdit——真机上系统软键盘会把输入框整个挡住。
-	var ip_row := HBoxContainer.new()
-	ip_row.add_theme_constant_override("separation", 14)
+	left.add_child(scroll)
+	_join_box.add_child(left)
+
+	# 右列：手动 IP（显示框 + 4 列数字键盘 + 热点 IP / 连接）。
+	# 不用 LineEdit——真机上系统软键盘会把输入框整个挡住。
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 10)
+	right.add_child(_mk_label("手动输入房主 IP", 26, MIDTXT, HORIZONTAL_ALIGNMENT_LEFT))
 	var ip_panel := PanelContainer.new()
-	ip_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ip_panel.add_theme_stylebox_override("panel",
-		_style(Color(1, 1, 1, 0.88), Color(GOLD.r, GOLD.g, GOLD.b, 0.7), 1.6, 12, 12))
-	_ip_display = _mk_label("", 30, DEEP, HORIZONTAL_ALIGNMENT_LEFT)
+		_style(Color(1, 1, 1, 0.88), Color(GOLD.r, GOLD.g, GOLD.b, 0.7), 1.6, 12, 8))
+	_ip_display = _mk_label("", 26, DEEP, HORIZONTAL_ALIGNMENT_LEFT)
 	ip_panel.add_child(_ip_display)
-	ip_row.add_child(ip_panel)
-	ip_row.add_child(_ghost_btn("热点 IP", func(): _ip_fill("192.168.43.1"), DEEP, 150, 66, 22))
-	ip_row.add_child(_primary_btn("连接", func(): _ip_connect(), 170, 66, 26, FILL_JOIN))
-	_join_box.add_child(ip_row)
-	# 数字键盘：0-9 / 点 / 退格 / 清空（按键高 64，触摸热区足够）。
+	right.add_child(ip_panel)
 	var kb := GridContainer.new()
-	kb.columns = 6
+	kb.columns = 4
 	kb.add_theme_constant_override("h_separation", 10)
 	kb.add_theme_constant_override("v_separation", 10)
 	for key in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ".", "⌫", "清空"]:
 		kb.add_child(_key_btn(str(key)))
-	_join_box.add_child(kb)
+	right.add_child(kb)
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 14)
+	btn_row.add_child(_ghost_btn("热点 IP", func(): _ip_fill("192.168.43.1"), DEEP, 160, 66, 24))
+	btn_row.add_child(_primary_btn("连接", func(): _ip_connect(), 200, 66, 28, FILL_JOIN))
+	right.add_child(btn_row)
+	_join_box.add_child(right)
 	_refresh_ip_display()
 
 
@@ -489,8 +503,8 @@ func _build_hero_card(mine: bool) -> PanelContainer:
 		btn_col.alignment = BoxContainer.ALIGNMENT_CENTER
 		btn_col.add_theme_constant_override("separation", 10)
 		btn_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		btn_col.add_child(_ghost_btn("换职业", func(): cycle_my_role(), GREEN_TXT, 200, 66, 27))
-		btn_col.add_child(_ghost_btn("换英雄", func(): cycle_my_hero(), GREEN_TXT, 200, 66, 27))
+		btn_col.add_child(_ghost_btn("换职业", func(): cycle_my_role(), GREEN_TXT, 260, 84, 32))
+		btn_col.add_child(_ghost_btn("换英雄", func(): cycle_my_hero(), GREEN_TXT, 260, 84, 32))
 		hb.add_child(btn_col)
 		_my_portrait = pr
 		_my_placeholder = ph
@@ -585,6 +599,8 @@ func _ip_connect() -> void:
 	if not _valid_ip(ip):
 		set_error("IP 格式不对：需要 4 段数字，例如 192.168.43.1")
 		return
+	# 5.6：标记正在连接，主流程会忽略重复请求。
+	joining_ip = ip
 	join_room_pressed.emit(ip)
 
 
@@ -789,8 +805,10 @@ func lan_scan_hint() -> void:
 
 
 func show_join_view() -> void:
-	# 调试/入口：直接切到加入视图（房间列表 + IP 键盘）。
+	# 调试/入口：直接切到加入视图（房间列表 + IP 键盘）；同时清掉加入标记，允许重试。
 	view = "join"
+	joining_ip = ""
+	joined = false
 	lan_scan_hint()
 
 
@@ -866,13 +884,39 @@ func set_rooms(list: Array) -> void:
 		info.add_child(name_row)
 		info.add_child(_mk_label(str(r["ip"]), 20, SUB, HORIZONTAL_ALIGNMENT_LEFT))
 		hb.add_child(info)
-		var jb := _primary_btn("加入", func(): pass, 150, 64, 26, FILL_JOIN)
-		jb.pressed.connect(_on_room_pressed.bind(str(r["ip"])))
+		var ip_str := str(r["ip"])
+		# 5.6：正在连接/已加入时该行显示「已加入」并禁用，其它行也禁用（防重复点击卡死）。
+		var is_mine: bool = joining_ip != "" and ip_str == joining_ip
+		var jb := _primary_btn("已加入" if is_mine else "加入", func(): pass, 150, 64, 26, FILL_JOIN)
+		jb.disabled = joining_ip != ""
+		jb.set_meta("ip", ip_str)
+		jb.pressed.connect(_on_room_pressed.bind(ip_str))
 		hb.add_child(jb)
 		_rooms_box.add_child(row)
 
 
+func _find_join_btn(n: Node) -> Button:
+	if n is Button:
+		return n
+	for c in n.get_children():
+		var r := _find_join_btn(c)
+		if r != null:
+			return r
+	return null
+
+
 func _on_room_pressed(ip: String) -> void:
+	if joining_ip != "":
+		return
+	# 5.6：点击后立即禁用所有加入按钮，防止重复点击（重复建会话会让对局卡死）。
+	joining_ip = ip
+	for c in _rooms_box.get_children():
+		var jb := _find_join_btn(c)
+		if jb != null:
+			jb.disabled = true
+			if str(jb.get_meta("ip", "")) == ip:
+				jb.text = "已加入"
+	_refresh_views()
 	join_room_pressed.emit(ip)
 
 
@@ -885,6 +929,15 @@ func enter_joining() -> void:
 func set_joined() -> void:
 	# 5.5：加入成功后收起房间列表与 IP 键盘，只留双方英雄卡 + 状态，避免误触。
 	view = "joined"
+	joined = true
+	_refresh_views()
+
+
+func show_main_view() -> void:
+	# 5.6：回到大厅主视图（房主解散房间 / 加入者返回）。
+	view = "main"
+	joining_ip = ""
+	joined = false
 	_refresh_views()
 
 

@@ -1151,6 +1151,10 @@ func _sync_units(delta: float) -> void:
 						fade_target = 0.70
 				var fade: float = item.get("fade", 0.0)
 				fade = lerpf(fade, fade_target, 1.0 - exp(-12.0 * delta))
+				# 5.6：把 fade 量化到 1/16 档（与 shader 的 4×4 Bayer 阈值对齐）。
+				# 原来连续渐变时，保留/丢弃的像素会逐帧跳变，角色（尤其老鹰白首+金喙这种
+				# 高对比头部）看起来就像颜色一直在变；量化后只在跨档时变化一次。
+				fade = floorf(fade * 16.0 + 0.5) / 16.0
 				item["fade"] = fade
 				if item["body"] != null:
 					if fade > 0.02:

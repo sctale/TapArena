@@ -28,6 +28,9 @@ void fragment() {
 	ALBEDO = base.rgb * tint.rgb;
 	ALPHA = 1.0;
 
+	// 抖动图案必须基于屏幕像素：这样同一像素上所有层得到同一个阈值，
+	// 各层同时保留或同时丢弃，角色才能从缝隙里透出来。
+	// （5.6 试过世界坐标：图案会附着建筑不滑动，但各层相位不同，角色会被完全挡住，已回退。）
 	int px = int(mod(floor(FRAGCOORD.x), 4.0));
 	int py = int(mod(floor(FRAGCOORD.y), 4.0));
 	float threshold = (float(bayer4(px, py)) + 0.5) / 16.0;

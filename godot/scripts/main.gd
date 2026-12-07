@@ -168,6 +168,7 @@ func _open_net_lobby() -> void:
 	net_lobby.join_room_pressed.connect(_net_join_room)
 	net_lobby.start_match_pressed.connect(_net_host_start)
 	net_lobby.leave_pressed.connect(_show_home)
+	net_lobby.close_room_pressed.connect(_net_close_room)
 	net_lobby.hero_changed.connect(_net_my_hero_changed)
 	net_lobby.mode_changed.connect(_net_mode_changed)
 	# 5.2：进大厅就开始 UDP 房间发现（此前客户端从未启动发现，列表永远空）。
@@ -324,7 +325,23 @@ func _net_host_start() -> void:
 	_start_match(current_hero, current_difficulty, seedv, current_mode_5v5, net_peer_hero, 1)
 
 
+func _net_close_room() -> void:
+	# 5.6：房主解散房间 → 回到大厅主视图（可以重新创建房间），不再直接回首页。
+	_stop_net_core()
+	_start_lan_client()
+	if net_lobby != null:
+		net_lobby.can_switch_mode = true
+		net_lobby.show_main_view()
+		net_lobby.set_status("房间已解散，可以重新创建房间")
+
+
 func _net_join_room(ip: String) -> void:
+	# 5.6：忽略重复点击——重复建会话会关掉旧连接，房主侧状态错乱，进游戏后会卡死。
+	# 注意不能检查 joining_ip（大厅点击时就已置位），只看「已加入」与「正在连接」。
+	if net_lobby != null and net_lobby.joined:
+		return
+	if net_session != null and net_join_deadline_ms > 0:
+		return
 	_stop_net_core()
 	if net_lobby == null:
 		return
