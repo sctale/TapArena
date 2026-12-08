@@ -13,6 +13,8 @@ signal leave_pressed
 # 5.6：房主「解散房间」回到大厅主视图（不再直接回首页）。
 signal close_room_pressed
 signal hero_changed(hero_id: String)
+# 5.7：房间内切换难度（房主可点，同步给队友）。
+signal diff_changed(difficulty: int)
 # 5.4：房间内切换 3v3 / 5v5（房主可点，同步给队友）。
 signal mode_changed(mode_5v5: bool)
 
@@ -29,6 +31,10 @@ const GREEN_TXT := Color("3E8A2E")
 const DANGER := Color("C04838")
 const SUB := Color(0.27, 0.34, 0.28, 0.66)
 const MIDTXT := Color(0.24, 0.31, 0.25, 0.78)
+# 5.7：难度分段双选配色，与首页 EASY_ON / CHALLENGE_ON 一致。
+const EASY_ON := Color("7fc45c")
+const CHALLENGE_ON := Color("e0604f")
+const INK := Color("221a12")
 
 var view := "main"
 var status_text := ""
@@ -43,6 +49,9 @@ var peer_hero_id := ""
 var mode5 := false
 # 5.4：只有房主能切模式（队友点击给提示）。
 var can_switch_mode := false
+# 5.7：房间难度（0=轻松 1=挑战）与房主切换权。
+var diff := 0
+var can_switch_diff := false
 # 5.6：正在连接/已加入的房间 IP（列表里该行按钮变「已加入」并禁用，防重复点击卡死）。
 var joining_ip := ""
 var joined := false
@@ -58,6 +67,10 @@ var _title_label: Label
 var _mode_pill: PanelContainer
 var _mode_pill_label: Label
 var _mode_switch_btn: Button
+var _diff_pill: PanelContainer
+var _diff_pill_label: Label
+var _diff_btn_easy: Button
+var _diff_btn_challenge: Button
 var _my_portrait: TextureRect
 var _my_placeholder: Label
 var _my_name_label: Label
@@ -280,10 +293,14 @@ func _build() -> void:
 	var top_bar := HBoxContainer.new()
 	top_bar.add_child(_ghost_btn("← 返回首页", func(): leave_pressed.emit(), DEEP, 180, 52, 22))
 	top_bar.add_child(_spacer())
+	top_bar.add_theme_constant_override("separation", 10)
+	_diff_pill = _pill("轻松", EASY_ON)
+	top_bar.add_child(_diff_pill)
 	_mode_pill = _pill("3v3", FILL_JOIN)
 	top_bar.add_child(_mode_pill)
 	_root.add_child(top_bar)
 	_mode_pill_label = _mode_pill.get_child(0)
+	_diff_pill_label = _diff_pill.get_child(0)
 
 	# 标题 + 装饰线
 	var title_row := HBoxContainer.new()
@@ -309,7 +326,7 @@ func _build() -> void:
 	var hero_row := HBoxContainer.new()
 	hero_row.add_theme_constant_override("separation", 16)
 	hero_row.add_child(_build_hero_card(true))
-	hero_row.add_child(_build_mode_switch())
+	hero_row.add_child(_build_room_settings())
 	hero_row.add_child(_build_hero_card(false))
 	_root.add_child(hero_row)
 	_conflict_label = _mk_label("", 21, DANGER)
@@ -522,15 +539,26 @@ func _build_hero_card(mine: bool) -> PanelContainer:
 	return panel
 
 
-func _build_mode_switch() -> Control:
-	# 5.4：房间内切换 3v3 / 5v5，放在两张英雄卡中间；房主可点，队友只读。
+func _build_room_settings() -> Control:
+	# 5.4/5.7：房间设置列（模式 + 难度），两张英雄卡中间；房主可点，队友只读。
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 8)
-	vb.custom_minimum_size = Vector2(180, 0)
+	vb.add_theme_constant_override("separation", 12)
+	vb.custom_minimum_size = Vector2(200, 0)
 	vb.add_child(_mk_label("模式", 22, MIDTXT))
 	_mode_switch_btn = _ghost_btn("3v3", func(): _on_mode_switch_pressed(), DEEP, 180, 66, 28)
 	vb.add_child(_mode_switch_btn)
+	vb.add_child(_mk_label("房主可切换", 18, SUB))
+	vb.add_child(_hssep())
+	vb.add_child(_mk_label("难度", 22, MIDTXT))
+	var dh := HBoxContainer.new()
+	dh.alignment = BoxContainer.ALIGNMENT_CENTER
+	dh.add_theme_constant_override("separation", 8)
+	_diff_btn_easy = _ghost_btn("轻松", func(): _on_diff_pressed(0), DEEP, 96, 60, 24)
+	dh.add_child(_diff_btn_easy)
+	_diff_btn_challenge = _ghost_btn("挑战", func(): _on_diff_pressed(1), DEEP, 96, 60, 24)
+	dh.add_child(_diff_btn_challenge)
+	vb.add_child(dh)
 	vb.add_child(_mk_label("房主可切换", 18, SUB))
 	return vb
 
@@ -540,6 +568,59 @@ func _on_mode_switch_pressed() -> void:
 		set_error("模式由房主切换")
 		return
 	mode_changed.emit(not mode5)
+
+
+func _on_diff_pressed(d: int) -> void:
+	# 5.7：分段双选——难度只有两档，一眼看出当前档位。
+	if not can_switch_diff:
+		set_error("难度由房主切换")
+		return
+	diff_changed.emit(clampi(d, 0, 1))
+
+
+func _style_diff_btn(b: Button, on: bool, on_color: Color) -> void:
+	# 未选中：深底白字；选中：高亮 + 深字 + 底部 4px 白色高光条（与首页选中条一致）。
+	if b == null:
+		return
+	var bg := on_color if on else Color(0.29, 0.35, 0.31, 0.55)
+	var border := Color(1, 1, 1, 0.38) if on else Color(1, 1, 1, 0.28)
+	var normal := _style(bg, border, 1.6, 16, 0, on)
+	if on:
+		normal.border_width_bottom = 4
+	b.add_theme_stylebox_override("normal", normal)
+	var hover := _style(bg.lightened(0.08), Color(1, 1, 1, 0.55), 1.6, 16, 0, on)
+	if on:
+		hover.border_width_bottom = 4
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed",
+		_style(bg.darkened(0.06), Color(1, 1, 1, 0.5), 1.6, 16, 0))
+	b.add_theme_stylebox_override("disabled",
+		_style(Color(0.30, 0.35, 0.31, 0.34), Color(1, 1, 1, 0.16), 1.2, 16, 0))
+	var txt := INK if on else Color(1, 1, 1, 0.92)
+	b.add_theme_color_override("font_color", txt)
+	b.add_theme_color_override("font_hover_color", txt)
+	b.add_theme_color_override("font_pressed_color", txt)
+	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.4))
+
+
+func _refresh_diff_buttons() -> void:
+	if _diff_btn_easy != null:
+		_diff_btn_easy.disabled = not can_switch_diff
+	if _diff_btn_challenge != null:
+		_diff_btn_challenge.disabled = not can_switch_diff
+
+
+func set_diff(d: int) -> void:
+	# 5.7：更新难度选中态、顶部难度胶囊与按钮可用性（仿 set_mode）。
+	diff = clampi(d, 0, 1)
+	if _diff_pill_label != null:
+		_diff_pill_label.text = "挑战" if diff == 1 else "轻松"
+	if _diff_pill != null:
+		_diff_pill.add_theme_stylebox_override("panel",
+			_style(CHALLENGE_ON if diff == 1 else EASY_ON, Color(1, 1, 1, 0.7), 1.2, 999, 10))
+	_style_diff_btn(_diff_btn_easy, diff == 0, EASY_ON)
+	_style_diff_btn(_diff_btn_challenge, diff == 1, CHALLENGE_ON)
+	_refresh_diff_buttons()
 
 
 func _role_color(role: String) -> Color:
@@ -813,6 +894,7 @@ func show_join_view() -> void:
 
 
 func _refresh_views() -> void:
+	_refresh_diff_buttons()
 	_main_box.visible = view == "main"
 	_host_box.visible = view == "host_room"
 	_join_box.visible = view == "join"
@@ -881,6 +963,8 @@ func set_rooms(list: Array) -> void:
 		name_row.add_child(_mk_label(str(r["name"]), 24, DEEP, HORIZONTAL_ALIGNMENT_LEFT))
 		var mtext := str(r.get("mode", "3v3"))
 		name_row.add_child(_pill(mtext, Color("E8894A") if mtext == "5v5" else FILL_JOIN))
+		var dtext := "挑战" if str(r.get("diff", "easy")) == "challenge" else "轻松"
+		name_row.add_child(_pill(dtext, CHALLENGE_ON if dtext == "挑战" else EASY_ON))
 		info.add_child(name_row)
 		info.add_child(_mk_label(str(r["ip"]), 20, SUB, HORIZONTAL_ALIGNMENT_LEFT))
 		hb.add_child(info)

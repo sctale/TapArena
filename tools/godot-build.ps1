@@ -31,9 +31,23 @@ function Write-Utf8NoBom([string]$path, [string]$text) {
 function Invoke-Godot([string[]]$argsList) {
     $old = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    $out = & $Godot @argsList 2>&1 | Out-String
-    $code = $LASTEXITCODE
+    # 改为原生文件重定向：PS5 的 `2>&1 | Out-String` 管道在大量中文输出时会卡死子进程。
+    $tag = [guid]::NewGuid().ToString("N")
+    $outFile = Join-Path $env:TEMP ("godot-out-$tag.txt")
+    $errFile = Join-Path $env:TEMP ("godot-err-$tag.txt")
+    $proc = Start-Process -FilePath $Godot -ArgumentList $argsList -NoNewWindow -Wait -PassThru `
+        -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+    $code = $proc.ExitCode
     $ErrorActionPreference = $old
+    $out = ""
+    if (Test-Path $outFile) {
+        $out += (Get-Content $outFile -Raw -ErrorAction SilentlyContinue)
+        Remove-Item $outFile -Force -ErrorAction SilentlyContinue
+    }
+    if (Test-Path $errFile) {
+        $out += (Get-Content $errFile -Raw -ErrorAction SilentlyContinue)
+        Remove-Item $errFile -Force -ErrorAction SilentlyContinue
+    }
     Write-Host $out
     if ($code -ne 0) {
         throw "godot 退出码 $code"

@@ -126,12 +126,23 @@ func _ready() -> void:
 		if str(a).begins_with("--net-join="):
 			var jip := str(a).substr(11)
 			call_deferred("_debug_net_join", jip)
+		# --net-diff= 由 _apply_net_diff_arg() 在处理 --net-create 时应用（大厅会从首页同步难度）。
 
 
 # ---------------- 5.0 局域网合作：大厅与网络 ----------------
 
+func _apply_net_diff_arg() -> void:
+	# 5.7：--net-diff= 需在 _open_net_lobby 从首页同步之后应用（否则被 home.difficulty 覆盖）。
+	for a in OS.get_cmdline_user_args():
+		if str(a).begins_with("--net-diff="):
+			current_difficulty = 1 if str(a).substr(11) == "challenge" else 0
+			if net_lobby != null:
+				net_lobby.set_diff(current_difficulty)
+
+
 func _debug_net_create() -> void:
 	_open_net_lobby()
+	_apply_net_diff_arg()
 	_net_create_room()
 
 
@@ -162,6 +173,8 @@ func _open_net_lobby() -> void:
 	net_lobby = NetLobbyScript.new()
 	add_child(net_lobby)
 	net_lobby.set_mode(current_mode_5v5)
+	net_lobby.set_diff(current_difficulty)
+	net_lobby.can_switch_diff = false
 	var choices := _hero_choices()
 	net_lobby.set_hero_choices(choices["ids"], choices["names"], choices["infos"], current_hero)
 	net_lobby.create_room_pressed.connect(_net_create_room)
@@ -171,6 +184,7 @@ func _open_net_lobby() -> void:
 	net_lobby.close_room_pressed.connect(_net_close_room)
 	net_lobby.hero_changed.connect(_net_my_hero_changed)
 	net_lobby.mode_changed.connect(_net_mode_changed)
+	net_lobby.diff_changed.connect(_net_diff_changed)
 	# 5.2：进大厅就开始 UDP 房间发现（此前客户端从未启动发现，列表永远空）。
 	_start_lan_client()
 
@@ -246,6 +260,25 @@ func _net_mode_changed(m5: bool) -> void:
 		net_session.send_to(p, msg, true)
 
 
+func _net_diff_changed(d: int) -> void:
+	# 5.7：房主在房间内切换难度——更新本机、UDP 房间宣告，并同步给队友。
+	current_difficulty = clampi(d, 0, 1)
+	if net_lobby != null:
+		net_lobby.set_diff(current_difficulty)
+	if lan != null:
+		lan.room_info["diff"] = "challenge" if current_difficulty == 1 else "easy"
+	if net_session == null:
+		return
+	var pl := PackedByteArray()
+	pl.resize(1)
+	pl.encode_u8(0, current_difficulty)
+	var msg := NetProto.pack_msg(NetProto.MSG_DIFF, pl)
+	if net_session.server_peer != null:
+		net_session.send_to(net_session.server_peer, msg, true)
+	for p in net_session.clients:
+		net_session.send_to(p, msg, true)
+
+
 func _net_my_hero_changed(hero_id: String) -> void:
 	current_hero = hero_id
 	if net_session == null:
@@ -265,10 +298,12 @@ func _net_create_room() -> void:
 	net_role = 1
 	if net_lobby != null:
 		net_lobby.can_switch_mode = true
+		net_lobby.can_switch_diff = true
 	lan = LanDiscoveryScript.new()
 	lan.start_host({"name": "萌兽峡谷 · 局域网房间", "port": NetProto.DEFAULT_PORT,
 		"state": "waiting", "ver": NetProto.VER,
-		"mode": "5v5" if current_mode_5v5 else "3v3"})
+		"mode": "5v5" if current_mode_5v5 else "3v3",
+		"diff": "challenge" if current_difficulty == 1 else "easy"})
 	net_session = NetSessionScript.new()
 	if not net_session.host(NetProto.DEFAULT_PORT):
 		net_session = null
@@ -331,6 +366,7 @@ func _net_close_room() -> void:
 	_start_lan_client()
 	if net_lobby != null:
 		net_lobby.can_switch_mode = true
+		net_lobby.can_switch_diff = false
 		net_lobby.show_main_view()
 		net_lobby.set_status("房间已解散，可以重新创建房间")
 
@@ -349,6 +385,7 @@ func _net_join_room(ip: String) -> void:
 	net_last_host_ip = ip
 	if net_lobby != null:
 		net_lobby.can_switch_mode = false
+		net_lobby.can_switch_diff = false
 	# 保持房间发现继续跑（连接失败时列表还在）。
 	_start_lan_client()
 	net_session = NetSessionScript.new()
@@ -446,6 +483,11 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 		mode_pl.resize(1)
 		mode_pl.encode_u8(0, 1 if current_mode_5v5 else 0)
 		net_session.send_to(peer_obj, NetProto.pack_msg(NetProto.MSG_MODE, mode_pl), true)
+		# 5.7：当前难度也发给队友（后加入也要拿到最新难度）。
+		var diff_pl := PackedByteArray()
+		diff_pl.resize(1)
+		diff_pl.encode_u8(0, current_difficulty)
+		net_session.send_to(peer_obj, NetProto.pack_msg(NetProto.MSG_DIFF, diff_pl), true)
 		if OS.is_debug_build():
 			print("[NET] host got HELLO hero=", hero)
 		if "--net-auto-start" in OS.get_cmdline_user_args():
@@ -481,6 +523,14 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 			net_lobby.set_mode(current_mode_5v5)
 			if OS.is_debug_build():
 				print("[NET] peer mode -> ", "5v5" if current_mode_5v5 else "3v3")
+	elif t == NetProto.MSG_DIFF and net_lobby != null:
+		# 5.7：房主在房间内切换了难度（仅显示；真正开局以 MSG_START 载荷为准）。
+		if pl.size() >= 1:
+			current_difficulty = clampi(pl.decode_u8(0), 0, 1)
+			net_lobby.set_diff(current_difficulty)
+			net_lobby.set_status("")
+			if OS.is_debug_build():
+				print("[NET] peer diff -> ", "challenge" if current_difficulty == 1 else "easy")
 	elif t == NetProto.MSG_START and net_lobby != null:
 		# 客户端收到出发：按同一参数开局，自己作为 P2。
 		if pl.size() < 38:
@@ -502,6 +552,10 @@ func _net_lobby_message(peer_obj, _ch: int, data: PackedByteArray) -> void:
 		net_active = true
 		net_join_deadline_ms = 0
 		current_mode_5v5 = mode5
+		# 5.7：开局难度以 START 载荷为权威，界面与实际保持一致。
+		current_difficulty = clampi(diff, 0, 1)
+		if net_lobby != null:
+			net_lobby.set_diff(current_difficulty)
 		if OS.is_debug_build():
 			print("[NET] client starting match p1=", p1, " mode5=", mode5)
 		_start_match(p1, diff, seedv, mode5, p2, 2)

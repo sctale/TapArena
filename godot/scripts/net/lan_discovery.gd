@@ -209,6 +209,7 @@ func live_rooms() -> Array:
 			"state": str(info.get("state", "")),
 			"ver": int(info.get("ver", 0)),
 			"mode": str(info.get("mode", "3v3")),
+			"diff": str(info.get("diff", "easy")),
 		})
 	return out
 
