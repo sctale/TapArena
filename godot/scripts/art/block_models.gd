@@ -180,7 +180,9 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 	# 英雄专属分支只放身体/服饰/头饰；主武器、盾、法杖、弓统一放 _gear_boxes。
 	# 两边都放会在首页详情 3D 展示台出现「多一把武器」（4.34.1 修过狐狸/熊猫/老虎）。
 	var boxes: Array = []
-	_humanoid_base(boxes, fur, cream, dark, accent, pants, id != "giraffe")
+	# 老鹰自带整颗白头（见 eagle 分支），不能再叠默认头：两层头顶面共面会 z-fighting，
+	# 俯视相机下棕/白随机交替（5.6.1 修复）。
+	_humanoid_base(boxes, fur, cream, dark, accent, pants, id != "giraffe" and id != "eagle")
 	match id:
 		"tiger":
 			# 老虎：黑条纹 + 圆耳 + 上翘长尾 + 绿围巾（短剑/圆盾见 _gear_boxes）。
@@ -1022,10 +1024,18 @@ static func _hero_boxes(id: String, fur: Color, cream: Color, dark: Color, accen
 			_b(boxes, Vector3(0, 20, -12), Vector3(6, 6, 5), "flat", dark)
 			_b(boxes, Vector3(0, 21, -14.5), Vector3(3, 3, 2), "flat", cream)
 		"eagle":
-			# 凌凌：鹰。白首罩 + 黑眉 + 金黄弯喙 + 胸羽 + 肩后翼羽 + 扇形尾羽 + 金爪尖。
+			# 凌凌：鹰。整颗白头（替代人形默认头）+ 黑眉 + 金黄弯喙 + 胸羽 + 肩后翼羽 + 扇形尾羽 + 金爪尖。
+			# 5.6.1：默认棕头与白首罩顶面共面（y=78），俯视相机下棕/白 z-fighting 不停闪，
+			# 所以这里只保留这一颗头，并把默认头自带的脖子/眼/眼高光/腮红/嘴补齐；
+			# 腮红与嘴整体前移到首罩外（不再与首罩前表面 z=12.5 共面）。
+			_b(boxes, Vector3(0, 50, 0), Vector3(14, 8, 12), "fur", fur)
 			_b(boxes, Vector3(0, 56, 0), Vector3(27, 22, 25), "flat", cream)
 			for sx in [-1, 1]:
+				_b(boxes, Vector3(5.5 * sx, 68, 12.7), Vector3(4, 4, 2), "flat", dark)
+				_b(boxes, Vector3(6.4 * sx, 70.2, 14.75), Vector3(1.6, 1.6, 0.6), "flat", Color.WHITE)
+				_b(boxes, Vector3(10.8 * sx, 62.6, 13.0), Vector3(3.6, 2.2, 0.8), "blush", Color.WHITE)
 				_b(boxes, Vector3(5.5 * sx, 72, 12.9), Vector3(6, 2, 1.2), "flat", dark)
+			_b(boxes, Vector3(0, 61, 13.0), Vector3(6, 2, 0.6), "flat", dark)
 			# 金黄弯喙：根 + 上钩 + 下钩
 			_b(boxes, Vector3(0, 64, 15), Vector3(5, 6, 6), "gold", Color("F2C14E"))
 			_b(boxes, Vector3(0, 61.5, 18.5), Vector3(3.2, 4, 4), "gold", Color("D9A62E"))
