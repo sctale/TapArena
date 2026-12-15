@@ -1,0 +1,76 @@
+# 萌兽峡谷 TapArena 许可协议
+# TapArena License（非商业免费；商业使用须事先书面授权）
+
+版权所有 © 2024–2026 sctale
+Copyright © 2024–2026 sctale
+
+项目地址：https://github.com/sctale/TapArena
+
+本许可适用于本仓库中的全部内容：源代码、美术（体素模型 / 像素图集 / 头像 / 图标）、
+音频（合成音效与台词）、数据与文档。
+
+## 一、非商业使用（自动授权）
+
+在遵守本许可的前提下，你可以免费：
+
+1. 运行、复制、分发本作品及其修改版（非商业目的）；
+2. 修改本作品并分发修改版（非商业目的）。
+
+「非商业目的」指不以营利为目的的个人使用、家庭使用、学习、教学、研究与免费分享。
+
+## 二、商业使用（须事先书面授权）
+
+1. 未经作者事先书面同意，不得将本作品或其衍生作品用于任何商业目的，包括但不限于：
+   销售、付费分发 / 订阅、内置广告或赞助、作为商业产品或服务的一部分、
+   商业展览与平台分成。
+2. 如需商业使用，必须**提前**在项目 Issues 提交商业授权申请
+   （https://github.com/sctale/TapArena/issues ，标题注明「商业授权申请」），
+   说明使用主体、具体用途与范围，并取得作者的明确书面同意。
+   未取得书面同意的商业使用一律视为侵权。
+3. 经授权的商业版本，必须在**游戏内（启动画面或关于页）**与**商品描述 / 商店页面**中，
+   以显著方式注明开发者为 **sctale**，并保留游戏原名「萌兽峡谷 TapArena」
+   （可附加副标题）；不得删除、隐藏或弱化该署名。
+
+## 三、署名（所有分发）
+
+1. 任何分发（无论是否修改、是否商业）都必须保留本许可文件与版权声明，并注明：
+   「萌兽峡谷 TapArena · 开发者 sctale · https://github.com/sctale/TapArena」
+2. 不得暗示原作者为你的版本或使用方式背书。
+3. 不得移除、遮盖游戏内已有的原作者署名与版本信息。
+
+## 四、终止
+
+违反本许可任何条款，授权自动终止；恢复授权须取得作者书面同意。
+
+## 五、免责
+
+本作品按「现状」提供，不附带任何明示或默示的担保（包括适销性、特定用途适用性与
+不侵权担保）。作者不对使用本作品产生的任何损失承担责任。
+
+---
+
+## English Summary
+
+The Chinese text above prevails. Copyright © 2024–2026 sctale.
+Project: https://github.com/sctale/TapArena
+
+Permission is granted, free of charge, to use, copy, modify and distribute this work
+and derivative works for **non-commercial purposes only**, provided that:
+(a) this license and copyright notice are retained;
+(b) credit is given as "TapArena by sctale (https://github.com/sctale/TapArena)".
+
+**Commercial use of any kind** (selling, paid distribution or subscription,
+in-app advertising or sponsorship, bundling into commercial products or services,
+commercial exhibition, platform revenue sharing) is **not permitted without the
+author's prior written permission.** To request permission, open an issue titled
+"Commercial License Request" at https://github.com/sctale/TapArena/issues
+describing the entity and intended use, and obtain the author's explicit written
+consent first.
+
+Authorized commercial versions must display the developer credit **prominently
+in-game (splash or about screen)** and **in product listings**, must retain the
+original title "TapArena", and must not remove, hide or weaken the credit.
+
+Do not imply endorsement by the author. This license terminates automatically upon
+any violation. THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED.
